@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Drawing.Printing;
 using TrangSach.Shared.DTO;
 
 namespace TrangSach.Management.GUI;
@@ -120,6 +121,24 @@ public sealed class FinanceChartsForm : Form
         tabButtonsPanel.Controls.Add(CreateTabBtn("5.c) Nhân viên & Khách hàng", 2));
         tabButtonsPanel.Controls.Add(CreateTabBtn("5.d) Top Sản phẩm theo Quý", 3));
 
+        // Nút In / Xuất PDF Biểu đồ
+        var btnExportPdf = new Button
+        {
+            Text = "🖨 In / Xuất PDF",
+            Height = 36,
+            AutoSize = true,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(238, 245, 240),
+            ForeColor = Green,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(24, 0, 0, 0)
+        };
+        btnExportPdf.FlatAppearance.BorderColor = Green;
+        btnExportPdf.FlatAppearance.BorderSize = 1;
+        btnExportPdf.Click += (_, _) => PrintCurrentChartToPdf(tabs);
+        tabButtonsPanel.Controls.Add(btnExportPdf);
+
         // Nút Đóng
         var btnClose = new Button
         {
@@ -131,7 +150,7 @@ public sealed class FinanceChartsForm : Form
             ForeColor = Ink,
             Font = new Font("Segoe UI", 9f, FontStyle.Bold),
             Cursor = Cursors.Hand,
-            Margin = new Padding(16, 0, 0, 0)
+            Margin = new Padding(8, 0, 0, 0)
         };
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.Click += (_, _) => Close();
@@ -152,6 +171,92 @@ public sealed class FinanceChartsForm : Form
                     b.BackColor = (i == defaultSection) ? Green : Color.White;
                     b.ForeColor = (i == defaultSection) ? Color.White : Ink;
                 }
+            }
+        }
+    }
+
+    private void PrintCurrentChartToPdf(TabControl tabs)
+    {
+        var currentTab = tabs.SelectedTab;
+        if (currentTab == null) return;
+
+        // Tìm panel biểu đồ tương ứng trong tab hiện tại
+        Control? chartControl = null;
+        foreach (Control c in currentTab.Controls)
+        {
+            if (c is Chart5aPanel or Chart5bPanel or Chart5cPanel or Chart5dPanel)
+            {
+                chartControl = c;
+                break;
+            }
+        }
+        chartControl ??= currentTab;
+
+        int renderW = Math.Max(chartControl.Width, 1100);
+        int renderH = Math.Max(chartControl.Height, 750);
+
+        using var bmp = new Bitmap(renderW, renderH);
+        chartControl.DrawToBitmap(bmp, new Rectangle(0, 0, renderW, renderH));
+
+        using var printDoc = new PrintDocument();
+        string tabTitle = tabs.SelectedIndex switch
+        {
+            0 => "BieuDo_5a_ThuChiLoiNhuan",
+            1 => "BieuDo_5b_DienBienTaiChinh",
+            2 => "BieuDo_5c_NhanVienKhachHang",
+            3 => "BieuDo_5d_SanPhamTieuBieu",
+            _ => "BieuDo_ThongKe"
+        };
+        printDoc.DocumentName = $"{tabTitle}_{DateTime.Now:yyyyMMdd_HHmmss}";
+
+        // Ưu tiên chọn máy in PDF (Microsoft Print to PDF) nếu có sẵn
+        foreach (string printer in PrinterSettings.InstalledPrinters)
+        {
+            if (printer.Contains("PDF", StringComparison.OrdinalIgnoreCase))
+            {
+                printDoc.PrinterSettings.PrinterName = printer;
+                break;
+            }
+        }
+
+        // Đặt hướng trang ngang (Landscape) cho biểu đồ thống kê
+        printDoc.DefaultPageSettings.Landscape = true;
+
+        printDoc.PrintPage += (_, e) =>
+        {
+            if (e.Graphics == null) return;
+            var g = e.Graphics;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.SmoothingMode = SmoothingMode.HighQuality;
+
+            var pageRect = e.MarginBounds;
+            // Tính toán tỷ lệ co giãn để biểu đồ nằm trọn vẹn và đẹp mắt trên trang PDF
+            float scale = Math.Min((float)pageRect.Width / bmp.Width, (float)pageRect.Height / bmp.Height);
+            float drawW = bmp.Width * scale;
+            float drawH = bmp.Height * scale;
+            float drawX = pageRect.Left + (pageRect.Width - drawW) / 2;
+            float drawY = pageRect.Top + (pageRect.Height - drawH) / 2;
+
+            g.DrawImage(bmp, drawX, drawY, drawW, drawH);
+            e.HasMorePages = false;
+        };
+
+        using var dlg = new PrintDialog
+        {
+            Document = printDoc,
+            UseEXDialog = true
+        };
+
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            try
+            {
+                printDoc.Print();
+                MessageBox.Show(this, "Yêu cầu in / xuất PDF biểu đồ đã được gửi thành công!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"Không thể in PDF biểu đồ: {ex.Message}", "Lỗi in ấn", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
