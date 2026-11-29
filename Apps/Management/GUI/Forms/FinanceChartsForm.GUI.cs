@@ -59,8 +59,8 @@ public sealed class FinanceChartsForm : Form
         tabs.TabPages.Add(tab5b);
 
         // Tab 3: 5.c (Nhân viên & Khách hàng) - bố cục dọc có thanh cuộn mượt mà
-        var tab5c = new TabPage { AutoScroll = true };
-        var pnl5c = new Chart5cPanel(report);
+        var tab5c = new TabPage { AutoScroll = true, BackColor = Color.White };
+        var pnl5c = new Chart5cPanel(report) { Dock = DockStyle.Top, Height = 760, BackColor = Color.White };
         tab5c.Controls.Add(pnl5c);
         tabs.TabPages.Add(tab5c);
 
@@ -426,33 +426,6 @@ public sealed class FinanceChartsForm : Form
     {
         public Chart5cPanel() : this(null!) { }
 
-        protected override void OnParentChanged(EventArgs e)
-        {
-            base.OnParentChanged(e);
-            AdjustLayout();
-        }
-
-        protected override void OnResize(EventArgs eventargs)
-        {
-            base.OnResize(eventargs);
-            AdjustLayout();
-        }
-
-        private void AdjustLayout()
-        {
-            if (Parent is TabPage parentTab)
-            {
-                int targetW = Math.Max(parentTab.ClientSize.Width - 10, 800);
-                // 2 section (Nhân viên + Khách hàng), mỗi bên 6 hàng * 44px + tiêu đề = ~720px
-                int targetH = 720;
-                if (Width != targetW || Height != targetH)
-                {
-                    Size = new Size(targetW, targetH);
-                    Invalidate();
-                }
-            }
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -471,7 +444,8 @@ public sealed class FinanceChartsForm : Form
             g.DrawString("BIỂU ĐỒ 5.c: XẾP HẠNG DOANH SỐ NHÂN VIÊN & KHÁCH HÀNG (TOP CONTRIBUTIONS)", fontTitle, brushInk, 24, 20);
             g.DrawString("So sánh tổng doanh số hóa đơn tạo bởi Nhân viên và chi tiêu của Khách hàng (Trình bày dọc)", fontSub, brushMuted, 24, 46);
 
-            float contentW = Math.Min(rect.Width - 60, 950);
+            float contentW = rect.Width - 80;
+            if (contentW < 400) contentW = 400;
             float startX = 30;
 
             // PHẦN 1: Top Nhân viên doanh thu (Nằm ở trên)
