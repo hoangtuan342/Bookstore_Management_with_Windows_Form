@@ -123,10 +123,6 @@ public sealed class ReportDashboardForm : Form
         btnChart.Click += (_, _) => OpenFinanceChart(0);
         actionsBar.Controls.Add(btnChart);
 
-        var btnTrend = CreateBtn("Diễn biến ngày", Color.FromArgb(240, 244, 241), Ink);
-        btnTrend.Click += (_, _) => { if (_report is not null) FullDailyTrendRequested?.Invoke(_report); };
-        actionsBar.Controls.Add(btnTrend);
-
         var btnExcel = CreateBtn("Xuất Excel", Color.FromArgb(232, 243, 235), Green);
         btnExcel.Click += (_, _) => { if (_report is not null) ExportExcelRequested?.Invoke(_report); };
         actionsBar.Controls.Add(btnExcel);
@@ -161,10 +157,6 @@ public sealed class ReportDashboardForm : Form
         btnFilter.Click += (_, _) => DateRangeSelected?.Invoke(DateOnly.FromDateTime(_dtpFrom.Value), DateOnly.FromDateTime(_dtpTo.Value));
         header5a.Controls.Add(btnFilter);
 
-        var btnChart5a = CreateBtn("Biểu đồ", Color.FromArgb(232, 243, 235), Green);
-        btnChart5a.Click += (_, _) => OpenFinanceChart(0);
-        header5a.Controls.Add(btnChart5a);
-
         header5a.Controls.Add(_lblSummary5a);
 
         _card5a.Controls.Add(_grid5a);
@@ -194,10 +186,6 @@ public sealed class ReportDashboardForm : Form
         _numYear5b.ValueChanged += (_, _) => RenderTimeMatrix();
         top5b.Controls.Add(_numYear5b);
 
-        var btnChart5b = CreateBtn("Biểu đồ", Color.FromArgb(232, 243, 235), Green);
-        btnChart5b.Click += (_, _) => OpenFinanceChart(1);
-        top5b.Controls.Add(btnChart5b);
-
         _card5b.Controls.Add(_grid5b);
         _card5b.Controls.Add(top5b);
     }
@@ -205,44 +193,28 @@ public sealed class ReportDashboardForm : Form
     private void Build5cSections()
     {
         // 5.c.1 Nhân viên
-        var headerEmp = new Panel { Dock = DockStyle.Top, Height = 28, BackColor = Color.Transparent };
         var lblEmp = new Label
         {
             Text = "5.c) THỐNG KÊ TỔNG TIỀN HĐ THEO NHÂN VIÊN VÀ NĂM (MA TRẬN NV x NĂM)",
-            Dock = DockStyle.Left,
-            AutoSize = true,
+            Dock = DockStyle.Top,
+            Height = 24,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            ForeColor = Green,
-            Padding = new Padding(0, 4, 0, 0)
+            ForeColor = Green
         };
-        var btnChart5c1 = CreateBtn("Biểu đồ", Color.FromArgb(232, 243, 235), Green);
-        btnChart5c1.Dock = DockStyle.Right;
-        btnChart5c1.Click += (_, _) => OpenFinanceChart(2);
-        headerEmp.Controls.Add(lblEmp);
-        headerEmp.Controls.Add(btnChart5c1);
-
         _card5cEmp.Controls.Add(_grid5cEmp);
-        _card5cEmp.Controls.Add(headerEmp);
+        _card5cEmp.Controls.Add(lblEmp);
 
         // 5.c.2 Khách hàng đặt ngay bên dưới
-        var headerCust = new Panel { Dock = DockStyle.Top, Height = 28, BackColor = Color.Transparent };
         var lblCust = new Label
         {
             Text = "5.c) THỐNG KÊ TỔNG TIỀN HĐ THEO KHÁCH HÀNG VÀ NĂM (TƯƠNG TỰ CHO KHÁCH HÀNG - MA TRẬN KH x NĂM)",
-            Dock = DockStyle.Left,
-            AutoSize = true,
+            Dock = DockStyle.Top,
+            Height = 24,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            ForeColor = Green,
-            Padding = new Padding(0, 4, 0, 0)
+            ForeColor = Green
         };
-        var btnChart5c2 = CreateBtn("Biểu đồ", Color.FromArgb(232, 243, 235), Green);
-        btnChart5c2.Dock = DockStyle.Right;
-        btnChart5c2.Click += (_, _) => OpenFinanceChart(2);
-        headerCust.Controls.Add(lblCust);
-        headerCust.Controls.Add(btnChart5c2);
-
         _card5cCust.Controls.Add(_grid5cCust);
-        _card5cCust.Controls.Add(headerCust);
+        _card5cCust.Controls.Add(lblCust);
     }
 
     private void Build5dSection()
@@ -261,10 +233,6 @@ public sealed class ReportDashboardForm : Form
         top5d.Controls.Add(new Label { Text = "Chọn năm:", AutoSize = true, Margin = new Padding(8, 5, 2, 0), Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
         _numYear5d.ValueChanged += (_, _) => RenderProductMatrix();
         top5d.Controls.Add(_numYear5d);
-
-        var btnChart5d = CreateBtn("Biểu đồ", Color.FromArgb(232, 243, 235), Green);
-        btnChart5d.Click += (_, _) => OpenFinanceChart(3);
-        top5d.Controls.Add(btnChart5d);
 
         _card5d.Controls.Add(_grid5d);
         _card5d.Controls.Add(top5d);
