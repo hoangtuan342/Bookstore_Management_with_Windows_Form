@@ -78,26 +78,46 @@ internal sealed class BooksPageForm : ManagementGridPageForm
     {
         if (Grid.Columns.Count == 0) return;
 
-        void SetHeader(string propertyName, string headerText)
+        void SetHeader(string propertyName, string headerText, bool visible = true, int? width = null)
         {
             if (Grid.Columns[propertyName] is { } col)
             {
                 col.HeaderText = headerText;
+                col.Visible = visible;
+                if (width.HasValue)
+                {
+                    col.Width = width.Value;
+                }
             }
         }
 
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Id), "Mã sách");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Title), "Tên sách");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Author), "Tác giả");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Category), "Thể loại");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Price), "Giá bán (VNĐ)");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.CoverStyle), "Đơn vị tính");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Label), "Trạng thái");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.AvailableStock), "Tồn kho");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Publisher), "Nhà xuất bản");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Isbn), "ISBN");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.CoverImagePath), "Ảnh bìa");
-        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Description), "Mô tả");
+        void HideColumn(string propertyName)
+        {
+            if (Grid.Columns[propertyName] is { } col)
+            {
+                col.Visible = false;
+            }
+        }
+
+        // 1. Các cột hiển thị chính
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Id), "Mã sách", true, 110);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Title), "Tên sách", true, 220);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Author), "Tác giả", true, 160);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Category), "Thể loại", true, 120);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Price), "Giá bán (VNĐ)", true, 120);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.CoverStyle), "Đơn vị tính", true, 95);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.AvailableStock), "Tồn kho", true, 85);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Publisher), "Nhà xuất bản", true, 140);
+        SetHeader(nameof(TrangSach.Shared.DTO.BookItemDto.Label), "Trạng thái", true, 110);
+
+        // 2. Ẩn các cột phụ / kỹ thuật để bảng gọn gàng, không phải cuộn ngang
+        HideColumn(nameof(TrangSach.Shared.DTO.BookItemDto.Description));
+        HideColumn(nameof(TrangSach.Shared.DTO.BookItemDto.CoverImagePath));
+        HideColumn(nameof(TrangSach.Shared.DTO.BookItemDto.Isbn));
+        HideColumn(nameof(TrangSach.Shared.DTO.BookItemDto.OriginalPrice));
+        HideColumn(nameof(TrangSach.Shared.DTO.BookItemDto.DiscountPercent));
+        HideColumn(nameof(TrangSach.Shared.DTO.BookItemDto.PromotionName));
+        HideColumn(nameof(TrangSach.Shared.DTO.BookItemDto.PromotionType));
 
         if (Grid.Columns[nameof(TrangSach.Shared.DTO.BookItemDto.Price)] is { } priceCol)
         {
