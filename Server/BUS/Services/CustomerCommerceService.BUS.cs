@@ -83,22 +83,42 @@ namespace TrangSach.BUS
             var customerName = !string.IsNullOrWhiteSpace(command.ReceiverName) ? command.ReceiverName.Trim() : "Khách vãng lai";
             dao.Users.EnsureCustomerRecord(customerId, customerName, command.ReceiverPhone.Trim(), command.ShippingAddress.Trim());
 
-            var cart = dao.Users.GetCustomerCart(customerId);
-            if (cart.Count == 0)
-            {
-                throw new InvalidOperationException("Giỏ hàng đang trống.");
-            }
+            bool isDirectBuy = !string.IsNullOrWhiteSpace(command.DirectBookId);
+            List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string? CoverImagePath)> checkoutItems;
 
-            var unavailable = cart.FirstOrDefault(x => x.AvailableStock < x.Quantity);
-            if (unavailable.BookId != null)
+            if (isDirectBuy)
             {
-                throw new InvalidOperationException($"Sách '{unavailable.Title}' không đủ tồn kho (còn {unavailable.AvailableStock}).");
+                var book = dao.Catalog.GetBookForDirectBuy(command.DirectBookId!.Trim());
+                if (book == null)
+                {
+                    throw new KeyNotFoundException("Không tìm thấy sản phẩm cần mua.");
+                }
+                int qty = Math.Clamp(command.DirectQuantity ?? 1, 1, 99);
+                if (book.Value.Stock < qty)
+                {
+                    throw new InvalidOperationException($"Sách '{book.Value.Title}' không đủ tồn kho (còn {book.Value.Stock}).");
+                }
+                checkoutItems = [(book.Value.BookId, book.Value.Title, book.Value.Author, book.Value.Price, book.Value.Stock, qty, book.Value.CoverImagePath)];
+            }
+            else
+            {
+                checkoutItems = dao.Users.GetCustomerCart(customerId);
+                if (checkoutItems.Count == 0)
+                {
+                    throw new InvalidOperationException("Giỏ hàng đang trống.");
+                }
+
+                var unavailable = checkoutItems.FirstOrDefault(x => x.AvailableStock < x.Quantity);
+                if (unavailable.BookId != null)
+                {
+                    throw new InvalidOperationException($"Sách '{unavailable.Title}' không đủ tồn kho (còn {unavailable.AvailableStock}).");
+                }
             }
 
             var now = DateTime.UtcNow;
-            var promoDetails = pricing.GetActivePromotionDetails(cart.Select(x => x.BookId).ToList(), now);
+            var promoDetails = pricing.GetActivePromotionDetails(checkoutItems.Select(x => x.BookId).ToList(), now);
 
-            var lines = cart.Select(x =>
+            var lines = checkoutItems.Select(x =>
             {
                 decimal discount = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
                 var unit = BookPricingService.ApplyDiscount(x.SalePrice, discount);
@@ -130,7 +150,7 @@ namespace TrangSach.BUS
 
             var appliedRate = Math.Max(orderRate, voucherRate);
             var orderDiscount = decimal.Round(subtotal * appliedRate / 100m, 2, MidpointRounding.AwayFromZero);
-            var itemDiscount = cart.Sum(x =>
+            var itemDiscount = checkoutItems.Sum(x =>
             {
                 decimal discount = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
                 return (x.SalePrice - BookPricingService.ApplyDiscount(x.SalePrice, discount)) * x.Quantity;
@@ -172,9 +192,12 @@ namespace TrangSach.BUS
                 totalAmount, totalDiscount, "Pending", payStatus, payment,
                 command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(), lines, discountDescription);
 
-            dao.Users.ClearCart(customerId);
+            if (!isDirectBuy)
+            {
+                dao.Users.ClearCart(customerId);
+            }
 
-            var storeLines = cart.Select(x =>
+            var storeLines = checkoutItems.Select(x =>
             {
                 decimal discount = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
                 string promoName = promoDetails.TryGetValue(x.BookId, out var pInfo2) ? pInfo2.PromoName : "";

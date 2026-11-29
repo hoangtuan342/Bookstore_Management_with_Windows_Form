@@ -390,6 +390,23 @@ public class CatalogDao
         return list;
     }
 
+    public (string BookId, string Title, string Author, decimal Price, int Stock, string? CoverImagePath)? GetBookForDirectBuy(string bookId)
+    {
+        using var conn = DbConnection.Open();
+        var sql = @"
+            SELECT s.MaSach, s.TenSach,
+                   ISNULL((SELECT TOP 1 tg.TenTacGia FROM TacGiaSach tgs JOIN TacGia tg ON tgs.IDTacGia = tg.IDTacGia WHERE tgs.MaSach = s.MaSach ORDER BY tg.TenTacGia), N'Chưa cập nhật'),
+                   s.DGBan, s.SLCo, s.CoverImagePath
+            FROM Sach s
+            WHERE s.TrangThai = 1 AND s.MaSach = @id";
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@id", bookId);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return null;
+        var cover = r.IsDBNull(5) ? null : r.GetString(5);
+        return (r.GetString(0), r.GetString(1), r.GetString(2), r.GetDecimal(3), r.GetInt32(4), cover);
+    }
+
     public (string BookId, string Title, decimal Price, int Stock)? GetBookForCart(string bookId)
     {
         using var conn = DbConnection.Open();

@@ -16,10 +16,7 @@ public sealed class DetailsModel(CustomerWebApiClient api) : PageModel
         return Page();
     }
 
-    public Task<IActionResult> OnPostAddToCartAsync(string id, CancellationToken ct) => AddToCartAsync(id, buyNow: false, ct);
-    public Task<IActionResult> OnPostBuyNowAsync(string id, CancellationToken ct) => AddToCartAsync(id, buyNow: true, ct);
-
-    private async Task<IActionResult> AddToCartAsync(string id, bool buyNow, CancellationToken ct)
+    public async Task<IActionResult> OnPostAddToCartAsync(string id, CancellationToken ct)
     {
         try
         {
@@ -27,7 +24,7 @@ public sealed class DetailsModel(CustomerWebApiClient api) : PageModel
             var token = await guestModel.EnsureCustomerTokenAsync(ct);
             var book = await api.GetBookAsync(id, ct) ?? throw new InvalidOperationException("Sản phẩm không còn tồn tại.");
             if (book.AvailableStock <= 0) throw new InvalidOperationException("Sản phẩm hiện đã hết hàng.");
-            
+
             try
             {
                 var cart = await api.GetCartAsync(token, ct);
@@ -36,7 +33,6 @@ public sealed class DetailsModel(CustomerWebApiClient api) : PageModel
             }
             catch (Exception ex) when (CustomerWebApiClient.IsUnauthorizedException(ex))
             {
-                // Nếu token cũ của cookie trước đó đã hết hạn, tự động làm mới token phiên khách vãng lai và thử lại
                 token = await guestModel.EnsureCustomerTokenAsync(ct, forceRefresh: true);
                 var cart = await api.GetCartAsync(token, ct);
                 var quantity = cart.FirstOrDefault(line => line.BookId == id)?.Quantity ?? 0;
@@ -44,7 +40,24 @@ public sealed class DetailsModel(CustomerWebApiClient api) : PageModel
             }
 
             TempData["Notice"] = $"Đã thêm ‘{book.Title}’ vào giỏ hàng.";
-            return buyNow ? RedirectToPage("/Checkout/Index") : RedirectToPage("/Books/Details", new { id });
+            return RedirectToPage("/Books/Details", new { id });
+        }
+        catch (Exception ex)
+        {
+            TempData["Notice"] = ex.Message;
+            return RedirectToPage("/Books/Details", new { id });
+        }
+    }
+
+    public async Task<IActionResult> OnPostBuyNowAsync(string id, CancellationToken ct)
+    {
+        try
+        {
+            var book = await api.GetBookAsync(id, ct) ?? throw new InvalidOperationException("Sản phẩm không còn tồn tại.");
+            if (book.AvailableStock <= 0) throw new InvalidOperationException("Sản phẩm hiện đã hết hàng.");
+
+            // Mua ngay trực tiếp: Chuyển hướng thẳng sang trang Thanh toán với mã sách và số lượng, không thêm vào giỏ hàng
+            return RedirectToPage("/Checkout/Index", new { bookId = id, quantity = 1 });
         }
         catch (Exception ex)
         {

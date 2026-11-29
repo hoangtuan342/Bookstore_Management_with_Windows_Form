@@ -24,6 +24,12 @@ public sealed class CheckoutRequest
 
     [StringLength(40)]
     public string? VoucherCode { get; init; }
+
+    [StringLength(50)]
+    public string? DirectBookId { get; init; }
+
+    [Range(1, 99)]
+    public int? DirectQuantity { get; init; }
 }
 
 public sealed record CartLineResponse(

@@ -2,7 +2,10 @@
 @model TrangSach.Customer.Web.Pages.Checkout.IndexModel
 <nav class="breadcrumbs"><a asp-page="/Cart/Index">Giỏ hàng</a><span>/</span><span>Thanh toán</span></nav>
 <div class="section-heading"><div><span class="eyebrow">XÁC NHẬN HÓA ĐƠN</span><h1>Thông tin nhận hàng</h1></div></div>
-<form method="post" class="checkout-layout"><section class="panel form-stack checkout-fields"><div asp-validation-summary="ModelOnly" class="validation"></div>
+<form method="post" class="checkout-layout">
+    <input type="hidden" asp-for="Input.DirectBookId" />
+    <input type="hidden" asp-for="Input.DirectQuantity" />
+    <section class="panel form-stack checkout-fields"><div asp-validation-summary="ModelOnly" class="validation"></div>
     @if (Model.CustomerProfile is not null && (!string.IsNullOrWhiteSpace(Model.CustomerProfile.PhoneNumber) || !string.IsNullOrWhiteSpace(Model.CustomerProfile.Address)))
     {
         <div style="background:#f4f7f4; border:1px solid #d9e6d9; border-radius:6px; padding:10px 14px; font-size:13px; color:#2d4734; display:flex; justify-content:space-between; align-items:center;">

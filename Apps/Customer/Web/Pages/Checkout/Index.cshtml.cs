@@ -13,12 +13,23 @@ public sealed class IndexModel(CustomerWebApiClient api) : CustomerPageModel
     public List<StoreCartLineDto> Lines { get; private set; } = [];
     public decimal Subtotal => Lines.Sum(line => line.LineTotal);
     public AccountProfileDto? CustomerProfile { get; private set; }
+    public bool IsDirectBuy => !string.IsNullOrWhiteSpace(Input.DirectBookId);
 
-    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(string? bookId, int? quantity, CancellationToken ct)
     {
+        if (!string.IsNullOrWhiteSpace(bookId))
+        {
+            Input.DirectBookId = bookId.Trim();
+            Input.DirectQuantity = Math.Max(1, quantity ?? 1);
+        }
+
         await LoadAsync(ct);
         ViewData["Title"] = "Thanh toán";
-        if (Lines.Count == 0) { TempData["Notice"] = "Giỏ hàng đang trống."; return RedirectToPage("/Cart/Index"); }
+        if (Lines.Count == 0)
+        {
+            TempData["Notice"] = IsDirectBuy ? "Sản phẩm mua ngay không tồn tại hoặc đã hết hàng." : "Giỏ hàng đang trống.";
+            return RedirectToPage(IsDirectBuy ? "/Books/Index" : "/Cart/Index");
+        }
 
         try
         {
@@ -63,7 +74,9 @@ public sealed class IndexModel(CustomerWebApiClient api) : CustomerPageModel
                 Input.ReceiverPhone.Trim(),
                 Input.PaymentMethod,
                 string.IsNullOrWhiteSpace(Input.VoucherCode) ? null : Input.VoucherCode.Trim(),
-                string.IsNullOrWhiteSpace(Input.ReceiverName) ? null : Input.ReceiverName.Trim());
+                string.IsNullOrWhiteSpace(Input.ReceiverName) ? null : Input.ReceiverName.Trim(),
+                string.IsNullOrWhiteSpace(Input.DirectBookId) ? null : Input.DirectBookId.Trim(),
+                Input.DirectQuantity);
 
             try
             {
@@ -85,6 +98,19 @@ public sealed class IndexModel(CustomerWebApiClient api) : CustomerPageModel
     {
         try
         {
+            if (IsDirectBuy)
+            {
+                var book = await api.GetBookAsync(Input.DirectBookId!, ct);
+                if (book != null && book.AvailableStock > 0)
+                {
+                    int qty = Math.Clamp(Input.DirectQuantity ?? 1, 1, Math.Min(99, book.AvailableStock));
+                    Lines = [new StoreCartLineDto(book.Id, book.Title, book.Author, book.Price, qty, book.AvailableStock, book.Price * qty, book.CoverImagePath)];
+                    return;
+                }
+                Lines = [];
+                return;
+            }
+
             var token = await EnsureCustomerTokenAsync(api, ct);
             try
             {
@@ -101,6 +127,9 @@ public sealed class IndexModel(CustomerWebApiClient api) : CustomerPageModel
 
     public sealed class CheckoutInput
     {
+        public string? DirectBookId { get; set; }
+        public int? DirectQuantity { get; set; }
+
         [Required(ErrorMessage = "Vui lòng nhập họ và tên người nhận."), StringLength(100, MinimumLength = 2), Display(Name = "Họ và tên người nhận")]
         public string ReceiverName { get; set; } = string.Empty;
         [Required, StringLength(500, MinimumLength = 8), Display(Name = "Địa chỉ nhận hàng")]
