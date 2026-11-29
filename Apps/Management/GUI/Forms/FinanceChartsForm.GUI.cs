@@ -187,7 +187,17 @@ public sealed class FinanceChartsForm : Form
             float chartTop = 100;
             float chartBottom = rect.Height - 80;
             float chartHeight = chartBottom - chartTop;
-            float maxVal = (float)Math.Max(Math.Max(thu, chi), Math.Max(lai, 1000000m)) * 1.2f;
+
+            decimal minValDecimal = Math.Min(0m, lai);
+            decimal maxValDecimal = Math.Max(Math.Max(thu, chi), Math.Max(lai, 1000000m)) * 1.2m;
+
+            // Nếu lai < 0, ta cần baseline 0 nằm ở giữa/dưới biểu đồ
+            float zeroY = chartBottom;
+            float totalRange = (float)(maxValDecimal - minValDecimal);
+            if (minValDecimal < 0)
+            {
+                zeroY = chartTop + ((float)maxValDecimal / totalRange) * chartHeight;
+            }
 
             float colW = Math.Min(120, (rect.Width - 100) / 4);
             float startX = 80;
@@ -196,39 +206,48 @@ public sealed class FinanceChartsForm : Form
             {
                 ("DOANH THU (HĐ)", thu, Green),
                 ("CHI PHÍ (PNH)", chi, Red),
-                ("LỢI NHUẬN GỘP", lai, Blue)
+                ("LỢI NHUẬN GỘP", lai, lai >= 0 ? Blue : Color.FromArgb(217, 83, 79))
             };
 
             // Vẽ trục kẻ ngang
-            using var penLine = new Pen(Line, 1);
-            penLine.DashStyle = DashStyle.Dash;
-            for (int i = 0; i <= 5; i++)
+            using var penLine = new Pen(Line, 1) { DashStyle = DashStyle.Dash };
+            using var penZero = new Pen(Ink, 1.5f);
+
+            int gridSteps = 5;
+            for (int i = 0; i <= gridSteps; i++)
             {
-                float y = chartTop + i * (chartHeight / 5);
+                float y = chartTop + i * (chartHeight / gridSteps);
                 g.DrawLine(penLine, 50, y, rect.Width - 50, y);
-                decimal v = (decimal)(maxVal * (1 - i / 5f));
+                decimal v = maxValDecimal - (decimal)(i / (float)gridSteps) * (decimal)totalRange;
                 g.DrawString($"{v:N0} ₫", fontSub, brushMuted, 52, y - 18);
+            }
+
+            // Đường Zero nổi bật nếu có số âm
+            if (minValDecimal < 0)
+            {
+                g.DrawLine(penZero, 50, zeroY, rect.Width - 50, zeroY);
             }
 
             for (int i = 0; i < items.Length; i++)
             {
                 var it = items[i];
                 float x = startX + i * (colW + 70);
-                float barH = (float)it.Value / maxVal * chartHeight;
-                float y = chartBottom - barH;
+                float valH = Math.Abs((float)it.Value) / totalRange * chartHeight;
+                float y = it.Value >= 0 ? zeroY - valH : zeroY;
 
                 using var brushBar = new SolidBrush(it.Col);
-                g.FillRectangle(brushBar, x, y, colW, barH);
+                g.FillRectangle(brushBar, x, y, colW, Math.Max(valH, 3));
 
                 // Viền bóng
                 using var penBorder = new Pen(Color.FromArgb(40, 0, 0, 0), 1);
-                g.DrawRectangle(penBorder, x, y, colW, barH);
+                g.DrawRectangle(penBorder, x, y, colW, Math.Max(valH, 3));
 
-                // Số tiền trên cột
+                // Số tiền trên hoặc dưới cột
                 using var fontBold = new Font("Segoe UI", 10.5f, FontStyle.Bold);
                 var valStr = $"{it.Value:N0} ₫";
                 var szVal = g.MeasureString(valStr, fontBold);
-                g.DrawString(valStr, fontBold, brushInk, x + (colW - szVal.Width) / 2, y - 24);
+                float valY = it.Value >= 0 ? y - 24 : y + valH + 6;
+                g.DrawString(valStr, fontBold, it.Value >= 0 ? brushInk : brushBar, x + (colW - szVal.Width) / 2, valY);
 
                 // Nhãn dưới cột
                 var szLbl = g.MeasureString(it.Label, fontBold);
@@ -304,59 +323,84 @@ public sealed class FinanceChartsForm : Form
 
             if (periods.Count == 0) return;
 
-            float chartTop = 95;
+            float chartTop = 100;
             float chartBottom = rect.Height - 75;
             float chartHeight = chartBottom - chartTop;
-            float chartLeft = 70;
+            float chartLeft = 85;
             float chartRight = rect.Width - 40;
             float chartWidth = chartRight - chartLeft;
 
             decimal maxM = periods.Max(p => Math.Max(p.Thu, p.Chi));
-            float maxVal = (float)(maxM <= 0 ? 1000000m : maxM * 1.25m);
+            decimal minLai = periods.Min(p => p.Lai);
 
-            // Trục ngang
+            // Xác định min và max cho trục Y
+            decimal minValDecimal = minLai < 0 ? minLai * 1.25m : 0m;
+            decimal maxValDecimal = (maxM <= 0 ? 1000000m : maxM * 1.25m);
+            decimal totalRange = maxValDecimal - minValDecimal;
+            if (totalRange <= 0) totalRange = 1000000m;
+
+            // Tọa độ Y tương ứng với mốc 0 đ
+            float zeroY = chartTop + (float)(maxValDecimal / totalRange) * chartHeight;
+
+            // Hàm chuyển đổi giá trị số tiền ra tọa độ Y trên màn hình
+            float GetY(decimal val) => chartTop + (float)((maxValDecimal - val) / totalRange) * chartHeight;
+
+            // Trục ngang lưới mờ
             using var penLine = new Pen(Line, 1) { DashStyle = DashStyle.Dash };
-            for (int i = 0; i <= 5; i++)
+            using var penZero = new Pen(Ink, 1.5f);
+
+            int gridSteps = 5;
+            for (int i = 0; i <= gridSteps; i++)
             {
-                float y = chartTop + i * (chartHeight / 5);
+                float y = chartTop + i * (chartHeight / gridSteps);
                 g.DrawLine(penLine, chartLeft, y, chartRight, y);
-                decimal v = (decimal)(maxVal * (1 - i / 5f));
-                g.DrawString($"{v:N0} ₫", fontSub, brushMuted, 8, y - 8);
+                decimal v = maxValDecimal - (decimal)(i / (float)gridSteps) * totalRange;
+                g.DrawString($"{v:N0} ₫", fontSub, brushMuted, 5, y - 8);
             }
+
+            // Vẽ đường đậm tại mốc 0 đ
+            g.DrawLine(penZero, chartLeft, zeroY, chartRight, zeroY);
 
             int n = periods.Count;
             float groupWidth = chartWidth / n;
-            float barW = Math.Min(34, groupWidth / 3);
+            float barW = Math.Min(36, groupWidth / 3.2f);
 
             var linePoints = new List<PointF>();
+            using var fontVal = new Font("Segoe UI", 8.5f, FontStyle.Bold);
 
             for (int i = 0; i < n; i++)
             {
                 var p = periods[i];
                 float groupCenter = chartLeft + i * groupWidth + groupWidth / 2;
 
-                // Cột Thu (Xanh)
-                float hThu = (float)p.Thu / maxVal * chartHeight;
+                // Cột Thu (Xanh) - Mọc từ mốc 0đ lên
+                float yThu = GetY(p.Thu);
+                float hThu = Math.Max(Math.Abs(zeroY - yThu), 2);
                 float xThu = groupCenter - barW - 2;
-                float yThu = chartBottom - hThu;
                 using var bThu = new SolidBrush(Green);
-                g.FillRectangle(bThu, xThu, yThu, barW, hThu);
+                g.FillRectangle(bThu, xThu, Math.Min(yThu, zeroY), barW, hThu);
 
-                // Cột Chi (Đỏ)
-                float hChi = (float)p.Chi / maxVal * chartHeight;
+                // Cột Chi (Đỏ) - Mọc từ mốc 0đ lên
+                float yChi = GetY(p.Chi);
+                float hChi = Math.Max(Math.Abs(zeroY - yChi), 2);
                 float xChi = groupCenter + 2;
-                float yChi = chartBottom - hChi;
                 using var bChi = new SolidBrush(Red);
-                g.FillRectangle(bChi, xChi, yChi, barW, hChi);
+                g.FillRectangle(bChi, xChi, Math.Min(yChi, zeroY), barW, hChi);
 
-                // Điểm Lợi nhuận
-                float hLai = (float)p.Lai / maxVal * chartHeight;
-                float yLai = chartBottom - hLai;
+                // Điểm Lợi nhuận (Đúng tỷ lệ toạ độ trên toàn dải âm - dương)
+                float yLai = GetY(p.Lai);
                 linePoints.Add(new PointF(groupCenter, yLai));
 
-                // Nhãn chu kỳ
+                // Hiển thị nhãn giá trị lợi nhuận ngay tại điểm nút
+                string laiStr = $"{(p.Lai >= 0 ? "+" : "")}{p.Lai:N0} ₫";
+                using var bLai = new SolidBrush(p.Lai >= 0 ? Blue : Color.FromArgb(217, 83, 79));
+                var szLai = g.MeasureString(laiStr, fontVal);
+                float laiLabelY = p.Lai >= 0 ? yLai - 20 : yLai + 8;
+                g.DrawString(laiStr, fontVal, bLai, groupCenter - szLai.Width / 2, laiLabelY);
+
+                // Nhãn chu kỳ (Quý 1, Quý 2, ...)
                 var szLbl = g.MeasureString(p.Name, fontBold);
-                g.DrawString(p.Name, fontBold, brushInk, groupCenter - szLbl.Width / 2, chartBottom + 10);
+                g.DrawString(p.Name, fontBold, brushInk, groupCenter - szLbl.Width / 2, chartBottom + 12);
             }
 
             // Vẽ đường Line Lợi nhuận
@@ -366,9 +410,9 @@ public sealed class FinanceChartsForm : Form
                 g.DrawLines(penTrend, linePoints.ToArray());
                 foreach (var pt in linePoints)
                 {
-                    g.FillEllipse(Brushes.White, pt.X - 5, pt.Y - 5, 10, 10);
+                    g.FillEllipse(Brushes.White, pt.X - 6, pt.Y - 6, 12, 12);
                     using var bBlue = new SolidBrush(Blue);
-                    g.FillEllipse(bBlue, pt.X - 3.5f, pt.Y - 3.5f, 7, 7);
+                    g.FillEllipse(bBlue, pt.X - 4, pt.Y - 4, 8, 8);
                 }
             }
         }
