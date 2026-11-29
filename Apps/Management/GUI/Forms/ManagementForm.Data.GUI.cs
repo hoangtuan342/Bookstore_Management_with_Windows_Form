@@ -77,9 +77,10 @@ public partial class ManagementForm
         static string CsvCell(object? val)
         {
             if (val is null) return "";
-            var str = val is decimal d ? d.ToString(CultureInfo.InvariantCulture)
-                    : val is double db ? db.ToString(CultureInfo.InvariantCulture)
-                    : val is float f ? f.ToString(CultureInfo.InvariantCulture)
+            var str = val is decimal d ? d.ToString("0.##", CultureInfo.InvariantCulture)
+                    : val is double db ? db.ToString("0.##", CultureInfo.InvariantCulture)
+                    : val is float f ? f.ToString("0.##", CultureInfo.InvariantCulture)
+                    : val is DateTime dt ? dt.ToString("dd/MM/yyyy HH:mm")
                     : val.ToString() ?? "";
             if (str.Contains(',') || str.Contains('"') || str.Contains('\n') || str.Contains('\r'))
                 return $"\"{str.Replace("\"", "\"\"")}\"";
@@ -88,9 +89,16 @@ public partial class ManagementForm
 
         static void AppendSection(System.Text.StringBuilder sb, string sectionTitle, List<object?[]> rows)
         {
+            sb.AppendLine($"# ==========================================================================");
             sb.AppendLine($"# {sectionTitle}");
+            sb.AppendLine($"# ==========================================================================");
             foreach (var row in rows)
             {
+                if (row.Length == 0)
+                {
+                    sb.AppendLine();
+                    continue;
+                }
                 sb.AppendLine(string.Join(',', row.Select(CsvCell)));
             }
             sb.AppendLine();
