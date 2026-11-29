@@ -195,10 +195,10 @@ public sealed class FinanceChartsForm : Form
         int renderW = Math.Max(chartControl.Width, 1100);
         int renderH = Math.Max(chartControl.Height, 750);
 
-        using var bmp = new Bitmap(renderW, renderH);
+        var bmp = new Bitmap(renderW, renderH);
         chartControl.DrawToBitmap(bmp, new Rectangle(0, 0, renderW, renderH));
 
-        using var printDoc = new PrintDocument();
+        var printDoc = new PrintDocument();
         string tabTitle = tabs.SelectedIndex switch
         {
             0 => "BieuDo_5a_ThuChiLoiNhuan",
@@ -241,23 +241,28 @@ public sealed class FinanceChartsForm : Form
             e.HasMorePages = false;
         };
 
-        using var dlg = new PrintDialog
+        // Mở cửa sổ Xem trước bản in (Print Preview) trước khi xuất file / in ấn
+        using var previewDlg = new PrintPreviewDialog
         {
             Document = printDoc,
-            UseEXDialog = true
+            WindowState = FormWindowState.Maximized,
+            ShowIcon = false
         };
+        previewDlg.Text = $"Xem trước bản in / PDF - {tabTitle}";
 
-        if (dlg.ShowDialog(this) == DialogResult.OK)
+        try
         {
-            try
-            {
-                printDoc.Print();
-                MessageBox.Show(this, "Yêu cầu in / xuất PDF biểu đồ đã được gửi thành công!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, $"Không thể in PDF biểu đồ: {ex.Message}", "Lỗi in ấn", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            previewDlg.ShowDialog(this);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Không thể mở bản xem trước: {ex.Message}", "Lỗi xem trước", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            // Dọn dẹp tài nguyên
+            printDoc.Dispose();
+            bmp.Dispose();
         }
     }
 
