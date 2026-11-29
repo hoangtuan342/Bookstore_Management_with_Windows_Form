@@ -20,7 +20,6 @@ public partial class ManagementForm
                 ["create"] = CreateOrder,
                 ["print"] = PrintSelectedOrderInvoice,
                 ["status"] = ChangeOrderStatus,
-                ["edit"] = EditSelectedOrder,
                 ["cancel"] = CancelSelectedOrder
             });
         }

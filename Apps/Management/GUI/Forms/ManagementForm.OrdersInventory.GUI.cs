@@ -37,6 +37,10 @@ public partial class ManagementForm
     private void PrintSelectedOrderInvoice()
     {
         var item = Selected<ManagerOrderRowDto>(_ordersGrid) ?? throw new InvalidOperationException("Vui lòng chọn hóa đơn cần in.");
+        if (string.Equals(item.OrderStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"Hóa đơn {item.Id} đã bị hủy, chứng từ không còn hiệu lực để in.");
+        }
         using var invoiceForm = new OrderInvoicePrintForm(item);
         invoiceForm.ShowDialog(this);
     }
@@ -44,6 +48,15 @@ public partial class ManagementForm
     private void CancelSelectedOrder()
     {
         var item = Selected<ManagerOrderRowDto>(_ordersGrid) ?? throw new InvalidOperationException("Chọn hóa đơn cần hủy.");
+        if (string.Equals(item.OrderStatus, "Completed", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(item.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"Không thể hủy hóa đơn {item.Id} vì đơn hàng đã hoàn tất hoặc đã thanh toán.");
+        }
+        if (string.Equals(item.OrderStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"Hóa đơn {item.Id} đã ở trạng thái hủy trước đó.");
+        }
         if (Confirm($"Hủy hóa đơn {item.Id}?")) { _services.Manager.DeleteOrder(item.Id); LoadOrders(true); }
     }
 

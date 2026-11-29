@@ -156,8 +156,22 @@ public sealed class OrderInvoicePrintForm : Form
         g.DrawString("Địa chỉ:", fontSubBold, brushDark, left, y);
         g.DrawString(string.IsNullOrWhiteSpace(_order.ShippingAddress) ? "Nhận tại quầy" : _order.ShippingAddress, fontSub, brushDark, left + 90, y);
 
-        g.DrawString("Trạng thái:", fontSubBold, brushDark, colMid, y);
-        g.DrawString($"{OrderStatusFormatter.FormatOrderStatus(_order.OrderStatus)} ({OrderStatusFormatter.FormatPaymentStatus(_order.PaymentStatus)})", fontSub, brushDark, colMid + 75, y);
+        g.DrawString("Tình trạng TT:", fontSubBold, brushDark, colMid, y);
+        string payDisplay;
+        if (string.Equals(_order.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(_order.OrderStatus, "Completed", StringComparison.OrdinalIgnoreCase))
+        {
+            payDisplay = _order.PaymentMethod == "BankTransfer" ? "ĐÃ THANH TOÁN (Chuyển khoản)" : "ĐÃ THANH TOÁN (Tiền mặt)";
+        }
+        else if (_order.PaymentMethod == "CashOnDelivery")
+        {
+            payDisplay = "Thu tiền khi giao hàng (COD)";
+        }
+        else
+        {
+            payDisplay = "Chờ xác nhận thanh toán";
+        }
+        g.DrawString(payDisplay, fontSubBold, brushDark, colMid + 95, y);
         y += 30;
 
         // 4. Bảng chi tiết mặt hàng

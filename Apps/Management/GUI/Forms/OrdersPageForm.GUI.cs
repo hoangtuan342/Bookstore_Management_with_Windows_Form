@@ -139,7 +139,6 @@ internal sealed class OrdersPageForm : ManagementGridPageForm
         AddAction("Tạo hóa đơn", "create");
         AddAction("In hóa đơn", "print");
         AddAction("Đổi trạng thái", "status");
-        AddAction("Sửa thông tin", "edit");
         AddAction("Hủy hóa đơn", "cancel");
 
         Grid.CellFormatting += (_, e) =>
