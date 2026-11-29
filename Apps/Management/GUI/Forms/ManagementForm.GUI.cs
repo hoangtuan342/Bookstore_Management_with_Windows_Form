@@ -114,6 +114,7 @@ public partial class ManagementForm : Form
         _status.Location = new Point(300, 28);
         _status.Size = new Size(465, 32);
         _status.TextAlign = ContentAlignment.MiddleLeft;
+        _status.Visible = false; // Ẩn dòng thông tin đăng nhập theo yêu cầu người dùng
         _header.Controls.Add(_status);
 
         var logout = HeaderButton("Đăng xuất", 0, 26, 108);

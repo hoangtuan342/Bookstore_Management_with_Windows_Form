@@ -44,42 +44,70 @@ internal sealed class OrdersPageForm : ManagementGridPageForm
         {
             try
             {
-                if (detailGrid.Columns["BookId"] is { } bId) bId.HeaderText = "Mã sách";
-                if (detailGrid.Columns["Title"] is { } title) title.HeaderText = "Tên sách";
+                if (detailGrid.Columns["BookId"] is { } bId)
+                {
+                    bId.HeaderText = "Mã sách";
+                    bId.Width = 110;
+                    bId.Visible = true;
+                    bId.DisplayIndex = 0;
+                }
+                if (detailGrid.Columns["Title"] is { } title)
+                {
+                    title.HeaderText = "Tên sách / Sản phẩm";
+                    title.Width = 240;
+                    title.Visible = true;
+                    title.DisplayIndex = 1;
+                }
                 if (detailGrid.Columns["Quantity"] is { } qty)
                 {
                     qty.HeaderText = "Số lượng";
                     qty.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    qty.Width = 85;
+                    qty.Visible = true;
+                    qty.DisplayIndex = 2;
                 }
                 if (detailGrid.Columns["OriginalPrice"] is { } orig)
                 {
                     orig.HeaderText = "Giá gốc (VNĐ)";
                     orig.DefaultCellStyle.Format = "N0";
                     orig.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    orig.Width = 115;
+                    orig.Visible = true;
+                    orig.DisplayIndex = 3;
                 }
                 if (detailGrid.Columns["UnitPrice"] is { } price)
                 {
                     price.HeaderText = "Đơn giá bán (VNĐ)";
                     price.DefaultCellStyle.Format = "N0";
                     price.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    price.Width = 125;
+                    price.Visible = true;
+                    price.DisplayIndex = 4;
                 }
                 if (detailGrid.Columns["DiscountPercent"] is { } disc)
                 {
                     disc.HeaderText = "% Giảm theo sách";
                     disc.DefaultCellStyle.Format = "0.#\\%";
                     disc.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                    disc.Width = 130;
+                    disc.Width = 125;
+                    disc.Visible = true;
+                    disc.DisplayIndex = 5;
+                }
+                if (detailGrid.Columns["PromotionName"] is { } promo)
+                {
+                    promo.HeaderText = "CTKM theo sách";
+                    promo.Width = 180;
+                    promo.Visible = true;
+                    promo.DisplayIndex = 6;
                 }
                 if (detailGrid.Columns["LineTotal"] is { } total)
                 {
                     total.HeaderText = "Thành tiền (VNĐ)";
                     total.DefaultCellStyle.Format = "N0";
                     total.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                }
-                if (detailGrid.Columns["PromotionName"] is { } promo)
-                {
-                    promo.HeaderText = "CTKM theo sách";
-                    promo.Width = 160;
+                    total.Width = 130;
+                    total.Visible = true;
+                    total.DisplayIndex = 7;
                 }
             }
             catch { }
