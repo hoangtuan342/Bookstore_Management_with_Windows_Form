@@ -271,15 +271,31 @@ public sealed class OrderInvoicePrintForm : Form
         g.DrawString($"{_order.TotalAmount:N0} VNĐ", fontTotal, brushGreen, new RectangleF(valX, y, valW, 24), sfRight);
         y += 35;
 
-        // 6. Lời cảm ơn & Chữ ký
+        // 6. Chữ ký & Lời cảm ơn
         g.DrawLine(penLine, left, y, right, y);
+        y += 24;
+
+        // Vị trí 2 cột chữ ký: 1 cột nằm phía trái, 1 cột nằm phía phải (căn lề trang nhã, không dồn sát)
+        float signBoxW = 200;
+        float buyerCenterX = left + 110;
+        float sellerCenterX = right - 110;
+
+        using var fontSignTitle = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        using var fontSignSub = new Font("Segoe UI", 8.5F, FontStyle.Italic);
+
+        // Tiêu đề người ký
+        g.DrawString("Người mua hàng", fontSignTitle, brushDark, buyerCenterX, y, sfCenter);
+        g.DrawString("Người lập hóa đơn", fontSignTitle, brushDark, sellerCenterX, y, sfCenter);
         y += 18;
 
-        float signW = width / 2;
-        g.DrawString("Người mua hàng\n(Ký và ghi rõ họ tên)", fontSub, brushMuted, left + signW / 2, y, sfCenter);
-        g.DrawString("Người lập hóa đơn\n(Ký và ghi rõ họ tên)", fontSub, brushMuted, right - signW / 2, y, sfCenter);
-        y += 85;
+        // Chú thích (Ký và ghi rõ họ tên)
+        g.DrawString("(Ký, ghi rõ họ tên)", fontSignSub, brushMuted, buyerCenterX, y, sfCenter);
+        g.DrawString("(Ký, đóng dấu nếu có)", fontSignSub, brushMuted, sellerCenterX, y, sfCenter);
 
+        // Khoảng trống ký tên (100px) tạo không gian thoáng đãng
+        y += 105;
+
+        // Lời cảm ơn cuối trang
         g.DrawString("Cảm ơn Quý khách và Hẹn gặp lại!", fontSubBold, brushGreen, left + width / 2, y, sfCenter);
 
         e.HasMorePages = false;
