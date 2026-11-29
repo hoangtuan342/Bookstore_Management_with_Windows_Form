@@ -68,6 +68,12 @@ public sealed class ManagementSessionService(IPasswordHashingService passwordHas
         return new(true, $"Xin chào {acc.UserName}!", Role);
     }
 
+    public void SetExplicitSession(int accountId, string role)
+    {
+        AccountId = accountId;
+        Role = role;
+    }
+
     public void SignOut()
     {
         CustomerId = null;
