@@ -1,4 +1,4 @@
-/*
+﻿/*
    Idempotent report-chart sample data for TrangSachDb.
    Adds 3 demo employees, 24 posted receipts with 48 lines,
    and 50 demo orders with 100 lines across several years and recent days.

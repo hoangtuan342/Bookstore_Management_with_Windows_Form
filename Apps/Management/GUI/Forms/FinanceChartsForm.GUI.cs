@@ -441,19 +441,19 @@ public sealed class FinanceChartsForm : Form
             g.DrawString("BIỂU ĐỒ 5.c: XẾP HẠNG DOANH SỐ NHÂN VIÊN & KHÁCH HÀNG (TOP CONTRIBUTIONS)", fontTitle, brushInk, 24, 20);
             g.DrawString("So sánh tổng doanh số hóa đơn tạo bởi Nhân viên và chi tiêu của Khách hàng", fontSub, brushMuted, 24, 46);
 
-            float halfW = rect.Width / 2 - 40;
+            float halfW = (rect.Width - 80) / 2;
             float startY = 90;
 
             // Nửa trái: Nhân viên
-            g.DrawString("🏆 TOP NHÂN VIÊN DOANH THU", fontBold, new SolidBrush(Green), 30, startY);
-            DrawHorizontalBars(g, 30, startY + 30, halfW, report.RevenueByEmployeeYear
+            g.DrawString("Top Nhân viên doanh thu", fontBold, new SolidBrush(Green), 30, startY);
+            DrawHorizontalBars(g, 30, startY + 32, halfW, report.RevenueByEmployeeYear
                 .GroupBy(e => e.EmployeeName)
                 .Select(grp => (grp.Key, grp.Sum(x => x.Revenue), Green)).ToList());
 
             // Nửa phải: Khách hàng
-            float rightX = rect.Width / 2 + 10;
-            g.DrawString("💎 TOP KHÁCH HÀNG VIP", fontBold, new SolidBrush(Blue), rightX, startY);
-            DrawHorizontalBars(g, rightX, startY + 30, halfW, report.RevenueByCustomerYear
+            float rightX = 30 + halfW + 30;
+            g.DrawString("Top Khách hàng VIP", fontBold, new SolidBrush(Blue), rightX, startY);
+            DrawHorizontalBars(g, rightX, startY + 32, halfW, report.RevenueByCustomerYear
                 .GroupBy(c => c.CustomerName)
                 .Select(grp => (grp.Key, grp.Sum(x => x.Revenue), Blue)).ToList());
         }
@@ -467,27 +467,35 @@ public sealed class FinanceChartsForm : Form
             if (maxVal <= 0) maxVal = 1000000m;
 
             using var fontName = new Font("Segoe UI", 9f);
-            using var fontVal = new Font("Segoe UI", 9f, FontStyle.Bold);
+            using var fontVal = new Font("Segoe UI", 8.5f, FontStyle.Bold);
             using var brushInk = new SolidBrush(Ink);
 
             float y = top;
-            float barMaxW = width - 180;
 
+            // Bố cục 2 dòng mỗi đối tượng để thoáng đãng, không bao giờ bị đè chữ:
+            // Dòng 1: [Tên người] ............ [Số tiền ₫]
+            // Dòng 2: Thanh tiến độ (Bar) nằm trọn chiều ngang
             foreach (var item in topList)
             {
-                // Tên
-                string displayName = item.Name.Length > 18 ? item.Name.Substring(0, 16) + ".." : item.Name;
-                g.DrawString(displayName, fontName, brushInk, left, y + 2);
+                // Dòng 1: Tên hiển thị bên trái
+                g.DrawString(item.Name, fontName, brushInk, left, y);
 
-                // Thanh Bar
-                float barW = (float)(item.Value / maxVal) * barMaxW;
+                // Dòng 1: Giá trị hiển thị bên phải
+                string valStr = $"{item.Value:N0} ₫";
                 using var bCol = new SolidBrush(item.Col);
-                g.FillRectangle(bCol, left + 140, y + 3, Math.Max(barW, 6), 18);
+                var szVal = g.MeasureString(valStr, fontVal);
+                g.DrawString(valStr, fontVal, bCol, left + width - szVal.Width - 10, y);
 
-                // Giá trị
-                g.DrawString($"{item.Value:N0} ₫", fontVal, bCol, left + 146 + barW, y + 2);
+                // Dòng 2: Thanh Bar (nền mờ + thanh tiến độ màu)
+                float barY = y + 20;
+                float fullBarW = width - 10;
+                using var bTrack = new SolidBrush(Color.FromArgb(240, 242, 245));
+                g.FillRectangle(bTrack, left, barY, fullBarW, 8);
 
-                y += 36;
+                float barW = (float)(item.Value / maxVal) * fullBarW;
+                g.FillRectangle(bCol, left, barY, Math.Max(barW, 6), 8);
+
+                y += 42;
             }
         }
     }
