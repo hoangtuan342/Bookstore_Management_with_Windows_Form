@@ -19,18 +19,47 @@ public sealed class BookCsvFileService
 
     public List<BookCsvRow> ReadForImport(string path)
     {
-        var lines = File.ReadAllLines(path, Encoding.UTF8).Skip(1).Where(line => !string.IsNullOrWhiteSpace(line));
-        var result = new List<BookCsvRow>();
-        foreach (var line in lines)
+        var lines = File.ReadAllLines(path, Encoding.UTF8).Where(line => !string.IsNullOrWhiteSpace(line)).ToList();
+        if (lines.Count < 2) return [];
+
+        var headerLine = lines[0];
+        char delimiter = headerLine.Contains(';') ? ';' : ',';
+        var headers = headerLine.Split(delimiter).Select((h, i) => (Header: h.Trim(), Index: i))
+            .ToDictionary(x => x.Header, x => x.Index, StringComparer.OrdinalIgnoreCase);
+
+        int Col(params string[] names)
         {
-            var fields = line.Split(';');
-            if (fields.Length < 6 || !decimal.TryParse(fields[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var price))
-                throw new InvalidDataException("Mỗi dòng cần có Title;Price;Unit;CategoryId;PublisherId;AuthorIds và Price phải là số.");
-            int? publisherId = int.TryParse(fields[4], out var publisher) ? publisher : null;
-            var authorIds = fields[5].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(value => int.TryParse(value, out var id) ? id : throw new InvalidDataException("AuthorIds phải là danh sách mã số, cách nhau bằng dấu phẩy."))
+            foreach (var n in names) if (headers.TryGetValue(n, out var idx)) return idx;
+            throw new InvalidDataException($"Mỗi dòng cần có {names[0]} (hỗ trợ phân cách bằng ';' hoặc ',').");
+        }
+
+        int idxTitle = Col("Title", "Tên sách");
+        int idxPrice = Col("SalePrice", "Price", "Giá bán", "Đơn giá");
+        int idxUnit = Col("Unit", "Đơn vị tính");
+        int idxCat = Col("CategoryId", "Category", "Mã thể loại");
+        int idxPub = Col("PublisherId", "Publisher", "Mã NXB");
+        int idxAuthors = Col("AuthorIds", "Authors", "Mã tác giả");
+
+        var result = new List<BookCsvRow>();
+        foreach (var line in lines.Skip(1))
+        {
+            var fields = line.Split(delimiter);
+            string At(int idx) => idx < fields.Length ? fields[idx].Trim().Trim('"') : string.Empty;
+
+            var title = At(idxTitle);
+            var unit = At(idxUnit);
+            var category = At(idxCat);
+            if (title.Length == 0 && unit.Length == 0 && category.Length == 0) continue;
+
+            if (!decimal.TryParse(At(idxPrice), NumberStyles.Number, CultureInfo.InvariantCulture, out var price))
+                throw new InvalidDataException($"Dòng '{title}' có đơn giá không hợp lệ.");
+
+            int? publisherId = int.TryParse(At(idxPub), out var publisher) ? publisher : null;
+            var authorIds = At(idxAuthors).Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(value => int.TryParse(value, out var id) ? id : throw new InvalidDataException($"AuthorIds của '{title}' phải là danh sách ID số nguyên."))
                 .ToList();
-            result.Add(new BookCsvRow(fields[0].Trim(), price, fields[2].Trim(), fields[3].Trim(), publisherId, authorIds));
+
+            result.Add(new BookCsvRow(title, price, unit, category, publisherId, authorIds));
         }
         return result;
     }

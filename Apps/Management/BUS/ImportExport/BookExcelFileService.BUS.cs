@@ -25,12 +25,12 @@ public sealed class BookExcelFileService(ExcelWorkbookService excel)
         var columns = rows[0].Select((header, index) => (header, index))
             .Where(item => !string.IsNullOrWhiteSpace(item.header))
             .ToDictionary(item => item.header, item => item.index, StringComparer.OrdinalIgnoreCase);
-        var title = Column(columns, "Title");
-        var price = Column(columns, "SalePrice");
-        var unit = Column(columns, "Unit");
-        var category = Column(columns, "CategoryId");
-        var publisher = Column(columns, "PublisherId");
-        var authors = Column(columns, "AuthorIds");
+        var title = Column(columns, "Title", "Tên sách", "TenSach");
+        var price = Column(columns, "SalePrice", "Price", "Giá bán", "GiaBan", "Đơn giá");
+        var unit = Column(columns, "Unit", "Đơn vị tính", "DonViTinh");
+        var category = Column(columns, "CategoryId", "Mã thể loại", "Category", "TheLoai");
+        var publisher = Column(columns, "PublisherId", "Mã NXB", "Publisher", "NhaXuatBan");
+        var authors = Column(columns, "AuthorIds", "Mã tác giả", "Authors", "TacGia");
         var result = new List<BookCsvRow>();
         foreach (var row in rows.Skip(1))
         {
@@ -51,8 +51,14 @@ public sealed class BookExcelFileService(ExcelWorkbookService excel)
         return result;
     }
 
-    private static int Column(Dictionary<string, int> columns, string name) =>
-        columns.TryGetValue(name, out var index) ? index : throw new InvalidDataException($"Thiếu cột '{name}' trong Excel.");
+    private static int Column(Dictionary<string, int> columns, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (columns.TryGetValue(name, out var index)) return index;
+        }
+        throw new InvalidDataException($"Thiếu cột '{names[0]}' trong tệp Excel.");
+    }
 }
 
 
