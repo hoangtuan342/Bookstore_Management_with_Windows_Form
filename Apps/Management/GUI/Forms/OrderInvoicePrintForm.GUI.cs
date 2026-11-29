@@ -247,22 +247,24 @@ public sealed class OrderInvoicePrintForm : Form
             // Dòng: Giảm trừ khuyến mãi
             g.DrawString("Giảm trừ khuyến mãi:", fontSubBold, brushRed, new RectangleF(sumBoxX, y, labelW, 20), sfLeft);
             g.DrawString($"-{_order.DiscountAmount:N0} VNĐ", fontSubBold, brushRed, new RectangleF(valX, y, valW, 20), sfRight);
-            y += 20;
+            y += 24;
 
             if (!string.IsNullOrWhiteSpace(_order.DiscountDescription))
             {
                 using var fontSmall = new Font("Segoe UI", 8.5F, FontStyle.Italic);
                 var noteText = $"Chi tiết: {_order.DiscountDescription}";
-                // Vẽ diễn giải khuyến mãi ở một dòng riêng biệt, thụt đầu dòng, không bị đè vào cột số tiền
-                g.DrawString(noteText, fontSmall, brushRed, new RectangleF(sumBoxX + 10, y, sumBoxW - 10, 20), sfLeft);
-                y += 20;
+                // Đo kích thước thực tế của chuỗi khi wrap theo chiều rộng sumBoxW
+                var noteSize = g.MeasureString(noteText, fontSmall, (int)sumBoxW);
+                float noteH = Math.Max(noteSize.Height + 4, 22);
+                g.DrawString(noteText, fontSmall, brushRed, new RectangleF(sumBoxX, y, sumBoxW, noteH));
+                y += noteH + 4;
             }
         }
 
         // Đường gạch nét đứt trước dòng tổng thanh toán
         using var penDash = new Pen(Color.FromArgb(203, 213, 225), 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
         g.DrawLine(penDash, sumBoxX, y + 2, right, y + 2);
-        y += 8;
+        y += 10;
 
         // Dòng: Tổng cộng thanh toán
         g.DrawString("Tổng cộng thanh toán:", fontTotal, brushGreen, new RectangleF(sumBoxX, y, labelW, 24), sfLeft);
