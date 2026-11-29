@@ -68,6 +68,18 @@ Gói 50% tập trung vào việc thực hiện trọn vẹn các thao tác **Th�
 - **Lớp DAO:**
   - [Server/DAO/Repositories/CatalogDao.DAO.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/DAO/Repositories/CatalogDao.DAO.cs): Các hàm thao tác bảng `TacGia`, `LoaiSach`, `NhaXuatBan`.
 
+### 1.4. Thực thể mẫu 4: Quản lý Khuyến mãi & Voucher (Promotions & Vouchers CRUD)
+- **Lớp GUI:**
+  - [Apps/Management/GUI/Forms/PromotionsPageForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/PromotionsPageForm.GUI.cs): Quản lý danh sách chương trình khuyến mãi (CTKM) theo sách hoặc theo hóa đơn.
+  - [Apps/Management/GUI/Forms/VouchersPageForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/VouchersPageForm.GUI.cs): Quản lý danh sách mã giảm giá Voucher, có hiển thị rõ cột **Chương trình khuyến mãi** tương ứng.
+  - [Apps/Management/GUI/Forms/ManagementForm.Promotions.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/ManagementForm.Promotions.GUI.cs): Xử lý mở form tạo / sửa CTKM và Voucher (bắt buộc chọn CTKM khi tạo Voucher).
+  - *(Phần Khách hàng):* [Apps/Customer/Web/Pages/Promotions/Index.cshtml](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Customer/Web/Pages/Promotions/Index.cshtml): Trang hiển thị các chương trình khuyến mãi đang áp dụng cho khách hàng trên Web.
+- **Lớp BUS:**
+  - [Server/BUS/Services/AdminPromotionService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/BUS/Services/AdminPromotionService.BUS.cs): Quản lý tạo/sửa quy tắc khuyến mãi và áp dụng thời hạn.
+  - [Server/BUS/Services/AdminVoucherService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/BUS/Services/AdminVoucherService.BUS.cs): Bắt buộc gán mã voucher vào CTKM và thiết lập mức % giảm giá cụ thể.
+- **Lớp DAO:**
+  - [Server/DAO/Repositories/PromotionDao.DAO.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/DAO/Repositories/PromotionDao.DAO.cs): Thao tác SQL với các bảng `CTKM`, `DieuKienKM`, `Voucher`.
+
 ---
 
 ## 2. GÓI 70%: VIẾT HÀM THỐNG KÊ ĐƠN GIẢN (DASHBOARD & CHỈ SỐ NHANH)
@@ -132,19 +144,19 @@ Gói 100% bao gồm toàn bộ hệ thống báo cáo chuyên sâu, thống kê 
 
 ### 3.1. Lớp GUI (Trung tâm Báo cáo Doanh thu & Thống kê Chuyên sâu):
 - [Apps/Management/GUI/Forms/ReportDashboardForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/ReportDashboardForm.GUI.cs):
-  - Form báo cáo đồ sộ nhất dự án (~42.000 dòng code UI hoàn chỉnh).
-  - Cho phép người dùng lọc báo cáo động theo khoảng ngày (`FromDate` đến `ToDate`) hoặc theo mốc định sẵn: 7 ngày, 30 ngày, Quý này, Năm nay.
-  - Vẽ biểu đồ cột doanh thu theo ngày/tháng/năm, so sánh tốc độ tăng trưởng với kỳ trước (Growth rate %).
-  - Hiển thị danh sách thống kê chi tiết trên nhiều Grid:
-    - **Doanh thu theo ngày** (`RevenueByDay`)
-    - **Doanh thu theo tháng / quý / năm** (`MonthlyRevenue`, `QuarterlyRevenue`, `YearlyRevenue`)
-    - **Top 10 Sách bán chạy nhất** (`BestSellers` - Số lượng bán & Tổng doanh thu)
-    - **Cơ cấu doanh thu theo Thể loại sách** (`CategorySales` - Tỷ trọng đóng góp %)
-    - **Khách hàng tiềm năng / Doanh số theo khách hàng** (`CustomerSales`)
-    - **Hiệu suất bán hàng theo từng Nhân viên** (`EmployeeSales`)
-    - **Định giá và cơ cấu tồn kho** (`InventorySummary`)
-  - Tích hợp các nút xuất báo cáo: **Xuất Excel (.xlsx)**, **Xuất CSV (.csv)**, **In báo cáo / Xem trước PDF**.
-- [Apps/Management/GUI/Forms/RevenueTrendDetailForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/RevenueTrendDetailForm.GUI.cs): Form soi chi tiết xu hướng tăng trưởng doanh thu theo từng mốc thời gian.
+  - Form báo cáo tài chính đồ sộ chuẩn đề bài, bao gồm 4 phần thống kê chuyên sâu:
+    - **Mục 5.a:** Thống kê tổng tiền HĐ từ ngày a đến ngày b (Doanh thu, Chi phí, Lợi nhuận gộp).
+    - **Mục 5.b:** Thống kê tổng tiền HĐ theo Tháng / Quý / Năm / Các năm (Ma trận Thu - Chi - Lợi nhuận).
+    - **Mục 5.c:** Ma trận thống kê doanh số theo Nhân viên qua các năm và theo Khách hàng qua các năm (Ma trận NV x Năm, KH x Năm).
+    - **Mục 5.d:** Ma trận tổng tiền HĐ theo Sản phẩm & Quý trong năm.
+  - Tích hợp nút **"Biểu đồ thống kê"** mở toàn bộ hệ thống biểu đồ tài chính tương ứng.
+  - Tích hợp các nút xuất báo cáo chuẩn: **Xuất Excel (.xlsx)**, **Xuất CSV (.csv)** với căn lề và định dạng tiền tệ chuyên nghiệp.
+- [Apps/Management/GUI/Forms/FinanceChartsForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/FinanceChartsForm.GUI.cs):
+  - **Biểu đồ GDI+ vẽ trực tiếp cho cả 4 mục 5.a, 5.b, 5.c, 5.d**:
+    - **5.a:** Biểu đồ cột Thu - Chi - Lợi nhuận với trục mốc 0đ và dải âm/dương thông minh.
+    - **5.b:** Biểu đồ kết hợp cột kép (Doanh thu & Chi phí) cùng đường xu hướng Lợi nhuận (Trend line), tự động nhận diện lợi nhuận âm/dương.
+    - **5.c:** Biểu đồ xếp hạng dạng dọc (Vertical Progress Bars) với Top Nhân viên doanh thu cao nhất và Top Khách hàng VIP chi tiêu nhiều nhất.
+    - **5.d:** Biểu đồ Top sản phẩm tiêu thụ lớn nhất theo Quý và Năm.
 - *(Phần Web tương ứng):* [Apps/Management/Web/GUI/Pages/Admin/Reports/](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/Web/GUI/Pages/Admin/Reports) (`Index.cshtml` và `Export.cshtml`).
 
 ### 3.2. Lớp BUS (Xử lý Tính toán Nghiệp vụ Thống kê Đa chiều):
@@ -220,6 +232,6 @@ Gói 100% bao gồm toàn bộ hệ thống báo cáo chuyên sâu, thống kê 
 
 | Gói chấm | Mức độ yêu cầu | Lớp GUI | Lớp BUS | Lớp DAO |
 |:---:|---|---|---|---|
-| **50%** | **CRUD 3 lớp** | - `BooksPageForm.GUI.cs`<br>- `CustomersPageForm.GUI.cs`<br>- `AuthorsPageForm.GUI.cs`<br>- `ManagementForm.Books.GUI.cs`<br>- `ManagementForm.Records.GUI.cs` | - `AdminBookService.BUS.cs`<br>- `AdminRecordsService.BUS.cs`<br>- `BookCatalogService.BUS.cs` | - `CatalogDao.DAO.cs`<br>- `UserDao.DAO.cs` |
+| **50%** | **CRUD 3 lớp** | - `BooksPageForm.GUI.cs`<br>- `CustomersPageForm.GUI.cs`<br>- `AuthorsPageForm.GUI.cs`<br>- `PromotionsPageForm.GUI.cs`<br>- `VouchersPageForm.GUI.cs`<br>- `ManagementForm.Books.GUI.cs`<br>- `ManagementForm.Promotions.GUI.cs`<br>- `ManagementForm.Records.GUI.cs` | - `AdminBookService.BUS.cs`<br>- `AdminRecordsService.BUS.cs`<br>- `AdminPromotionService.BUS.cs`<br>- `AdminVoucherService.BUS.cs`<br>- `BookCatalogService.BUS.cs` | - `CatalogDao.DAO.cs`<br>- `UserDao.DAO.cs`<br>- `PromotionDao.DAO.cs` |
 | **70%** | **Thống kê đơn giản**<br>*(Dashboard & Thẻ chỉ số)* | - `DashboardPageForm.GUI.cs`<br>- `Admin/Index.cshtml` (Web) | - `AdminDashboardService.BUS.cs` | - `ReportDao.DAO.cs`<br>*(Các hàm: `GetMonthRevenue`, `CountOrdersToday`, `CountOrdersByStatus`, `CountActiveBooks`, `CountLowStockBooks`, `CountCustomers`, `GetRecentOrders`)* |
-| **100%** | **Thống kê chi tiết, phức tạp**<br>*(Báo cáo đa chiều, biểu đồ, lợi nhuận, xuất Excel/CSV)* | - `ReportDashboardForm.GUI.cs`<br>- `RevenueTrendDetailForm.GUI.cs`<br>- `Admin/Reports/Index.cshtml` (Web) | - `AdminReportsService.BUS.cs`<br>- `ExcelWorkbookService.BUS.cs`<br>- `BookExcelFileService.BUS.cs`<br>- `BookCsvFileService.BUS.cs` | - `ReportDao.DAO.cs`<br>*(Các hàm: `GetOrderLinesForPeriod`, `GetCompletedOrdersInPeriod`, `GetAllOrdersInPeriod`, `GetAveragePurchaseCosts`, `GetPurchaseSpendInPeriod`, `GetActiveInventory`)* |
+| **100%** | **Thống kê chi tiết, phức tạp**<br>*(Báo cáo đa chiều 5.a-5.d, Biểu đồ thống kê GDI+, Lợi nhuận, Xuất Excel/CSV căn lề đẹp)* | - `ReportDashboardForm.GUI.cs`<br>- `FinanceChartsForm.GUI.cs`<br>- `Admin/Reports/Index.cshtml` (Web) | - `AdminReportsService.BUS.cs`<br>- `ExcelWorkbookService.BUS.cs`<br>- `BookExcelFileService.BUS.cs`<br>- `BookCsvFileService.BUS.cs` | - `ReportDao.DAO.cs`<br>*(Các hàm: `GetOrderLinesForPeriod`, `GetCompletedOrdersInPeriod`, `GetAllOrdersInPeriod`, `GetAveragePurchaseCosts`, `GetPurchaseSpendInPeriod`, `GetActiveInventory`)* |
