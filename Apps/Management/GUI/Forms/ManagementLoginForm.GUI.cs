@@ -99,13 +99,13 @@ internal sealed class ManagementLoginForm : Form
 
     private void BuildLoginForm()
     {
-        _formPanel.Controls.Add(FormLabel("ĐĂNG NHẬP NHÂN VIÊN", 0, 4, 440, 22, 9, FontStyle.Bold, Teal));
-        _formPanel.Controls.Add(FormLabel("Chào mừng trở lại", 0, 42, 440, 42, 26, FontStyle.Bold, Navy));
-        _formPanel.Controls.Add(FormLabel("Nhập tài khoản được cấp để mở khu vực quản lý.", 0, 91, 440, 28, 10, FontStyle.Regular, Color.FromArgb(103, 116, 130)));
+        _formPanel.Controls.Add(FormLabel("ĐĂNG NHẬP NHÂN VIÊN", 0, 16, 440, 22, 9, FontStyle.Bold, Teal));
+        _formPanel.Controls.Add(FormLabel("Chào mừng trở lại", 0, 48, 440, 46, 24, FontStyle.Bold, Navy));
+        _formPanel.Controls.Add(FormLabel("Nhập tài khoản được cấp để mở khu vực quản lý.", 0, 102, 440, 28, 9.5f, FontStyle.Regular, Color.FromArgb(103, 116, 130)));
 
-        _formPanel.Controls.Add(FormLabel("Tên đăng nhập hoặc email", 0, 148, 440, 22, 9, FontStyle.Bold, Navy));
+        _formPanel.Controls.Add(FormLabel("Tên đăng nhập hoặc email", 0, 150, 440, 22, 9, FontStyle.Bold, Navy));
         StyleInput(_userName, "Nhập tên đăng nhập hoặc email");
-        _userName.SetBounds(0, 174, 440, 38);
+        _userName.SetBounds(0, 176, 440, 38);
         _userName.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter)
@@ -164,8 +164,6 @@ internal sealed class ManagementLoginForm : Form
         _setupManager.Visible = false;
         _setupManager.LinkClicked += (_, _) => SetupFirstManagerRequested?.Invoke(this, EventArgs.Empty);
         _formPanel.Controls.Add(_setupManager);
-
-        _formPanel.Controls.Add(FormLabel("Mật khẩu do bạn tự đặt, tối thiểu 8 ký tự.", 0, 488, 440, 18, 8.5f, FontStyle.Regular, Color.FromArgb(103, 116, 130)));
     }
 
     private void CenterForm(Control parent) => _formPanel.Location = new Point(
