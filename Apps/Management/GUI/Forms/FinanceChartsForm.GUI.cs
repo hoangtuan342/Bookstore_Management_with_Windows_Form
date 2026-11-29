@@ -58,9 +58,10 @@ public sealed class FinanceChartsForm : Form
         tab5b.Controls.Add(new Chart5bPanel(report, selectedYear5b, timeViewIndex5b) { Dock = DockStyle.Fill });
         tabs.TabPages.Add(tab5b);
 
-        // Tab 3: 5.c (Nhân viên & Khách hàng)
-        var tab5c = new TabPage();
-        tab5c.Controls.Add(new Chart5cPanel(report) { Dock = DockStyle.Fill });
+        // Tab 3: 5.c (Nhân viên & Khách hàng) - bố cục dọc có thanh cuộn mượt mà
+        var tab5c = new TabPage { AutoScroll = true };
+        var pnl5c = new Chart5cPanel(report);
+        tab5c.Controls.Add(pnl5c);
         tabs.TabPages.Add(tab5c);
 
         // Tab 4: 5.d (Sản phẩm theo Quý)
@@ -423,6 +424,35 @@ public sealed class FinanceChartsForm : Form
     // =========================================================================
     private sealed class Chart5cPanel(ManagerReportDto report) : Panel
     {
+        public Chart5cPanel() : this(null!) { }
+
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+            AdjustLayout();
+        }
+
+        protected override void OnResize(EventArgs eventargs)
+        {
+            base.OnResize(eventargs);
+            AdjustLayout();
+        }
+
+        private void AdjustLayout()
+        {
+            if (Parent is TabPage parentTab)
+            {
+                int targetW = Math.Max(parentTab.ClientSize.Width - 10, 800);
+                // 2 section (Nhân viên + Khách hàng), mỗi bên 6 hàng * 44px + tiêu đề = ~720px
+                int targetH = 720;
+                if (Width != targetW || Height != targetH)
+                {
+                    Size = new Size(targetW, targetH);
+                    Invalidate();
+                }
+            }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -434,69 +464,84 @@ public sealed class FinanceChartsForm : Form
 
             using var fontTitle = new Font("Segoe UI", 13, FontStyle.Bold);
             using var fontSub = new Font("Segoe UI", 9.5f);
-            using var fontBold = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            using var fontSection = new Font("Segoe UI", 11f, FontStyle.Bold);
             using var brushInk = new SolidBrush(Ink);
             using var brushMuted = new SolidBrush(Muted);
 
             g.DrawString("BIỂU ĐỒ 5.c: XẾP HẠNG DOANH SỐ NHÂN VIÊN & KHÁCH HÀNG (TOP CONTRIBUTIONS)", fontTitle, brushInk, 24, 20);
-            g.DrawString("So sánh tổng doanh số hóa đơn tạo bởi Nhân viên và chi tiêu của Khách hàng", fontSub, brushMuted, 24, 46);
+            g.DrawString("So sánh tổng doanh số hóa đơn tạo bởi Nhân viên và chi tiêu của Khách hàng (Trình bày dọc)", fontSub, brushMuted, 24, 46);
 
-            float halfW = (rect.Width - 80) / 2;
-            float startY = 90;
+            float contentW = Math.Min(rect.Width - 60, 950);
+            float startX = 30;
 
-            // Nửa trái: Nhân viên
-            g.DrawString("Top Nhân viên doanh thu", fontBold, new SolidBrush(Green), 30, startY);
-            DrawHorizontalBars(g, 30, startY + 32, halfW, report.RevenueByEmployeeYear
+            // PHẦN 1: Top Nhân viên doanh thu (Nằm ở trên)
+            float startY1 = 85;
+            g.DrawString("1. Top Nhân viên doanh thu bán hàng", fontSection, new SolidBrush(Green), startX, startY1);
+            float endY1 = DrawHorizontalBars(g, startX, startY1 + 30, contentW, report?.RevenueByEmployeeYear
                 .GroupBy(e => e.EmployeeName)
-                .Select(grp => (grp.Key, grp.Sum(x => x.Revenue), Green)).ToList());
+                .Select(grp => (grp.Key, grp.Sum(x => x.Revenue), Green)).ToList() ?? []);
 
-            // Nửa phải: Khách hàng
-            float rightX = 30 + halfW + 30;
-            g.DrawString("Top Khách hàng VIP", fontBold, new SolidBrush(Blue), rightX, startY);
-            DrawHorizontalBars(g, rightX, startY + 32, halfW, report.RevenueByCustomerYear
+            // Đường phân cách nhẹ giữa 2 phần
+            float lineY = endY1 + 18;
+            using var penSeparator = new Pen(Line, 1) { DashStyle = DashStyle.Dash };
+            g.DrawLine(penSeparator, startX, lineY, startX + contentW, lineY);
+
+            // PHẦN 2: Top Khách hàng VIP (Nằm ngay bên dưới Nhân viên)
+            float startY2 = lineY + 18;
+            g.DrawString("2. Top Khách hàng chi tiêu nhiều nhất (VIP)", fontSection, new SolidBrush(Blue), startX, startY2);
+            DrawHorizontalBars(g, startX, startY2 + 30, contentW, report?.RevenueByCustomerYear
                 .GroupBy(c => c.CustomerName)
-                .Select(grp => (grp.Key, grp.Sum(x => x.Revenue), Blue)).ToList());
+                .Select(grp => (grp.Key, grp.Sum(x => x.Revenue), Blue)).ToList() ?? []);
         }
 
-        private void DrawHorizontalBars(Graphics g, float left, float top, float width, List<(string Name, decimal Value, Color Col)> items)
+        private static float DrawHorizontalBars(Graphics g, float left, float top, float width, List<(string Name, decimal Value, Color Col)> items)
         {
             var topList = items.OrderByDescending(x => x.Value).Take(6).ToList();
-            if (topList.Count == 0) return;
+            if (topList.Count == 0)
+            {
+                using var fMuted = new Font("Segoe UI", 9.5f, FontStyle.Italic);
+                using var bMuted = new SolidBrush(Muted);
+                g.DrawString("Chưa có dữ liệu thống kê cho mục này.", fMuted, bMuted, left + 10, top + 5);
+                return top + 35;
+            }
 
             decimal maxVal = topList.Max(x => x.Value);
             if (maxVal <= 0) maxVal = 1000000m;
 
-            using var fontName = new Font("Segoe UI", 9f);
-            using var fontVal = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            using var fontRank = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            using var fontName = new Font("Segoe UI", 9.5f);
+            using var fontVal = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             using var brushInk = new SolidBrush(Ink);
 
             float y = top;
 
-            // Bố cục 2 dòng mỗi đối tượng để thoáng đãng, không bao giờ bị đè chữ:
-            // Dòng 1: [Tên người] ............ [Số tiền ₫]
-            // Dòng 2: Thanh tiến độ (Bar) nằm trọn chiều ngang
-            foreach (var item in topList)
+            for (int i = 0; i < topList.Count; i++)
             {
-                // Dòng 1: Tên hiển thị bên trái
-                g.DrawString(item.Name, fontName, brushInk, left, y);
-
-                // Dòng 1: Giá trị hiển thị bên phải
-                string valStr = $"{item.Value:N0} ₫";
+                var item = topList[i];
                 using var bCol = new SolidBrush(item.Col);
-                var szVal = g.MeasureString(valStr, fontVal);
-                g.DrawString(valStr, fontVal, bCol, left + width - szVal.Width - 10, y);
 
-                // Dòng 2: Thanh Bar (nền mờ + thanh tiến độ màu)
-                float barY = y + 20;
-                float fullBarW = width - 10;
-                using var bTrack = new SolidBrush(Color.FromArgb(240, 242, 245));
-                g.FillRectangle(bTrack, left, barY, fullBarW, 8);
+                // Dòng 1: Thứ hạng & Tên hiển thị bên trái
+                string title = $"#{i + 1}. {item.Name}";
+                g.DrawString(title, fontName, brushInk, left, y);
+
+                // Dòng 1: Giá trị số tiền hiển thị bên phải căn phải
+                string valStr = $"{item.Value:N0} ₫";
+                var szVal = g.MeasureString(valStr, fontVal);
+                g.DrawString(valStr, fontVal, bCol, left + width - szVal.Width, y);
+
+                // Dòng 2: Thanh tiến độ (Bar mượt mà, chiều cao 10px)
+                float barY = y + 22;
+                float fullBarW = width;
+                using var bTrack = new SolidBrush(Color.FromArgb(242, 244, 246));
+                g.FillRectangle(bTrack, left, barY, fullBarW, 10);
 
                 float barW = (float)(item.Value / maxVal) * fullBarW;
-                g.FillRectangle(bCol, left, barY, Math.Max(barW, 6), 8);
+                g.FillRectangle(bCol, left, barY, Math.Max(barW, 8), 10);
 
-                y += 42;
+                y += 44;
             }
+
+            return y;
         }
     }
 
