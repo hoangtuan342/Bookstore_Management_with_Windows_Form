@@ -14,6 +14,7 @@
         <a class="brand" asp-page="/Index"><span class="brand-mark">TS</span><span>Trang Sách<small>một góc nhỏ dành cho người yêu sách</small></span></a>
         <nav class="main-nav">
             <a asp-page="/Index">Cửa hàng</a>
+            <a asp-page="/Promotions/Index">Khuyến mãi</a>
             <a asp-page="/Cart/Index">Giỏ hàng</a>
             @if (User.IsInRole("Customer") && User.FindFirst("is_guest")?.Value != "true")
             {
@@ -35,9 +36,99 @@
         </div>
     </header>
     <main class="page-shell">
-        @if (TempData["Notice"] is string notice) { <div class="notice">@notice</div> }
         @RenderBody()
     </main>
+
+    <!-- Hộp thoại thông báo Message Box / Popup Alert -->
+    <div id="appMessageBoxModal" class="msg-box-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="msgBoxTitle">
+        <div class="msg-box-dialog">
+            <div class="msg-box-header" id="msgBoxHeader">
+                <span class="msg-box-icon" id="msgBoxIcon">💡</span>
+                <h3 id="msgBoxTitle">Thông báo</h3>
+                <button type="button" class="msg-box-close" onclick="closeAppMessageBox()" aria-label="Đóng">&times;</button>
+            </div>
+            <div class="msg-box-body" id="msgBoxContent">
+                <!-- Nội dung thông báo -->
+            </div>
+            <div class="msg-box-footer">
+                <button type="button" class="button button-primary" id="msgBoxBtnOk" onclick="closeAppMessageBox()">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showAppMessageBox(title, message, type = 'info') {
+            const modal = document.getElementById('appMessageBoxModal');
+            const titleEl = document.getElementById('msgBoxTitle');
+            const contentEl = document.getElementById('msgBoxContent');
+            const iconEl = document.getElementById('msgBoxIcon');
+            const headerEl = document.getElementById('msgBoxHeader');
+            const okBtn = document.getElementById('msgBoxBtnOk');
+
+            if (!modal) return;
+
+            titleEl.textContent = title || 'Thông báo';
+            contentEl.innerHTML = message || '';
+
+            headerEl.className = 'msg-box-header msg-' + type;
+            if (type === 'success') {
+                iconEl.textContent = '✅';
+                okBtn.className = 'button button-primary';
+            } else if (type === 'error') {
+                iconEl.textContent = '⚠️';
+                okBtn.className = 'button button-primary btn-danger-action';
+            } else if (type === 'warning') {
+                iconEl.textContent = '⚡';
+                okBtn.className = 'button button-primary';
+            } else {
+                iconEl.textContent = 'ℹ️';
+                okBtn.className = 'button button-primary';
+            }
+
+            modal.style.display = 'flex';
+            setTimeout(() => { modal.classList.add('active'); okBtn.focus(); }, 10);
+        }
+
+        function closeAppMessageBox() {
+            const modal = document.getElementById('appMessageBoxModal');
+            if (modal) {
+                modal.classList.remove('active');
+                setTimeout(() => { modal.style.display = 'none'; }, 200);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // 1. Kiểm tra thông báo từ TempData Notice
+            @if (TempData["Notice"] is string noticeMsg)
+            {
+                var isErr = noticeMsg.Contains("lỗi", StringComparison.OrdinalIgnoreCase) 
+                         || noticeMsg.Contains("không", StringComparison.OrdinalIgnoreCase)
+                         || noticeMsg.Contains("thất bại", StringComparison.OrdinalIgnoreCase)
+                         || noticeMsg.Contains("hết", StringComparison.OrdinalIgnoreCase);
+                var type = isErr ? "warning" : "success";
+                var title = isErr ? "Lưu ý" : "Thành công";
+                <text>
+                    showAppMessageBox('@Html.Raw(title)', '@Html.Raw(noticeMsg.Replace("'", "\\'"))', '@type');
+                </text>
+            }
+
+            // 2. Tự động gom lỗi từ asp-validation-summary hoặc validation errors thành Message Box
+            const valSummaries = document.querySelectorAll('.validation:not(:empty)');
+            const errorList = [];
+            valSummaries.forEach(el => {
+                const text = el.innerText.trim();
+                if (text && text.length > 0 && !errorList.includes(text)) {
+                    errorList.push(text);
+                    el.style.display = 'none'; // Ẩn chữ in trực tiếp trên form
+                }
+            });
+
+            if (errorList.length > 0) {
+                const errHtml = '<p>' + errorList.join('</p><p>') + '</p>';
+                showAppMessageBox('Vui lòng kiểm tra lại', errHtml, 'error');
+            }
+        });
+    </script>
     <footer class="site-footer">© @DateTime.Now.Year Trang Sách · Chúc bạn tìm được cuốn sách phù hợp.</footer>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

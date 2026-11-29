@@ -1,4 +1,6 @@
 :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Merriweather", "Playfair Display", Georgia, "Times New Roman", serif;
     --forest: #355644;
     --forest-dark: #284333;
     --ink: #262d25;
@@ -23,7 +25,7 @@ html {
 body {
     margin: 0;
     color: var(--ink);
-    font-family: "Inter", "Segoe UI", Arial, sans-serif;
+    font-family: var(--font-sans);
     line-height: 1.55;
     background-color: #eee9df;
     background-image: linear-gradient(rgba(250, 248, 242, .18), rgba(250, 248, 242, .26)), url('/images/customer-bookshop-background.jpg');
@@ -31,6 +33,8 @@ body {
     background-position: center;
     background-attachment: fixed;
     background-repeat: no-repeat;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 @media(max-width: 600px) {
@@ -60,7 +64,7 @@ body {
     align-items: center;
     gap: 11px;
     color: var(--forest);
-    font-family: Georgia, serif;
+    font-family: var(--font-serif);
     font-weight: 700;
     font-size: 21px;
     text-decoration: none;
@@ -75,13 +79,16 @@ body {
     background: var(--forest);
     color: white;
     border-radius: 50%;
-    font: 700 13px "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 13px;
 }
 
 .brand small {
     display: block;
     color: var(--muted);
-    font: 10px "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
+    font-size: 10.5px;
     letter-spacing: .03em;
 }
 
@@ -148,7 +155,9 @@ body {
     gap: 7px;
     min-height: 38px;
     padding: 8px 16px;
-    font: 600 13px "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 13.5px;
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
@@ -189,7 +198,139 @@ body {
     width: 100%;
 }
 
-/* Hero Section */
+/* Promotions Page Styling */
+.promotions-header {
+    background: linear-gradient(135deg, #f4f6f0 0%, #e5ece0 100%);
+    border-radius: 16px;
+    padding: 36px 48px;
+    margin-bottom: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 20px rgba(35, 47, 36, 0.05);
+}
+.promotions-header h1 {
+    font-family: "Merriweather", serif;
+    font-size: 32px;
+    margin: 8px 0;
+    color: var(--ink);
+}
+.promotions-header p {
+    color: #4b584a;
+    font-size: 15px;
+    margin: 0;
+    max-width: 650px;
+}
+.promo-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+}
+.promo-card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.promo-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+}
+.promo-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: #e8f5e9;
+    color: #2e7d32;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+.upcoming-badge {
+    background: #fff3e0;
+    color: #e65100;
+}
+.promo-card-body {
+    padding: 24px;
+    flex: 1;
+}
+.promo-card-body h3 {
+    font-family: "Merriweather", serif;
+    font-size: 20px;
+    margin: 8px 0 10px;
+    color: #1f2c22;
+}
+.promo-time {
+    font-size: 13px;
+    color: #616e60;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--line);
+}
+.promo-rules-box {
+    background: #f8faf8;
+    border: 1px solid #e2ebe2;
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+.promo-rules-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+}
+.promo-rules-list li {
+    margin-bottom: 10px;
+}
+.rule-type {
+    font-weight: 600;
+    color: #2e4d38;
+    display: block;
+    margin-bottom: 4px;
+}
+.rule-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.rule-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.book-pill {
+    background: #e8f0fe;
+    color: #1967d2;
+    border: 1px solid #d2e3fc;
+}
+.order-pill {
+    background: #fef7e0;
+    color: #b06000;
+    border: 1px solid #fce8b2;
+}
+.voucher-pill {
+    background: #fce8e6;
+    color: #c5221f;
+    border: 1px solid #fad2cf;
+}
+.promo-card-footer {
+    padding: 16px 24px;
+    background: #fafbfa;
+    border-top: 1px solid #edf0ec;
+}
+.promo-card-footer .button {
+    width: 100%;
+    text-align: center;
+}
 .hero {
     min-height: 330px;
     padding: 46px 64px;
@@ -232,7 +373,7 @@ body {
 }
 
 .hero h1, .section-heading h1, .section-heading h2, .auth-card h1 {
-    font-family: "Merriweather", "Playfair Display", "Times New Roman", serif;
+    font-family: var(--font-serif);
     font-weight: 700;
     font-size: 38px;
     line-height: 1.35;
@@ -265,7 +406,7 @@ body {
     padding: 24px 12px;
     box-shadow: 0 16px 32px rgba(35, 52, 38, 0.22);
     color: white;
-    font-family: "Inter", "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 13.5px;
     line-height: 1.5;
@@ -352,7 +493,8 @@ body {
 }
 
 .catalog-tools input, .catalog-tools select, .form-stack input, .form-stack select, .form-stack textarea, .quantity-form input {
-    font: 14px "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
+    font-size: 14px;
     color: var(--ink);
     border: 1px solid #d9ddd5;
     background: #fff;
@@ -411,17 +553,23 @@ body {
 }
 
 .cover-brand {
-    font: 700 9px "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 9px;
     letter-spacing: .2em;
 }
 
 .cover-title {
-    font: 700 clamp(18px, 1.7vw, 23px)/1.25 Georgia, serif;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: clamp(17px, 1.6vw, 22px);
+    line-height: 1.3;
     max-height: 115px;
     overflow: hidden;
 }
 
 .cover-author {
+    font-family: var(--font-sans);
     font-size: 12px;
 }
 
@@ -433,7 +581,9 @@ body {
     border-radius: 3px;
     background: #ffffffdc;
     color: #465347;
-    font: 700 8.5px "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 8.5px;
     z-index: 2;
 }
 
@@ -479,7 +629,10 @@ body {
 }
 
 .book-meta h3 {
-    font: 700 16.5px/1.35 Georgia, serif;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 16.5px;
+    line-height: 1.4;
     margin: 6px 0 4px;
     min-height: 44px;
 }
@@ -487,9 +640,15 @@ body {
 .book-meta h3 a {
     color: var(--ink);
     text-decoration: none;
+    transition: color .15s;
+}
+
+.book-meta h3 a:hover {
+    color: var(--forest);
 }
 
 .book-meta p {
+    font-family: var(--font-sans);
     font-size: 12.5px;
     margin: 0 0 14px;
 }
@@ -546,7 +705,9 @@ body {
 }
 
 .empty-state h1, .empty-state h2 {
-    font: 700 24px Georgia, serif;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 24px;
     color: var(--ink);
     margin: 0 0 8px;
 }
@@ -624,6 +785,144 @@ body {
     padding-left: 18px;
 }
 
+/* Message Box Modal Dialog */
+.msg-box-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(18, 25, 20, 0.45);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.msg-box-backdrop.active {
+    opacity: 1;
+}
+
+.msg-box-dialog {
+    background: #ffffff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0,0,0,0.05);
+    overflow: hidden;
+    transform: scale(0.92);
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.msg-box-backdrop.active .msg-box-dialog {
+    transform: scale(1);
+}
+
+.msg-box-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 22px;
+    border-bottom: 1px solid #edf0ec;
+    background: #fbfcfb;
+}
+
+.msg-box-header h3 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ink);
+    flex: 1;
+}
+
+.msg-box-icon {
+    font-size: 24px;
+    line-height: 1;
+}
+
+.msg-box-close {
+    border: none;
+    background: none;
+    font-size: 24px;
+    color: var(--muted);
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+    transition: color 0.15s;
+}
+
+.msg-box-close:hover {
+    color: #1a221a;
+}
+
+.msg-box-body {
+    padding: 22px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    color: #384237;
+    line-height: 1.6;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.msg-box-body p {
+    margin: 0 0 8px;
+}
+
+.msg-box-body p:last-child {
+    margin: 0;
+}
+
+.msg-box-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px;
+    background: #fafbfa;
+    border-top: 1px solid #edf0ec;
+}
+
+.msg-box-footer .button {
+    min-width: 100px;
+}
+
+.msg-box-header.msg-success {
+    background: #f1f8f3;
+    border-bottom-color: #d8e8dc;
+}
+.msg-box-header.msg-success h3 {
+    color: #235431;
+}
+
+.msg-box-header.msg-error {
+    background: #fdf2f2;
+    border-bottom-color: #fad7d7;
+}
+.msg-box-header.msg-error h3 {
+    color: #a82323;
+}
+
+.btn-danger-action {
+    background: #a82323 !important;
+    border-color: #a82323 !important;
+}
+.btn-danger-action:hover {
+    background: #871919 !important;
+}
+
+.msg-box-header.msg-warning {
+    background: #fffbf0;
+    border-bottom-color: #faeccd;
+}
+.msg-box-header.msg-warning h3 {
+    color: #9c6500;
+}
+
 .notice {
     background: #edf4ec;
     border: 1px solid #d9e7d6;
@@ -679,8 +978,12 @@ body {
 }
 
 .detail-copy h1 {
-    font: 700 38px/1.18 Georgia, serif;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 38px;
+    line-height: 1.25;
     margin: 10px 0 16px;
+    letter-spacing: -0.01em;
 }
 
 .detail-author {
@@ -724,7 +1027,9 @@ body {
 }
 
 .description h2, .panel h2 {
-    font: 700 19px Georgia, serif;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 20px;
     margin: 0 0 14px;
 }
 
@@ -781,11 +1086,16 @@ body {
     place-items: center;
     background: linear-gradient(140deg, #829986, #465c4c);
     color: #fff;
-    font: 700 12px Georgia, serif;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 12px;
 }
 
 .cart-book h3, .order-row h3, .order-product h3 {
-    font: 700 16px Georgia, serif;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.4;
     margin: 0 0 6px;
 }
 
@@ -825,7 +1135,9 @@ body {
 .text-button {
     border: 0;
     background: none;
-    font: 600 12.5px "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 12.5px;
     cursor: pointer;
 }
 

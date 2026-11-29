@@ -21,6 +21,9 @@ public sealed class CustomerWebApiClient(HttpClient httpClient)
     public Task<BookItemDto?> GetBookAsync(string id, CancellationToken ct = default) =>
         GetAsync<BookItemDto>($"api/books/{Uri.EscapeDataString(id)}", null, ct);
 
+    public async Task<List<ManagerPromotionDto>> GetPromotionsAsync(CancellationToken ct = default) =>
+        await GetAsync<List<ManagerPromotionDto>>("api/promotions", null, ct) ?? [];
+
     public Task<StoreAuthResultDto?> LoginAsync(string userNameOrEmail, string password, CancellationToken ct = default) =>
         PostAsync<StoreAuthResultDto>("api/auth/login", new { userNameOrEmail, password }, null, ct);
 

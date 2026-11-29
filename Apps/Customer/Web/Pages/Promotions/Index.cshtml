@@ -1,0 +1,134 @@
+@page
+@model TrangSach.Customer.Web.Pages.Promotions.IndexModel
+<nav class="breadcrumbs"><a asp-page="/Index">Cửa hàng</a><span>/</span><span>Khuyến mãi</span></nav>
+
+<div class="promotions-header">
+    <span class="eyebrow">ƯU ĐÃI ĐẶC BIỆT</span>
+    <h1>Chương trình Khuyến mãi & Ưu đãi</h1>
+    <p>Khám phá các ưu đãi giảm giá theo sách, chiết khấu theo đơn hàng và mã voucher hấp dẫn tại Trang Sách.</p>
+</div>
+
+<!-- Đang diễn ra -->
+<section class="promo-section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow" style="color:#2e7d32;">ĐANG DIỄN RA</span>
+            <h2>Khuyến mãi áp dụng ngay (@Model.ActivePromotions.Count)</h2>
+        </div>
+    </div>
+
+    @if (Model.ActivePromotions.Count == 0)
+    {
+        <div class="panel empty-promo">
+            <p>Hiện tại không có chương trình khuyến mãi nào đang diễn ra. Hãy quay lại sớm nhé!</p>
+        </div>
+    }
+    else
+    {
+        <div class="promo-cards-grid">
+            @foreach (var promo in Model.ActivePromotions)
+            {
+                <article class="promo-card active-card">
+                    <div class="promo-badge">Đang chạy</div>
+                    <div class="promo-card-body">
+                        <span class="eyebrow">CHIẾN DỊCH KHUYẾN MÃI</span>
+                        <h3>@promo.Name</h3>
+                        <div class="promo-time">
+                            <span>⏳ Thời hạn: <strong>@promo.StartsAt.ToString("dd/MM/yyyy")</strong> đến <strong>@promo.EndsAt.ToString("dd/MM/yyyy")</strong></span>
+                        </div>
+
+                        <div class="promo-rules-box">
+                            <strong>🎁 Nội dung ưu đãi:</strong>
+                            <ul class="promo-rules-list">
+                                @if (promo.BookOffers.Count > 0)
+                                {
+                                    <li class="rule-book">
+                                        <span class="rule-type">📚 Theo sách:</span>
+                                        <div class="rule-details">
+                                            @foreach (var b in promo.BookOffers)
+                                            {
+                                                <span class="rule-pill book-pill">@b</span>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+
+                                @if (promo.OrderOffers.Count > 0)
+                                {
+                                    <li class="rule-order">
+                                        <span class="rule-type">🛒 Theo giá trị đơn:</span>
+                                        <div class="rule-details">
+                                            @foreach (var o in promo.OrderOffers)
+                                            {
+                                                <span class="rule-pill order-pill">@o</span>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+
+                                @if (promo.Vouchers.Count > 0)
+                                {
+                                    <li class="rule-voucher">
+                                        <span class="rule-type">🎟️ Mã Voucher:</span>
+                                        <div class="rule-details">
+                                            @foreach (var v in promo.Vouchers)
+                                            {
+                                                <span class="rule-pill voucher-pill">@v</span>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+
+                                @if (promo.BookOffers.Count == 0 && promo.OrderOffers.Count == 0 && promo.Vouchers.Count == 0)
+                                {
+                                    <li class="muted">Chương trình khuyến mãi toàn diện theo sự kiện.</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="promo-card-footer">
+                        <a class="button button-primary" asp-page="/Index" asp-route-promotion="@promo.Name">Mua sách thuộc CTKM này</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- Sắp diễn ra -->
+@if (Model.UpcomingPromotions.Count > 0)
+{
+    <section class="promo-section" style="margin-top: 40px;">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow" style="color:#e65100;">SẮP DIỄN RA</span>
+                <h2>Sắp bắt đầu (@Model.UpcomingPromotions.Count)</h2>
+            </div>
+        </div>
+
+        <div class="promo-cards-grid">
+            @foreach (var promo in Model.UpcomingPromotions)
+            {
+                <article class="promo-card upcoming-card">
+                    <div class="promo-badge upcoming-badge">Sắp diễn ra</div>
+                    <div class="promo-card-body">
+                        <span class="eyebrow">CHƯƠNG TRÌNH SẮP TỚI</span>
+                        <h3>@promo.Name</h3>
+                        <div class="promo-time">
+                            <span>📅 Bắt đầu: <strong>@promo.StartsAt.ToString("dd/MM/yyyy")</strong></span>
+                        </div>
+                        <div class="promo-rules-box">
+                            <strong>🎁 Nội dung dự kiến:</strong>
+                            <ul class="promo-rules-list">
+                                @foreach (var offer in promo.BookOffers.Concat(promo.OrderOffers).Concat(promo.Vouchers))
+                                {
+                                    <li>@offer</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
