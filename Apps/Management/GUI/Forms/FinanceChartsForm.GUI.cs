@@ -219,8 +219,9 @@ public sealed class FinanceChartsForm : Form
             }
         }
 
-        // Đặt hướng trang ngang (Landscape) cho biểu đồ thống kê
+        // Đặt hướng trang ngang (Landscape) và thu nhỏ lề trang xuống 30 (khoảng 7.5mm) để tận dụng tối đa diện tích khổ giấy A4
         printDoc.DefaultPageSettings.Landscape = true;
+        printDoc.DefaultPageSettings.Margins = new Margins(30, 30, 30, 30);
 
         printDoc.PrintPage += (_, e) =>
         {
@@ -229,8 +230,8 @@ public sealed class FinanceChartsForm : Form
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.SmoothingMode = SmoothingMode.HighQuality;
 
+            // Sử dụng toàn bộ diện tích trang trừ đi lề 30px
             var pageRect = e.MarginBounds;
-            // Tính toán tỷ lệ co giãn để biểu đồ nằm trọn vẹn và đẹp mắt trên trang PDF
             float scale = Math.Min((float)pageRect.Width / bmp.Width, (float)pageRect.Height / bmp.Height);
             float drawW = bmp.Width * scale;
             float drawH = bmp.Height * scale;
