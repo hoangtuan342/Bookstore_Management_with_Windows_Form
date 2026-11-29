@@ -162,99 +162,111 @@ public sealed class OrderInvoicePrintForm : Form
 
         // 4. Bảng chi tiết mặt hàng
         float colNo = left;
-        float wNo = 35;
-        float colTitle = colNo + wNo;
-        float wTitle = width - 405;
-        float colQty = colTitle + wTitle;
+        float wNo = 40;
+        float colQty = right - 380;
         float wQty = 45;
         float colOrig = colQty + wQty;
-        float wOrig = 95;
+        float wOrig = 100;
         float colPrice = colOrig + wOrig;
-        float wPrice = 110;
+        float wPrice = 115;
         float colTotal = colPrice + wPrice;
-        float wTotal = 120;
+        float wTotal = right - colTotal;
+        float colTitle = colNo + wNo;
+        float wTitle = colQty - colTitle;
 
         // Header bảng
-        g.FillRectangle(brushHeaderBg, left, y, width, 26);
-        g.DrawRectangle(penLine, left, y, width, 26);
+        g.FillRectangle(brushHeaderBg, left, y, width, 28);
+        g.DrawRectangle(penLine, left, y, width, 28);
 
         var sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center };
         var sfRight = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center };
         var sfCenterAlign = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
-        g.DrawString("STT", fontHead, brushDark, new RectangleF(colNo, y, wNo, 26), sfCenterAlign);
-        g.DrawString("Tên sách / Sản phẩm", fontHead, brushDark, new RectangleF(colTitle + 6, y, wTitle - 6, 26), sfLeft);
-        g.DrawString("SL", fontHead, brushDark, new RectangleF(colQty, y, wQty, 26), sfCenterAlign);
-        g.DrawString("Giá gốc", fontHead, brushDark, new RectangleF(colOrig, y, wOrig - 6, 26), sfRight);
-        g.DrawString("Đơn giá bán", fontHead, brushDark, new RectangleF(colPrice, y, wPrice - 6, 26), sfRight);
-        g.DrawString("Thành tiền", fontHead, brushDark, new RectangleF(colTotal, y, wTotal - 6, 26), sfRight);
-        y += 26;
+        g.DrawString("STT", fontHead, brushDark, new RectangleF(colNo, y, wNo, 28), sfCenterAlign);
+        g.DrawString("Tên sách / Sản phẩm", fontHead, brushDark, new RectangleF(colTitle + 8, y, wTitle - 12, 28), sfLeft);
+        g.DrawString("SL", fontHead, brushDark, new RectangleF(colQty, y, wQty, 28), sfCenterAlign);
+        g.DrawString("Giá gốc", fontHead, brushDark, new RectangleF(colOrig, y, wOrig - 8, 28), sfRight);
+        g.DrawString("Đơn giá bán", fontHead, brushDark, new RectangleF(colPrice, y, wPrice - 8, 28), sfRight);
+        g.DrawString("Thành tiền", fontHead, brushDark, new RectangleF(colTotal, y, wTotal - 8, 28), sfRight);
+        y += 28;
 
         // Các dòng sách
         int index = 1;
         foreach (var line in _order.Lines)
         {
-            float rowH = 26;
+            float rowH = 28;
             g.DrawRectangle(penLine, left, y, width, rowH);
 
             g.DrawString(index.ToString(), fontBody, brushDark, new RectangleF(colNo, y, wNo, rowH), sfCenterAlign);
 
             var bookTitle = line.Title;
-            if (bookTitle.Length > 36) bookTitle = bookTitle.Substring(0, 33) + "...";
-            g.DrawString(bookTitle, fontBody, brushDark, new RectangleF(colTitle + 6, y, wTitle - 6, rowH), sfLeft);
+            if (bookTitle.Length > 40) bookTitle = bookTitle.Substring(0, 37) + "...";
+            g.DrawString(bookTitle, fontBody, brushDark, new RectangleF(colTitle + 8, y, wTitle - 12, rowH), sfLeft);
 
             g.DrawString(line.Quantity.ToString(), fontBody, brushDark, new RectangleF(colQty, y, wQty, rowH), sfCenterAlign);
 
             var origPrice = line.OriginalPrice > 0 ? line.OriginalPrice : line.UnitPrice;
-            g.DrawString($"{origPrice:N0} ₫", fontBody, brushMuted, new RectangleF(colOrig, y, wOrig - 6, rowH), sfRight);
+            g.DrawString($"{origPrice:N0} ₫", fontBody, brushMuted, new RectangleF(colOrig, y, wOrig - 8, rowH), sfRight);
 
             var priceText = $"{line.UnitPrice:N0} ₫";
             if (line.DiscountPercent > 0)
             {
                 priceText += $" (-{line.DiscountPercent:0.#}%)";
             }
-            g.DrawString(priceText, fontBody, brushDark, new RectangleF(colPrice, y, wPrice - 6, rowH), sfRight);
-            g.DrawString($"{line.LineTotal:N0} ₫", fontBodyBold, brushDark, new RectangleF(colTotal, y, wTotal - 6, rowH), sfRight);
+            g.DrawString(priceText, fontBody, brushDark, new RectangleF(colPrice, y, wPrice - 8, rowH), sfRight);
+            g.DrawString($"{line.LineTotal:N0} ₫", fontBodyBold, brushDark, new RectangleF(colTotal, y, wTotal - 8, rowH), sfRight);
 
             y += rowH;
             index++;
         }
 
-        y += 15;
+        y += 18;
 
-        // 5. Tổng kết
-        float sumBoxW = 320;
+        // 5. Khối tổng kết thanh toán (Định dạng khung viền chuyên nghiệp, căn 2 cột chuẩn xác)
+        float sumBoxW = 380;
         float sumBoxX = right - sumBoxW;
+        float labelW = 200;
+        float valW = sumBoxW - labelW - 12;
+        float valX = sumBoxX + labelW;
 
         decimal totalOriginal = _order.TotalAmount + _order.DiscountAmount;
 
-        g.DrawString($"Tổng số lượng:", fontSub, brushDark, sumBoxX, y);
-        g.DrawString($"{_order.ItemCount} quyển", fontSubBold, brushDark, right - 6, y, sfRight);
-        y += 20;
+        // Dòng: Tổng số lượng
+        g.DrawString("Tổng số lượng:", fontSub, brushDark, new RectangleF(sumBoxX, y, labelW, 20), sfLeft);
+        g.DrawString($"{_order.ItemCount} quyển", fontSubBold, brushDark, new RectangleF(valX, y, valW, 20), sfRight);
+        y += 22;
 
-        g.DrawString("Tổng tiền hàng (gốc):", fontSub, brushDark, sumBoxX, y);
-        g.DrawString($"{totalOriginal:N0} VNĐ", fontSubBold, brushDark, right - 6, y, sfRight);
-        y += 20;
+        // Dòng: Tổng tiền hàng (gốc)
+        g.DrawString("Tổng tiền hàng (gốc):", fontSub, brushDark, new RectangleF(sumBoxX, y, labelW, 20), sfLeft);
+        g.DrawString($"{totalOriginal:N0} VNĐ", fontSubBold, brushDark, new RectangleF(valX, y, valW, 20), sfRight);
+        y += 22;
 
         if (_order.DiscountAmount > 0)
         {
             using var brushRed = new SolidBrush(Color.FromArgb(198, 40, 40));
-            g.DrawString("Giảm trừ khuyến mãi:", fontSubBold, brushRed, sumBoxX, y);
-            g.DrawString($"-{_order.DiscountAmount:N0} VNĐ", fontSubBold, brushRed, right - 6, y, sfRight);
-            y += 18;
+            // Dòng: Giảm trừ khuyến mãi
+            g.DrawString("Giảm trừ khuyến mãi:", fontSubBold, brushRed, new RectangleF(sumBoxX, y, labelW, 20), sfLeft);
+            g.DrawString($"-{_order.DiscountAmount:N0} VNĐ", fontSubBold, brushRed, new RectangleF(valX, y, valW, 20), sfRight);
+            y += 20;
 
             if (!string.IsNullOrWhiteSpace(_order.DiscountDescription))
             {
                 using var fontSmall = new Font("Segoe UI", 8.5F, FontStyle.Italic);
-                var noteText = $"Chi tiết KM: {_order.DiscountDescription}";
-                if (noteText.Length > 55) noteText = noteText.Substring(0, 52) + "...";
-                g.DrawString(noteText, fontSmall, brushRed, sumBoxX, y);
-                y += 18;
+                var noteText = $"Chi tiết: {_order.DiscountDescription}";
+                // Vẽ diễn giải khuyến mãi ở một dòng riêng biệt, thụt đầu dòng, không bị đè vào cột số tiền
+                g.DrawString(noteText, fontSmall, brushRed, new RectangleF(sumBoxX + 10, y, sumBoxW - 10, 20), sfLeft);
+                y += 20;
             }
         }
 
-        g.DrawString("Tổng cộng thanh toán:", fontTotal, brushGreen, sumBoxX, y);
-        g.DrawString($"{_order.TotalAmount:N0} VNĐ", fontTotal, brushGreen, right - 6, y, sfRight);
+        // Đường gạch nét đứt trước dòng tổng thanh toán
+        using var penDash = new Pen(Color.FromArgb(203, 213, 225), 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
+        g.DrawLine(penDash, sumBoxX, y + 2, right, y + 2);
+        y += 8;
+
+        // Dòng: Tổng cộng thanh toán
+        g.DrawString("Tổng cộng thanh toán:", fontTotal, brushGreen, new RectangleF(sumBoxX, y, labelW, 24), sfLeft);
+        g.DrawString($"{_order.TotalAmount:N0} VNĐ", fontTotal, brushGreen, new RectangleF(valX, y, valW, 24), sfRight);
         y += 35;
 
         // 6. Lời cảm ơn & Chữ ký
