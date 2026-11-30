@@ -221,7 +221,8 @@ namespace TrangSach.BUS
             }
 
             var id = !string.IsNullOrWhiteSpace(command.Id) ? command.Id.Trim() : $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
-            dao.Users.InsertCustomer(id, command.FullName.Trim(), command.BirthDate, command.PhoneNumber?.Trim(), command.Address?.Trim(), accountId);
+            command.Id = id;
+            dao.Users.InsertCustomer(command, accountId);
 
             _customers.Add(new ManagerCustomerDto(
                 id, command.FullName.Trim(), command.BirthDate, command.PhoneNumber?.Trim() ?? "", command.Address?.Trim() ?? "",
@@ -261,7 +262,7 @@ namespace TrangSach.BUS
                 accountId = dao.Users.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId ?? 2, command.AccountStatus ?? "Active");
             }
 
-            dao.Users.UpdateCustomer(id, command.FullName.Trim(), command.BirthDate, command.PhoneNumber?.Trim(), command.Address?.Trim(), accountId);
+            dao.Users.UpdateCustomer(id, command, accountId);
 
             cached.FullName = command.FullName.Trim();
             cached.BirthDate = command.BirthDate;
@@ -305,7 +306,8 @@ namespace TrangSach.BUS
             }
 
             var id = !string.IsNullOrWhiteSpace(command.Id) ? command.Id.Trim() : $"NV{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
-            dao.Users.InsertEmployee(id, command.LastName.Trim(), command.FirstName.Trim(), command.BirthDate, command.AvatarPath, command.Address?.Trim(), command.AccountStatus, command.BaseSalary, accountId);
+            command.Id = id;
+            dao.Users.InsertEmployee(command, accountId);
 
             _employees.Add(new ManagerEmployeeDto(
                 id, command.LastName.Trim(), command.FirstName.Trim(), command.BirthDate, command.AvatarPath,
@@ -347,7 +349,7 @@ namespace TrangSach.BUS
                 accountId = dao.Users.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId ?? 1, command.AccountLoginStatus ?? "Active");
             }
 
-            dao.Users.UpdateEmployee(id, command.LastName.Trim(), command.FirstName.Trim(), command.BirthDate, command.AvatarPath, command.Address?.Trim(), command.AccountStatus, command.BaseSalary, accountId);
+            dao.Users.UpdateEmployee(id, command, accountId);
 
             cached.LastName = command.LastName.Trim();
             cached.FirstName = command.FirstName.Trim();

@@ -43,6 +43,12 @@ public class UserDao
         return list;
     }
 
+    public void InsertEmployee(SaveEmployeeDto dto, int? accountId)
+    {
+        InsertEmployee(dto.Id ?? string.Empty, dto.LastName, dto.FirstName, dto.BirthDate, dto.AvatarPath,
+            dto.Address, dto.AccountStatus, dto.BaseSalary, accountId);
+    }
+
     public void InsertEmployee(string id, string lastName, string firstName, DateOnly? birthDate, string? avatarPath,
         string? address, string accountStatus, decimal baseSalary, int? accountId)
     {
@@ -60,6 +66,12 @@ public class UserDao
         cmd.Parameters.AddWithValue("@luong", baseSalary);
         cmd.Parameters.AddWithValue("@accId", (object?)accountId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
+    }
+
+    public void UpdateEmployee(string id, SaveEmployeeDto dto, int? accountId)
+    {
+        UpdateEmployee(id, dto.LastName, dto.FirstName, dto.BirthDate, dto.AvatarPath,
+            dto.Address, dto.AccountStatus, dto.BaseSalary, accountId);
     }
 
     public void UpdateEmployee(string id, string lastName, string firstName, DateOnly? birthDate, string? avatarPath,
@@ -137,6 +149,11 @@ public class UserDao
         return list;
     }
 
+    public void InsertCustomer(SaveCustomerDto dto, int? accountId)
+    {
+        InsertCustomer(dto.Id ?? string.Empty, dto.FullName, dto.BirthDate, dto.PhoneNumber, dto.Address, accountId);
+    }
+
     public void InsertCustomer(string id, string fullName, DateOnly? birthDate, string? phoneNumber, string? shippingAddress, int? accountId)
     {
         using var conn = DbConnection.Open();
@@ -178,6 +195,11 @@ public class UserDao
         cmd.Parameters.AddWithValue("@phone", (object?)phoneNumber ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@addr", (object?)shippingAddress ?? DBNull.Value);
         cmd.ExecuteNonQuery();
+    }
+
+    public void UpdateCustomer(string id, SaveCustomerDto dto, int? accountId)
+    {
+        UpdateCustomer(id, dto.FullName, dto.BirthDate, dto.PhoneNumber, dto.Address, accountId);
     }
 
     public void UpdateCustomer(string id, string fullName, DateOnly? birthDate, string? phoneNumber, string? shippingAddress, int? accountId)
