@@ -31,6 +31,11 @@ public class Program
             Console.WriteLine($"[+] Bắt đầu tạo file Word chấm điểm Gói 50% tại: {fullPath}");
             DocxGenerator.Generate50PercentDocx(fullPath);
             Console.WriteLine($"[✓] Xuất file .docx thành công! Kích thước: {new FileInfo(fullPath).Length} bytes.");
+
+            string reportPath = Path.Combine(outDir, "BAO_CAO_DO_AN_MON_HOC_C_SHARP.docx");
+            Console.WriteLine($"[+] Bắt đầu tạo file Báo cáo Đồ án môn học tại: {reportPath}");
+            ReportDocxGenerator.GenerateReportDocx(reportPath);
+            Console.WriteLine($"[✓] Xuất file Báo cáo đồ án thành công! Kích thước: {new FileInfo(reportPath).Length} bytes.");
             return;
         }
 
