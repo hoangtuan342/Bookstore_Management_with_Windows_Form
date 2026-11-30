@@ -4,10 +4,6 @@ using TrangSach.Shared.DTO;
 
 namespace TrangSach.BUS
 {
-    using OrderRecord = ValueTuple<string, DateTime, string, string, string, string, decimal, decimal>;
-    using OrderLineRecord = ValueTuple<string, string, string, string, int, decimal, decimal>;
-    using PurchaseRecord = ValueTuple<string, DateTime, decimal>;
-
     public class AdminReportsService
     {
         private readonly OrderDao _orderDao;
