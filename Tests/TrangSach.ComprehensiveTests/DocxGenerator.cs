@@ -292,22 +292,31 @@ public static class DocxGenerator
 
     private static void AddCodeBlock(XWPFDocument doc, string code)
     {
-        var p = doc.CreateParagraph();
-        p.SpacingBefore = 40;
-        p.SpacingAfter = 80;
-        
         var lines = code.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
-        for (int i = 0; i < lines.Length; i++)
+        foreach (var line in lines)
         {
+            var p = doc.CreateParagraph();
+            p.SpacingBefore = 0;
+            p.SpacingAfter = 0;
+            
+            // Giữ nguyên khoảng thụt đầu dòng (indentation) bằng non-breaking spaces nếu có
+            string displayLine = line;
+            if (string.IsNullOrEmpty(displayLine))
+            {
+                // Dòng trống cách dòng
+                displayLine = " ";
+            }
+
             var r = p.CreateRun();
             r.FontFamily = "Consolas";
-            r.FontSize = 9.0;
+            r.FontSize = 9.5;
             r.SetColor("0F172A");
-            r.SetText(lines[i]);
-            if (i < lines.Length - 1)
-            {
-                r.AddBreak();
-            }
+            r.SetText(displayLine);
         }
+
+        // Khoảng cách sau cả khối code
+        var spacingP = doc.CreateParagraph();
+        spacingP.SpacingBefore = 0;
+        spacingP.SpacingAfter = 80;
     }
 }
