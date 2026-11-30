@@ -8,22 +8,26 @@ namespace TrangSach.BUS;
 /// </summary>
 public class AdminParameterService
 {
-    private readonly BookStoreDao _dao;
+    private readonly ParameterDao _parameterDao;
 
-    public AdminParameterService(BookStoreDao dao)
+    public AdminParameterService() : this(new ParameterDao()) { }
+
+    public AdminParameterService(ParameterDao parameterDao)
     {
-        _dao = dao;
+        _parameterDao = parameterDao;
     }
 
-    public List<SystemParameterDto> GetAllParameters() => _dao.Parameters.GetAllParameters();
+    public AdminParameterService(BookStoreDao dao) : this(dao.Parameters) { }
 
-    public string? GetParameter(string name) => _dao.Parameters.GetValue(name);
+    public List<SystemParameterDto> GetAllParameters() => _parameterDao.GetAllParameters();
+
+    public string? GetParameter(string name) => _parameterDao.GetValue(name);
 
     public void SaveParameter(string name, string value, string? description = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Tên tham số không được rỗng.", nameof(name));
 
-        _dao.Parameters.SetValue(name.Trim(), value.Trim(), description);
+        _parameterDao.SetValue(name.Trim(), value.Trim(), description);
     }
 }

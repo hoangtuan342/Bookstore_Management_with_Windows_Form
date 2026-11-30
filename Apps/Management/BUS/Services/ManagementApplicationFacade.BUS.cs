@@ -9,7 +9,7 @@ public sealed class ManagementApplicationFacade : IDisposable
 {
     public ManagementSessionService Store { get; }
     public ManagementOperationsService Manager { get; }
-    public string DatabaseConnectionCaption => BookStoreDao.ConnectionCaption;
+    public string DatabaseConnectionCaption => DbConnection.ConnectionCaption;
 
     public ManagementApplicationFacade()
     {
@@ -18,7 +18,7 @@ public sealed class ManagementApplicationFacade : IDisposable
         Manager = new ManagementOperationsService(new ManagementBusinessService(Store, passwordService));
     }
 
-    public void InitializeDatabase() => BookStoreDao.Initialize();
+    public void InitializeDatabase() => DbConnection.TestConnection();
 
     // Synchronous reads (Phong cách thiết kế 3 lớp truyền thống)
     public ManagerDashboardDto GetDashboard(bool refresh = false) =>

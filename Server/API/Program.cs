@@ -15,7 +15,24 @@ builder.Logging.AddConsole();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddScoped(_ => BookStoreDao.Create());
+
+// Đăng ký trực tiếp các lớp DAO chuyên biệt
+builder.Services.AddScoped<BookDao>();
+builder.Services.AddScoped<CatalogDao>();
+builder.Services.AddScoped<CategoryDao>();
+builder.Services.AddScoped<AuthorDao>();
+builder.Services.AddScoped<PublisherDao>();
+builder.Services.AddScoped<EmployeeDao>();
+builder.Services.AddScoped<CustomerDao>();
+builder.Services.AddScoped<AccountDao>();
+builder.Services.AddScoped<OrderDao>();
+builder.Services.AddScoped<InventoryDao>();
+builder.Services.AddScoped<PromotionDao>();
+builder.Services.AddScoped<ReportDao>();
+builder.Services.AddScoped<ParameterDao>();
+builder.Services.AddScoped<UserDao>();
+
+// Đăng ký các dịch vụ tầng nghiệp vụ BUS
 builder.Services.AddScoped<BookPricingService>();
 builder.Services.AddScoped<BookCatalogService>();
 builder.Services.AddScoped<AdminDashboardService>();
@@ -88,7 +105,7 @@ builder.Services.AddScoped<IPasswordHashingService, PasswordHashingService>();
 
 var app = builder.Build();
 
-BookStoreDao.Initialize();
+DbConnection.TestConnection();
 
 if (app.Environment.IsDevelopment())
 {

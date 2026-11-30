@@ -8,15 +8,19 @@ namespace TrangSach.BUS
 {
     public class AdminPromotionService
     {
-        private readonly BookStoreDao dao;
+        private readonly PromotionDao _promotionDao;
 
         // Danh sách khuyến mãi được load vào RAM
         private List<ManagerPromotionDto> _promotions = new();
 
-        public AdminPromotionService(BookStoreDao dao)
+        public AdminPromotionService() : this(new PromotionDao()) { }
+
+        public AdminPromotionService(PromotionDao promotionDao)
         {
-            this.dao = dao;
+            _promotionDao = promotionDao;
         }
+
+        public AdminPromotionService(BookStoreDao dao) : this(dao.Promotions) { }
 
         // ---- READ ----
         public List<ManagerPromotionDto> GetPromotions() => _promotions;
@@ -26,7 +30,7 @@ namespace TrangSach.BUS
         // ----------------------------------------------------------------
         public List<ManagerPromotionDto> GetAllPromotionsList()
         {
-            if (_promotions.Count == 0) _promotions = dao.Promotions.GetAllPromotions();
+            if (_promotions.Count == 0) _promotions = _promotionDao.GetAllPromotions();
             return _promotions;
         }
 
@@ -59,20 +63,20 @@ namespace TrangSach.BUS
             if (!string.IsNullOrWhiteSpace(command.VoucherCode) && command.VoucherDiscountPercent != null && command.VoucherDiscountPercent > 0)
                 voucherRule = (command.VoucherCode.Trim(), command.VoucherDiscountPercent.Value, command.VoucherMaxUses);
 
-            dao.Promotions.InsertPromotion(id, command.Name.Trim(), command.StartsAt, command.EndsAt, bookRule, orderRule, voucherRule);
+            _promotionDao.InsertPromotion(id, command.Name.Trim(), command.StartsAt, command.EndsAt, bookRule, orderRule, voucherRule);
 
             // Nếu truyền danh sách quy tắc chi tiết phong phú (Master-Detail)
             if ((command.BookRules != null && command.BookRules.Count > 0) ||
                 (command.OrderRules != null && command.OrderRules.Count > 0) ||
                 (command.VoucherRules != null && command.VoucherRules.Count > 0))
             {
-                dao.Promotions.UpdatePromotionRules(id,
+                _promotionDao.UpdatePromotionRules(id,
                     command.BookRules ?? new List<PromotionBookRuleDto>(),
                     command.OrderRules ?? new List<PromotionOrderRuleDto>(),
                     command.VoucherRules ?? new List<PromotionVoucherRuleDto>());
             }
 
-            _promotions = dao.Promotions.GetAllPromotions();
+            _promotions = _promotionDao.GetAllPromotions();
             return id;
         }
 
@@ -87,7 +91,7 @@ namespace TrangSach.BUS
             var cached = _promotions.FirstOrDefault(x => x.Id == id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy chương trình khuyến mãi.");
 
-            dao.Promotions.UpdatePromotionDetails(id, command.Name.Trim(), command.StartsAt, command.EndsAt);
+            _promotionDao.UpdatePromotionDetails(id, command.Name.Trim(), command.StartsAt, command.EndsAt);
             cached.Name = command.Name.Trim();
             cached.StartsAt = command.StartsAt;
             cached.EndsAt = command.EndsAt;
@@ -108,8 +112,8 @@ namespace TrangSach.BUS
                 throw new ArgumentException("Quy tắc cần có mã hợp lệ, ngưỡng dương và mức giảm từ trên 0 đến 90%.");
             }
 
-            dao.Promotions.UpdatePromotionRules(id, command.Books, command.Orders, command.Vouchers);
-            _promotions = dao.Promotions.GetAllPromotions();
+            _promotionDao.UpdatePromotionRules(id, command.Books, command.Orders, command.Vouchers);
+            _promotions = _promotionDao.GetAllPromotions();
         }
 
         public void Delete(string id)
@@ -118,7 +122,7 @@ namespace TrangSach.BUS
             var cached = _promotions.FirstOrDefault(x => x.Id == id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy chương trình khuyến mãi.");
 
-            dao.Promotions.DeletePromotion(id);
+            _promotionDao.DeletePromotion(id);
             _promotions.RemoveAll(x => x.Id == id);
         }
     }

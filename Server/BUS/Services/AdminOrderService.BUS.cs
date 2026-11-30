@@ -8,17 +8,27 @@ namespace TrangSach.BUS
 {
     public class AdminOrderService
     {
-        private readonly BookStoreDao _dao;
+        private readonly OrderDao _orderDao;
+        private readonly CatalogDao _catalogDao;
+        private readonly UserDao _userDao;
         private readonly BookPricingService _pricing;
 
         // Danh sách đơn hàng được load vào RAM
         private List<ManagerOrderRowDto> _orders = new();
 
-        public AdminOrderService(BookStoreDao dao, BookPricingService pricing)
+        public AdminOrderService() : this(new OrderDao(), new CatalogDao(), new UserDao(), new BookPricingService()) { }
+
+        public AdminOrderService(OrderDao orderDao, CatalogDao catalogDao, UserDao userDao, BookPricingService pricing)
         {
-            _dao = dao;
+            _orderDao = orderDao;
+            _catalogDao = catalogDao;
+            _userDao = userDao;
             _pricing = pricing;
         }
+
+        public AdminOrderService(OrderDao orderDao, BookPricingService pricing) : this(orderDao, new CatalogDao(), new UserDao(), pricing) { }
+
+        public AdminOrderService(BookStoreDao dao, BookPricingService pricing) : this(dao.Orders, dao.Catalog, dao.Users, pricing) { }
 
         // ---- READ ----
         public List<ManagerOrderRowDto> GetOrders() => _orders;
@@ -28,13 +38,13 @@ namespace TrangSach.BUS
         // ----------------------------------------------------------------
         public List<ManagerOrderRowDto> GetOrdersList(string? status = null)
         {
-            if (_orders.Count == 0) _orders = _dao.Orders.GetAllOrders();
+            if (_orders.Count == 0) _orders = _orderDao.GetAllOrders();
             if (string.IsNullOrWhiteSpace(status)) return _orders;
             return _orders.Where(x => x.OrderStatus == status).ToList();
         }
 
         public List<ManagerOrderLineDto> GetLines(string orderId)
-            => _dao.Orders.GetOrderLines(orderId);
+            => _orderDao.GetOrderLines(orderId);
 
         public AdminOrderCreated Create(CreateAdminOrderDto command, int? accountId)
         {
@@ -55,7 +65,7 @@ namespace TrangSach.BUS
             if (command.Lines.Select(x => x.BookId).Distinct().Count() != command.Lines.Count)
                 throw new ArgumentException("Mỗi đầu sách chỉ được xuất hiện một lần trong đơn.");
 
-            var books = _dao.Catalog.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
+            var books = _catalogDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
             if (books.Count != command.Lines.Count)
                 throw new ArgumentException("Một hoặc nhiều đầu sách không tồn tại hoặc đang ẩn.");
 
@@ -113,7 +123,7 @@ namespace TrangSach.BUS
             var customerId = command.CustomerId;
             var customerName = !string.IsNullOrWhiteSpace(command.CustomerName) ? command.CustomerName.Trim() : command.CustomerId;
 
-            var existingCustomer = _dao.Users.GetAllCustomers().FirstOrDefault(c =>
+            var existingCustomer = _userDao.GetAllCustomers().FirstOrDefault(c =>
                 c.Id.Equals(customerId, StringComparison.OrdinalIgnoreCase) ||
                 c.FullName.Equals(customerName, StringComparison.OrdinalIgnoreCase));
 
@@ -128,7 +138,7 @@ namespace TrangSach.BUS
                 var newCusId = $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
                 try
                 {
-                    _dao.Users.InsertCustomer(new SaveCustomerDto
+                    _userDao.InsertCustomer(new SaveCustomerDto
                     {
                         Id = newCusId,
                         FullName = customerName,
@@ -140,11 +150,11 @@ namespace TrangSach.BUS
                 catch
                 {
                     // Dự phòng nếu không ghi được KH thì lấy KH đầu tiên
-                    customerId = _dao.Users.GetAllCustomers().FirstOrDefault()?.Id ?? "KH00000001";
+                    customerId = _userDao.GetAllCustomers().FirstOrDefault()?.Id ?? "KH00000001";
                 }
             }
 
-            _dao.Orders.InsertOrder(orderId, now, customerId, employeeId, null,
+            _orderDao.InsertOrder(orderId, now, customerId, employeeId, null,
                 total, totalDisc, "Pending", payStatus, payment,
                 command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(),
                 orderLines.Select(l => (l.BookId, l.Quantity, l.UnitPrice, l.LineTotal)).ToList(),
@@ -153,7 +163,7 @@ namespace TrangSach.BUS
             var employeeName = string.Empty;
             if (!string.IsNullOrWhiteSpace(employeeId))
             {
-                var emp = _dao.Users.GetAllEmployees().FirstOrDefault(e => e.Id == employeeId);
+                var emp = _userDao.GetAllEmployees().FirstOrDefault(e => e.Id == employeeId);
                 if (emp != null) employeeName = $"{emp.LastName} {emp.FirstName}".Trim();
             }
 
@@ -193,7 +203,7 @@ namespace TrangSach.BUS
                 if (command.Lines.Select(x => x.BookId).Distinct().Count() != command.Lines.Count)
                     throw new ArgumentException("Mỗi đầu sách chỉ được xuất hiện một lần trong đơn.");
 
-                var books = _dao.Catalog.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
+                var books = _catalogDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
                 if (books.Count != command.Lines.Count)
                     throw new ArgumentException("Một hoặc nhiều đầu sách không tồn tại hoặc đang ẩn.");
 
@@ -233,7 +243,7 @@ namespace TrangSach.BUS
                 }
                 var discountDescription = string.Join("; ", discountDescriptions);
 
-                _dao.Orders.UpdateOrderFull(id, command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(), payment, paymentStatus,
+                _orderDao.UpdateOrderFull(id, command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(), payment, paymentStatus,
                     total, totalDisc, orderLines.Select(l => (l.BookId, l.Quantity, l.UnitPrice, l.LineTotal)).ToList(), command.EmployeeId, discountDescription);
 
                 cached.ShippingAddress = command.ShippingAddress;
@@ -242,7 +252,7 @@ namespace TrangSach.BUS
                 cached.PaymentStatus = paymentStatus;
                 if (!string.IsNullOrWhiteSpace(command.EmployeeId))
                 {
-                    var emp = _dao.Users.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
+                    var emp = _userDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
                     if (emp != null) cached.EmployeeName = $"{emp.LastName} {emp.FirstName}".Trim();
                 }
                 if (!string.IsNullOrWhiteSpace(command.CustomerName)) cached.CustomerName = command.CustomerName;
@@ -259,20 +269,20 @@ namespace TrangSach.BUS
             }
             else
             {
-                _dao.Orders.UpdateOrderInfo(id, command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(), payment, command.EmployeeId);
+                _orderDao.UpdateOrderInfo(id, command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(), payment, command.EmployeeId);
                 cached.ShippingAddress = command.ShippingAddress;
                 cached.ReceiverPhone = command.ReceiverPhone;
                 cached.PaymentMethod = payment;
                 if (!string.IsNullOrWhiteSpace(command.EmployeeId))
                 {
-                    var emp = _dao.Users.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
+                    var emp = _userDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
                     if (emp != null) cached.EmployeeName = $"{emp.LastName} {emp.FirstName}".Trim();
                 }
                 if (!string.IsNullOrWhiteSpace(command.CustomerName)) cached.CustomerName = command.CustomerName;
                 if (!string.IsNullOrWhiteSpace(command.PaymentStatus))
                 {
                     cached.PaymentStatus = command.PaymentStatus;
-                    _dao.Orders.UpdateOrderStatus(id, cached.OrderStatus, command.PaymentStatus);
+                    _orderDao.UpdateOrderStatus(id, cached.OrderStatus, command.PaymentStatus);
                 }
             }
         }
@@ -299,14 +309,14 @@ namespace TrangSach.BUS
             string? newPayStatus = null;
             if (next == "Cancelled")
             {
-                _dao.Orders.RestoreStock(id);
-                _dao.Orders.DecrementVoucherUsage(id);
+                _orderDao.RestoreStock(id);
+                _orderDao.DecrementVoucherUsage(id);
                 newPayStatus = cached.PaymentStatus == "Paid" ? "RefundPending" : "Cancelled";
             }
             if (next == "Completed" && cached.PaymentMethod == "CashOnDelivery")
                 newPayStatus = "Paid";
 
-            _dao.Orders.UpdateOrderStatus(id, next, newPayStatus);
+            _orderDao.UpdateOrderStatus(id, next, newPayStatus);
 
             cached.OrderStatus = next;
             if (newPayStatus != null) cached.PaymentStatus = newPayStatus;
@@ -320,7 +330,7 @@ namespace TrangSach.BUS
             if (cached.PaymentMethod != "BankTransfer" || cached.PaymentStatus != "AwaitingPayment")
                 throw new InvalidOperationException("Đơn này không ở trạng thái chờ xác nhận chuyển khoản.");
 
-            _dao.Orders.UpdateOrderStatus(id, cached.OrderStatus, "Paid");
+            _orderDao.UpdateOrderStatus(id, cached.OrderStatus, "Paid");
             cached.PaymentStatus = "Paid";
         }
 
@@ -332,7 +342,7 @@ namespace TrangSach.BUS
             if (cached.OrderStatus != "Cancelled" || cached.PaymentStatus != "RefundPending")
                 throw new InvalidOperationException("Đơn này không chờ ghi nhận hoàn tiền.");
 
-            _dao.Orders.UpdateOrderStatus(id, "Cancelled", "Refunded");
+            _orderDao.UpdateOrderStatus(id, "Cancelled", "Refunded");
             cached.PaymentStatus = "Refunded";
         }
     }

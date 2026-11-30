@@ -6,23 +6,30 @@ namespace TrangSach.BUS;
 
 public class AdminEmployeeService
 {
-    private readonly BookStoreDao dao;
+    private readonly EmployeeDao _employeeDao;
+    private readonly AccountDao _accountDao;
     private readonly IPasswordHashingService passwordHasher;
     private List<ManagerEmployeeDto> _employees = new();
     private List<StaffRoleOptionDto> _roles = new();
 
-    public AdminEmployeeService(BookStoreDao dao, IPasswordHashingService passwordHasher)
+    public AdminEmployeeService() : this(new EmployeeDao(), new AccountDao(), new PasswordHashingService()) { }
+
+    public AdminEmployeeService(EmployeeDao employeeDao, AccountDao accountDao, IPasswordHashingService passwordHasher)
     {
-        this.dao = dao;
+        _employeeDao = employeeDao;
+        _accountDao = accountDao;
         this.passwordHasher = passwordHasher;
     }
+
+    public AdminEmployeeService(BookStoreDao dao, IPasswordHashingService passwordHasher)
+        : this(dao.Employees, dao.Accounts, passwordHasher) { }
 
     public List<ManagerEmployeeDto> GetEmployees() => _employees;
     public List<StaffRoleOptionDto> GetEmployeeRoles() => _roles;
 
     public List<ManagerEmployeeDto> GetAllEmployeesList()
     {
-        if (_employees.Count == 0) _employees = dao.Employees.GetAllEmployees();
+        if (_employees.Count == 0) _employees = _employeeDao.GetAllEmployees();
         return _employees;
     }
 
@@ -30,7 +37,7 @@ public class AdminEmployeeService
     {
         if (_roles.Count == 0)
         {
-            var roleNames = dao.Accounts.GetAllRoles().Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+            var roleNames = _accountDao.GetAllRoles().Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
             _roles = StaffPermissions.EmployeeRoles.Where(x => roleNames.Contains(x.Name)).Select(x => new StaffRoleOptionDto(x.Name, x.Label)).ToList();
         }
         return _roles;
@@ -47,16 +54,16 @@ public class AdminEmployeeService
             var accountError = ValidateNewAccount(command.UserName, command.Email, command.Password);
             if (accountError != null) throw new InvalidOperationException(accountError);
 
-            var roleId = dao.Accounts.GetRoleIdByName(command.RoleName);
+            var roleId = _accountDao.GetRoleIdByName(command.RoleName);
             if (!roleId.HasValue) throw new ArgumentException("Vai trò nhân viên không hợp lệ.");
 
             var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
-            accountId = dao.Accounts.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId.Value, command.AccountLoginStatus ?? "Active");
+            accountId = _accountDao.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId.Value, command.AccountLoginStatus ?? "Active");
         }
 
         var id = !string.IsNullOrWhiteSpace(command.Id) ? command.Id.Trim() : $"NV{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
         command.Id = id;
-        dao.Employees.InsertEmployee(command, accountId);
+        _employeeDao.InsertEmployee(command, accountId);
 
         _employees.Add(new ManagerEmployeeDto(
             id, command.LastName.Trim(), command.FirstName.Trim(), command.BirthDate, command.AvatarPath,
@@ -78,27 +85,27 @@ public class AdminEmployeeService
         int? accountId = cached.AccountId;
         if (accountId.HasValue)
         {
-            if (dao.Accounts.ExistsUserNameOrEmail(command.UserName ?? cached.UserName, command.Email ?? cached.Email, accountId.Value))
+            if (_accountDao.ExistsUserNameOrEmail(command.UserName ?? cached.UserName, command.Email ?? cached.Email, accountId.Value))
                 throw new InvalidOperationException("Tên đăng nhập hoặc email đã được sử dụng.");
 
             string? newHash = !string.IsNullOrWhiteSpace(command.Password)
                 ? passwordHasher.Hash(command.UserName ?? cached.UserName, command.Password)
                 : null;
 
-            var roleId = dao.Accounts.GetRoleIdByName(command.RoleName);
-            dao.Accounts.UpdateAccount(accountId.Value, command.UserName ?? cached.UserName, command.Email ?? cached.Email, newHash, command.AccountLoginStatus ?? cached.LoginStatus, roleId);
+            var roleId = _accountDao.GetRoleIdByName(command.RoleName);
+            _accountDao.UpdateAccount(accountId.Value, command.UserName ?? cached.UserName, command.Email ?? cached.Email, newHash, command.AccountLoginStatus ?? cached.LoginStatus, roleId);
         }
         else if (HasAccount(command.UserName, command.Email, command.Password))
         {
             var accountError = ValidateNewAccount(command.UserName, command.Email, command.Password);
             if (accountError != null) throw new InvalidOperationException(accountError);
 
-            var roleId = dao.Accounts.GetRoleIdByName(command.RoleName);
+            var roleId = _accountDao.GetRoleIdByName(command.RoleName);
             var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
-            accountId = dao.Accounts.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId ?? 1, command.AccountLoginStatus ?? "Active");
+            accountId = _accountDao.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId ?? 1, command.AccountLoginStatus ?? "Active");
         }
 
-        dao.Employees.UpdateEmployee(id, command, accountId);
+        _employeeDao.UpdateEmployee(id, command, accountId);
 
         cached.LastName = command.LastName.Trim();
         cached.FirstName = command.FirstName.Trim();
@@ -123,10 +130,10 @@ public class AdminEmployeeService
         if (cached.AccountId.HasValue && cached.AccountId == currentAccountId)
             throw new InvalidOperationException("Không thể tự xóa tài khoản của chính mình.");
 
-        if (dao.Employees.EmployeeHasTransactions(id))
+        if (_employeeDao.EmployeeHasTransactions(id))
             throw new InvalidOperationException("Nhân viên đã từng lập hóa đơn bán hàng; không thể xóa hồ sơ.");
 
-        dao.Employees.DeleteEmployee(id, cached.AccountId);
+        _employeeDao.DeleteEmployee(id, cached.AccountId);
         _employees.RemoveAll(x => x.Id == id);
     }
 
@@ -156,7 +163,7 @@ public class AdminEmployeeService
             return "Email không hợp lệ.";
         if (string.IsNullOrWhiteSpace(p) || p.Length < 6)
             return "Mật khẩu tối thiểu 6 ký tự.";
-        if (dao.Accounts.ExistsUserNameOrEmail(u.Trim(), e.Trim()))
+        if (_accountDao.ExistsUserNameOrEmail(u.Trim(), e.Trim()))
             return "Tên đăng nhập hoặc email đã được sử dụng.";
         return null;
     }

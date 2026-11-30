@@ -6,16 +6,20 @@ namespace TrangSach.BUS
 {
     public class AdminLogsService
     {
-        private readonly BookStoreDao dao;
+        private readonly UserDao _userDao;
 
-        public AdminLogsService(BookStoreDao dao)
+        public AdminLogsService() : this(new UserDao()) { }
+
+        public AdminLogsService(UserDao userDao)
         {
-            this.dao = dao;
+            _userDao = userDao;
         }
+
+        public AdminLogsService(BookStoreDao dao) : this(dao.Users) { }
 
         public List<ManagerAuditLogDto> GetLogs()
         {
-            return dao.Users.GetAuditLogs(500);
+            return _userDao.GetAuditLogs(500);
         }
     }
 }

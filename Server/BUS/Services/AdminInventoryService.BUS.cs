@@ -9,7 +9,9 @@ namespace TrangSach.BUS
 {
     public class AdminInventoryService
     {
-        private readonly BookStoreDao _dao;
+        private readonly InventoryDao _inventoryDao;
+        private readonly CatalogDao _catalogDao;
+        private readonly UserDao _userDao;
 
         private List<SupplierOptionDto> _suppliers = new();
         private List<CategoryOptionDto> _categories = new();
@@ -17,10 +19,18 @@ namespace TrangSach.BUS
         private List<IdNameOptionDto> _publishers = new();
         private List<ManagerReceiptDto> _receipts = new();
 
-        public AdminInventoryService(BookStoreDao dao)
+        public AdminInventoryService() : this(new InventoryDao(), new CatalogDao(), new UserDao()) { }
+
+        public AdminInventoryService(InventoryDao inventoryDao, CatalogDao catalogDao, UserDao userDao)
         {
-            _dao = dao;
+            _inventoryDao = inventoryDao;
+            _catalogDao = catalogDao;
+            _userDao = userDao;
         }
+
+        public AdminInventoryService(InventoryDao inventoryDao, CatalogDao catalogDao) : this(inventoryDao, catalogDao, new UserDao()) { }
+
+        public AdminInventoryService(BookStoreDao dao) : this(dao.Inventory, dao.Catalog, dao.Users) { }
 
         public List<SupplierOptionDto> GetSuppliers() => _suppliers;
         public List<CategoryOptionDto> GetCategories() => _categories;
@@ -30,23 +40,23 @@ namespace TrangSach.BUS
 
         public ManagerLookupsDto GetLookups()
         {
-            if (_categories.Count == 0) _categories = _dao.Catalog.GetAllCategories();
-            if (_authors.Count == 0) _authors = _dao.Catalog.GetAllAuthors();
-            if (_publishers.Count == 0) _publishers = _dao.Catalog.GetAllPublishers();
-            if (_suppliers.Count == 0) _suppliers = _dao.Inventory.GetAllSuppliers();
+            if (_categories.Count == 0) _categories = _catalogDao.GetAllCategories();
+            if (_authors.Count == 0) _authors = _catalogDao.GetAllAuthors();
+            if (_publishers.Count == 0) _publishers = _catalogDao.GetAllPublishers();
+            if (_suppliers.Count == 0) _suppliers = _inventoryDao.GetAllSuppliers();
 
             return new ManagerLookupsDto(_categories, _authors, _publishers, _suppliers);
         }
 
         public List<SupplierOptionDto> GetAllSuppliersList()
         {
-            if (_suppliers.Count == 0) _suppliers = _dao.Inventory.GetAllSuppliers();
+            if (_suppliers.Count == 0) _suppliers = _inventoryDao.GetAllSuppliers();
             return _suppliers;
         }
 
         public List<ManagerReceiptDto> GetAllReceiptsList()
         {
-            if (_receipts.Count == 0) _receipts = _dao.Inventory.GetRecentReceipts(100);
+            if (_receipts.Count == 0) _receipts = _inventoryDao.GetRecentReceipts(100);
             return _receipts;
         }
 
@@ -57,7 +67,7 @@ namespace TrangSach.BUS
 
             var id = $"NCC{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
             var dto = new SupplierOptionDto(id, command.Name.Trim(), command.PhoneNumber?.Trim());
-            _dao.Inventory.InsertSupplier(dto);
+            _inventoryDao.InsertSupplier(dto);
             _suppliers.Add(dto);
             return dto;
         }
@@ -71,7 +81,7 @@ namespace TrangSach.BUS
             var cached = _suppliers.FirstOrDefault(x => x.Id == id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhà cung cấp.");
 
-            _dao.Inventory.UpdateSupplier(id, command);
+            _inventoryDao.UpdateSupplier(id, command);
             cached.Name = command.Name.Trim();
             cached.PhoneNumber = command.PhoneNumber?.Trim();
         }
@@ -82,10 +92,10 @@ namespace TrangSach.BUS
             var cached = _suppliers.FirstOrDefault(x => x.Id == id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhà cung cấp.");
 
-            if (_dao.Inventory.SupplierHasReceipts(id))
+            if (_inventoryDao.SupplierHasReceipts(id))
                 throw new InvalidOperationException("Nhà cung cấp đã có phiếu nhập hàng; không thể xóa.");
 
-            _dao.Inventory.DeleteSupplier(id);
+            _inventoryDao.DeleteSupplier(id);
             _suppliers.RemoveAll(x => x.Id == id);
         }
 
@@ -107,16 +117,16 @@ namespace TrangSach.BUS
             string? resolvedEmployeeId = command.EmployeeId;
             if (string.IsNullOrWhiteSpace(resolvedEmployeeId) && accountId.HasValue)
             {
-                var profile = _dao.Users.FindCurrentUserProfile(accountId.Value);
+                var profile = _userDao.FindCurrentUserProfile(accountId.Value);
                 if (!string.IsNullOrWhiteSpace(profile?.ProfileId)) resolvedEmployeeId = profile.ProfileId;
             }
 
-            _dao.Inventory.InsertReceipt(receiptId, now, resolvedEmployeeId, command.SupplierId, total, lines);
+            _inventoryDao.InsertReceipt(receiptId, now, resolvedEmployeeId, command.SupplierId, total, lines);
 
             string employeeName = "";
             if (!string.IsNullOrWhiteSpace(resolvedEmployeeId))
             {
-                var emps = _dao.Users.GetAllEmployees();
+                var emps = _userDao.GetAllEmployees();
                 var emp = emps.FirstOrDefault(e => e.Id == resolvedEmployeeId);
                 if (emp != null) employeeName = $"{emp.LastName} {emp.FirstName}".Trim();
             }

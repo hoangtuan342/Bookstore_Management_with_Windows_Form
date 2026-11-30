@@ -7,12 +7,16 @@ namespace TrangSach.BUS
 {
     public class AdminReportsService
     {
-        private readonly BookStoreDao dao;
+        private readonly ReportDao _reportDao;
 
-        public AdminReportsService(BookStoreDao dao)
+        public AdminReportsService() : this(new ReportDao()) { }
+
+        public AdminReportsService(ReportDao reportDao)
         {
-            this.dao = dao;
+            _reportDao = reportDao;
         }
+
+        public AdminReportsService(BookStoreDao dao) : this(dao.Reports) { }
 
         public ManagerReportDto Get(int days = 30)
         {
@@ -37,14 +41,14 @@ namespace TrangSach.BUS
             var untilUtc = ToUtc(toDate.AddDays(1));
             var previousFromUtc = ToUtc(fromDate.AddDays(-days));
 
-            var allOrders = dao.Reports.GetAllOrdersInPeriod(fromUtc, untilUtc);
-            var orders = dao.Reports.GetCompletedOrdersInPeriod(fromUtc, untilUtc);
-            var orderLines = dao.Reports.GetOrderLinesForPeriod(fromUtc, untilUtc);
-            var previousRevenue = dao.Reports.GetPreviousPeriodRevenue(previousFromUtc, fromUtc);
-            var previousCompletedCount = dao.Reports.GetPreviousPeriodOrderCount(previousFromUtc, fromUtc);
-            var averageCosts = dao.Reports.GetAveragePurchaseCosts();
-            var purchaseSpend = dao.Reports.GetPurchaseSpendInPeriod(fromUtc, untilUtc);
-            var purchases = dao.Reports.GetCompletedPurchasesInPeriod(fromUtc, untilUtc);
+            var allOrders = _reportDao.GetAllOrdersInPeriod(fromUtc, untilUtc);
+            var orders = _reportDao.GetCompletedOrdersInPeriod(fromUtc, untilUtc);
+            var orderLines = _reportDao.GetOrderLinesForPeriod(fromUtc, untilUtc);
+            var previousRevenue = _reportDao.GetPreviousPeriodRevenue(previousFromUtc, fromUtc);
+            var previousCompletedCount = _reportDao.GetPreviousPeriodOrderCount(previousFromUtc, fromUtc);
+            var averageCosts = _reportDao.GetAveragePurchaseCosts();
+            var purchaseSpend = _reportDao.GetPurchaseSpendInPeriod(fromUtc, untilUtc);
+            var purchases = _reportDao.GetCompletedPurchasesInPeriod(fromUtc, untilUtc);
 
             var knownCostQuantity = orderLines.Where(line => averageCosts.ContainsKey(line.BookId)).Sum(line => line.Qty);
             var soldQuantity = orderLines.Sum(line => line.Qty);
@@ -187,7 +191,7 @@ namespace TrangSach.BUS
                 .Select(group => new ProductQuarterSalesDto(group.Key.BookId, group.Key.BookTitle, group.Key.Year,
                     group.Key.Quarter, group.Sum(row => row.Qty), group.Sum(row => row.LineTotal))).ToList();
 
-            var inventory = dao.Reports.GetActiveInventory();
+            var inventory = _reportDao.GetActiveInventory();
             var stockSummary = inventory.GroupBy(book => book.CategoryName ?? "Chưa phân loại")
                 .Select(group => new CategoryInventorySummaryDto(group.Key, group.Count(), group.Sum(book => book.Stock),
                     group.Count(book => book.Stock <= 5), group.Sum(book => book.Stock * book.SalePrice)))

@@ -1,6 +1,7 @@
 using TrangSach.Shared.DTO;
 using TrangSach.Shared.Security;
 using TrangSach.BUS;
+using TrangSach.DAO;
 
 namespace TrangSach.Management.BUS;
 
@@ -16,8 +17,7 @@ public sealed class ManagementSessionService(IPasswordHashingService passwordHas
     {
         try
         {
-            var dao = BookStoreDao.Create();
-            var acc = new AuthenticationService(dao, passwordHasher).LoginCustomer(new LoginCommandDto(userNameOrEmail, password));
+            var acc = new AuthenticationService(new UserDao(), passwordHasher).LoginCustomer(new LoginCommandDto(userNameOrEmail, password));
             return SetSession(acc);
         }
         catch (Exception ex)
@@ -30,8 +30,7 @@ public sealed class ManagementSessionService(IPasswordHashingService passwordHas
     {
         try
         {
-            var dao = BookStoreDao.Create();
-            var acc = new AuthenticationService(dao, passwordHasher).LoginEmployee(new LoginCommandDto(userNameOrEmail, password));
+            var acc = new AuthenticationService(new UserDao(), passwordHasher).LoginEmployee(new LoginCommandDto(userNameOrEmail, password));
             return SetSession(acc);
         }
         catch (Exception ex)
@@ -42,16 +41,14 @@ public sealed class ManagementSessionService(IPasswordHashingService passwordHas
 
     public bool HasManagerAccount()
     {
-        var dao = BookStoreDao.Create();
-        return new AuthenticationService(dao, passwordHasher).HasManagerAccount();
+        return new AuthenticationService(new UserDao(), passwordHasher).HasManagerAccount();
     }
 
     public StoreApiResultDto SetupFirstManager(RegisterAccountCommandDto command)
     {
         try
         {
-            var dao = BookStoreDao.Create();
-            var acc = new AuthenticationService(dao, passwordHasher).SetupFirstManager(command);
+            var acc = new AuthenticationService(new UserDao(), passwordHasher).SetupFirstManager(command);
             return SetSession(acc);
         }
         catch (Exception ex)

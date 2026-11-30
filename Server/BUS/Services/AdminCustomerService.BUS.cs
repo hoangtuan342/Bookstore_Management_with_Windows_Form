@@ -6,21 +6,28 @@ namespace TrangSach.BUS;
 
 public class AdminCustomerService
 {
-    private readonly BookStoreDao dao;
+    private readonly CustomerDao _customerDao;
+    private readonly AccountDao _accountDao;
     private readonly IPasswordHashingService passwordHasher;
     private List<ManagerCustomerDto> _customers = new();
 
-    public AdminCustomerService(BookStoreDao dao, IPasswordHashingService passwordHasher)
+    public AdminCustomerService() : this(new CustomerDao(), new AccountDao(), new PasswordHashingService()) { }
+
+    public AdminCustomerService(CustomerDao customerDao, AccountDao accountDao, IPasswordHashingService passwordHasher)
     {
-        this.dao = dao;
+        _customerDao = customerDao;
+        _accountDao = accountDao;
         this.passwordHasher = passwordHasher;
     }
+
+    public AdminCustomerService(BookStoreDao dao, IPasswordHashingService passwordHasher)
+        : this(dao.Customers, dao.Accounts, passwordHasher) { }
 
     public List<ManagerCustomerDto> GetCustomers() => _customers;
 
     public List<ManagerCustomerDto> GetAllCustomersList()
     {
-        if (_customers.Count == 0) _customers = dao.Customers.GetAllCustomers();
+        if (_customers.Count == 0) _customers = _customerDao.GetAllCustomers();
         return _customers;
     }
 
@@ -35,16 +42,16 @@ public class AdminCustomerService
             var accountError = ValidateNewAccount(command.UserName, command.Email, command.Password);
             if (accountError != null) throw new InvalidOperationException(accountError);
 
-            var roleId = dao.Accounts.GetRoleIdByName("Customer");
+            var roleId = _accountDao.GetRoleIdByName("Customer");
             if (!roleId.HasValue) throw new InvalidOperationException("Không tìm thấy vai trò Khách hàng.");
 
             var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
-            accountId = dao.Accounts.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId.Value, command.AccountStatus ?? "Active");
+            accountId = _accountDao.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId.Value, command.AccountStatus ?? "Active");
         }
 
         var id = !string.IsNullOrWhiteSpace(command.Id) ? command.Id.Trim() : $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
         command.Id = id;
-        dao.Customers.InsertCustomer(command, accountId);
+        _customerDao.InsertCustomer(command, accountId);
 
         _customers.Add(new ManagerCustomerDto(
             id, command.FullName.Trim(), command.BirthDate, command.PhoneNumber?.Trim() ?? "", command.Address?.Trim() ?? "",
@@ -65,26 +72,26 @@ public class AdminCustomerService
         int? accountId = cached.AccountId;
         if (accountId.HasValue)
         {
-            if (dao.Accounts.ExistsUserNameOrEmail(command.UserName ?? cached.UserName, command.Email ?? cached.Email, accountId.Value))
+            if (_accountDao.ExistsUserNameOrEmail(command.UserName ?? cached.UserName, command.Email ?? cached.Email, accountId.Value))
                 throw new InvalidOperationException("Tên đăng nhập hoặc email đã được sử dụng.");
 
             string? newHash = !string.IsNullOrWhiteSpace(command.Password)
                 ? passwordHasher.Hash(command.UserName ?? cached.UserName, command.Password)
                 : null;
 
-            dao.Accounts.UpdateAccount(accountId.Value, command.UserName ?? cached.UserName, command.Email ?? cached.Email, newHash, command.AccountStatus ?? cached.AccountStatus, null);
+            _accountDao.UpdateAccount(accountId.Value, command.UserName ?? cached.UserName, command.Email ?? cached.Email, newHash, command.AccountStatus ?? cached.AccountStatus, null);
         }
         else if (HasAccount(command.UserName, command.Email, command.Password))
         {
             var accountError = ValidateNewAccount(command.UserName, command.Email, command.Password);
             if (accountError != null) throw new InvalidOperationException(accountError);
 
-            var roleId = dao.Accounts.GetRoleIdByName("Customer");
+            var roleId = _accountDao.GetRoleIdByName("Customer");
             var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
-            accountId = dao.Accounts.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId ?? 2, command.AccountStatus ?? "Active");
+            accountId = _accountDao.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId ?? 2, command.AccountStatus ?? "Active");
         }
 
-        dao.Customers.UpdateCustomer(id, command, accountId);
+        _customerDao.UpdateCustomer(id, command, accountId);
 
         cached.FullName = command.FullName.Trim();
         cached.BirthDate = command.BirthDate;
@@ -102,10 +109,10 @@ public class AdminCustomerService
         var cached = _customers.FirstOrDefault(x => x.Id == id);
         if (cached == null) throw new KeyNotFoundException("Không tìm thấy khách hàng.");
 
-        if (dao.Customers.CustomerHasOrders(id))
+        if (_customerDao.CustomerHasOrders(id))
             throw new InvalidOperationException("Khách hàng đã có giao dịch mua sách; không thể xóa hồ sơ.");
 
-        dao.Customers.DeleteCustomer(id, cached.AccountId);
+        _customerDao.DeleteCustomer(id, cached.AccountId);
         _customers.RemoveAll(x => x.Id == id);
     }
 
@@ -131,7 +138,7 @@ public class AdminCustomerService
             return "Email không hợp lệ.";
         if (string.IsNullOrWhiteSpace(p) || p.Length < 6)
             return "Mật khẩu tối thiểu 6 ký tự.";
-        if (dao.Accounts.ExistsUserNameOrEmail(u.Trim(), e.Trim()))
+        if (_accountDao.ExistsUserNameOrEmail(u.Trim(), e.Trim()))
             return "Tên đăng nhập hoặc email đã được sử dụng.";
         return null;
     }

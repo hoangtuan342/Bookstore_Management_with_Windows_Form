@@ -9,18 +9,29 @@ namespace TrangSach.BUS
 {
     public class CustomerCommerceService
     {
-        private readonly BookStoreDao dao;
+        private readonly UserDao _userDao;
+        private readonly CatalogDao _catalogDao;
+        private readonly OrderDao _orderDao;
+        private readonly PromotionDao _promotionDao;
         private readonly BookPricingService pricing;
 
-        public CustomerCommerceService(BookStoreDao dao, BookPricingService pricing)
+        public CustomerCommerceService() : this(new UserDao(), new CatalogDao(), new OrderDao(), new PromotionDao(), new BookPricingService()) { }
+
+        public CustomerCommerceService(UserDao userDao, CatalogDao catalogDao, OrderDao orderDao, PromotionDao promotionDao, BookPricingService pricing)
         {
-            this.dao = dao;
+            _userDao = userDao;
+            _catalogDao = catalogDao;
+            _orderDao = orderDao;
+            _promotionDao = promotionDao;
             this.pricing = pricing;
         }
 
+        public CustomerCommerceService(BookStoreDao dao, BookPricingService pricing)
+            : this(dao.Users, dao.Catalog, dao.Orders, dao.Promotions, pricing) { }
+
         public List<StoreCartLineDto> GetCart(string customerId)
         {
-            var cart = dao.Users.GetCustomerCart(customerId);
+            var cart = _userDao.GetCustomerCart(customerId);
             var discounts = pricing.GetActiveDiscounts(cart.Select(x => x.BookId).ToList(), DateTime.UtcNow);
             return cart.Select(x =>
             {
@@ -32,7 +43,7 @@ namespace TrangSach.BUS
 
         public void SetCartQuantity(string customerId, string bookId, int quantity)
         {
-            var book = dao.Catalog.GetBookForCart(bookId);
+            var book = _catalogDao.GetBookForCart(bookId);
             if (book == null)
             {
                 throw new KeyNotFoundException("Không tìm thấy sách.");
@@ -46,23 +57,23 @@ namespace TrangSach.BUS
                 throw new InvalidOperationException("Số lượng vượt quá tồn kho hiện tại.");
             }
 
-            dao.Users.EnsureCustomerRecord(customerId, "Khách vãng lai", null, null);
-            dao.Users.SetCartItem(customerId, bookId, quantity);
+            _userDao.EnsureCustomerRecord(customerId, "Khách vãng lai", null, null);
+            _userDao.SetCartItem(customerId, bookId, quantity);
         }
 
         public void RemoveCartItem(string customerId, string bookId)
         {
-            dao.Users.RemoveCartItem(customerId, bookId);
+            _userDao.RemoveCartItem(customerId, bookId);
         }
 
         public List<StoreOrderDto> GetOrders(string customerId)
         {
-            return dao.Orders.GetCustomerOrders(customerId);
+            return _orderDao.GetCustomerOrders(customerId);
         }
 
         public StoreOrderDto? GetOrder(string orderId, string customerId)
         {
-            return dao.Orders.FindCustomerOrder(orderId, customerId);
+            return _orderDao.FindCustomerOrder(orderId, customerId);
         }
 
         public StoreOrderDto Checkout(string customerId, CheckoutDetailsDto command)
@@ -81,14 +92,14 @@ namespace TrangSach.BUS
 
             // Đảm bảo mã khách hàng đã tồn tại trong bảng KH (hỗ trợ cả khách vãng lai/guest)
             var customerName = !string.IsNullOrWhiteSpace(command.ReceiverName) ? command.ReceiverName.Trim() : "Khách vãng lai";
-            dao.Users.EnsureCustomerRecord(customerId, customerName, command.ReceiverPhone.Trim(), command.ShippingAddress.Trim());
+            _userDao.EnsureCustomerRecord(customerId, customerName, command.ReceiverPhone.Trim(), command.ShippingAddress.Trim());
 
             bool isDirectBuy = !string.IsNullOrWhiteSpace(command.DirectBookId);
             List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string? CoverImagePath)> checkoutItems;
 
             if (isDirectBuy)
             {
-                var book = dao.Catalog.GetBookForDirectBuy(command.DirectBookId!.Trim());
+                var book = _catalogDao.GetBookForDirectBuy(command.DirectBookId!.Trim());
                 if (book == null)
                 {
                     throw new KeyNotFoundException("Không tìm thấy sản phẩm cần mua.");
@@ -102,7 +113,7 @@ namespace TrangSach.BUS
             }
             else
             {
-                checkoutItems = dao.Users.GetCustomerCart(customerId);
+                checkoutItems = _userDao.GetCustomerCart(customerId);
                 if (checkoutItems.Count == 0)
                 {
                     throw new InvalidOperationException("Giỏ hàng đang trống.");
@@ -133,7 +144,7 @@ namespace TrangSach.BUS
             string? voucherCode = command.VoucherCode?.Trim();
             if (!string.IsNullOrWhiteSpace(voucherCode))
             {
-                var v = dao.Promotions.FindVoucher(voucherCode);
+                var v = _promotionDao.FindVoucher(voucherCode);
                 if (v == null || v.Status != "Active" || (v.ExpiresAt.HasValue && v.ExpiresAt.Value < now)
                     || (v.MaxUsageCount.HasValue && v.UsageCount >= v.MaxUsageCount.Value))
                 {
@@ -188,13 +199,13 @@ namespace TrangSach.BUS
             var totalDiscount = itemDiscount + orderDiscount;
             var payStatus = payment == "CashOnDelivery" ? "Unpaid" : "AwaitingPayment";
 
-            dao.Orders.InsertOrder(orderId, now, customerId, null, finalVoucherId,
+            _orderDao.InsertOrder(orderId, now, customerId, null, finalVoucherId,
                 totalAmount, totalDiscount, "Pending", payStatus, payment,
                 command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(), lines, discountDescription);
 
             if (!isDirectBuy)
             {
-                dao.Users.ClearCart(customerId);
+                _userDao.ClearCart(customerId);
             }
 
             var storeLines = checkoutItems.Select(x =>
@@ -216,7 +227,7 @@ namespace TrangSach.BUS
 
         public void CancelOrder(string id, string customerId)
         {
-            var order = dao.Orders.FindCustomerOrder(id, customerId);
+            var order = _orderDao.FindCustomerOrder(id, customerId);
             if (order == null)
             {
                 throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
@@ -226,11 +237,11 @@ namespace TrangSach.BUS
                 throw new InvalidOperationException("Chỉ có thể hủy đơn đang chờ xác nhận hoặc đã xác nhận, trước khi bắt đầu giao.");
             }
 
-            dao.Orders.RestoreStock(id);
-            dao.Orders.DecrementVoucherUsage(id);
+            _orderDao.RestoreStock(id);
+            _orderDao.DecrementVoucherUsage(id);
 
             var newPayStatus = order.PaymentStatus == "Paid" ? "RefundPending" : "Cancelled";
-            dao.Orders.UpdateOrderStatus(id, "Cancelled", newPayStatus);
+            _orderDao.UpdateOrderStatus(id, "Cancelled", newPayStatus);
         }
     }
 }

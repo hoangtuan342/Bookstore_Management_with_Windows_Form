@@ -89,7 +89,7 @@ public sealed class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMid
             var command = new AuditLogCommandDto(accountId, loginIdentifier,
                 principal.FindFirstValue(ClaimTypes.Role), action, GetArea(context), path,
                 statusCode, context.Connection.RemoteIpAddress?.ToString());
-            context.RequestServices.GetRequiredService<BookStoreDao>().Users.InsertAuditLog(command);
+            context.RequestServices.GetRequiredService<UserDao>().InsertAuditLog(command);
         }
         catch (Exception exception)
         {

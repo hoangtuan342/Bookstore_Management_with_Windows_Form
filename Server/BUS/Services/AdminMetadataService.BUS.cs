@@ -5,15 +5,23 @@ namespace TrangSach.BUS;
 
 public class AdminMetadataService
 {
-    private readonly BookStoreDao dao;
+    private readonly CategoryDao _categoryDao;
+    private readonly AuthorDao _authorDao;
+    private readonly PublisherDao _publisherDao;
     private List<ManagerCategoryDto> _categories = new();
     private List<ManagerAuthorDto> _authors = new();
     private List<ManagerPublisherDto> _publishers = new();
 
-    public AdminMetadataService(BookStoreDao dao)
+    public AdminMetadataService() : this(new CategoryDao(), new AuthorDao(), new PublisherDao()) { }
+
+    public AdminMetadataService(CategoryDao categoryDao, AuthorDao authorDao, PublisherDao publisherDao)
     {
-        this.dao = dao;
+        _categoryDao = categoryDao;
+        _authorDao = authorDao;
+        _publisherDao = publisherDao;
     }
+
+    public AdminMetadataService(BookStoreDao dao) : this(dao.Categories, dao.Authors, dao.Publishers) { }
 
     public List<ManagerCategoryDto> GetCategories() => _categories;
     public List<ManagerAuthorDto> GetAuthors() => _authors;
@@ -21,19 +29,19 @@ public class AdminMetadataService
 
     public List<ManagerCategoryDto> GetAllCategoriesList()
     {
-        if (_categories.Count == 0) _categories = dao.Categories.GetAllCategoryDetails();
+        if (_categories.Count == 0) _categories = _categoryDao.GetAllCategoryDetails();
         return _categories;
     }
 
     public List<ManagerAuthorDto> GetAllAuthorsList()
     {
-        if (_authors.Count == 0) _authors = dao.Authors.GetAllAuthorDetails();
+        if (_authors.Count == 0) _authors = _authorDao.GetAllAuthorDetails();
         return _authors;
     }
 
     public List<ManagerPublisherDto> GetAllPublishersList()
     {
-        if (_publishers.Count == 0) _publishers = dao.Publishers.GetAllPublisherDetails();
+        if (_publishers.Count == 0) _publishers = _publisherDao.GetAllPublisherDetails();
         return _publishers;
     }
 
@@ -54,10 +62,10 @@ public class AdminMetadataService
             id = $"TL{Convert.ToHexString(RandomNumberGenerator.GetBytes(4))}";
         }
 
-        if (_categories.Any(x => x.Id == id) || dao.Categories.CategoryExists(id))
+        if (_categories.Any(x => x.Id == id) || _categoryDao.CategoryExists(id))
             throw new InvalidOperationException("Mã loại sách đã tồn tại.");
 
-        dao.Categories.InsertCategory(id, command.Name.Trim());
+        _categoryDao.InsertCategory(id, command.Name.Trim());
         _categories.Add(new ManagerCategoryDto(id, command.Name.Trim()));
         return id;
     }
@@ -71,7 +79,7 @@ public class AdminMetadataService
         var cached = _categories.FirstOrDefault(x => x.Id == id);
         if (cached == null) throw new KeyNotFoundException("Không tìm thấy loại sách.");
 
-        dao.Categories.UpdateCategory(id, command.Name.Trim());
+        _categoryDao.UpdateCategory(id, command.Name.Trim());
         cached.Name = command.Name.Trim();
     }
 
@@ -81,10 +89,10 @@ public class AdminMetadataService
         var cached = _categories.FirstOrDefault(x => x.Id == id);
         if (cached == null) throw new KeyNotFoundException("Không tìm thấy loại sách.");
 
-        if (dao.Categories.CategoryHasBooks(id))
+        if (_categoryDao.CategoryHasBooks(id))
             throw new InvalidOperationException("Không thể xóa loại sách đang có đầu sách liên kết.");
 
-        dao.Categories.DeleteCategory(id);
+        _categoryDao.DeleteCategory(id);
         _categories.RemoveAll(x => x.Id == id);
     }
 
@@ -94,7 +102,7 @@ public class AdminMetadataService
         if (string.IsNullOrWhiteSpace(command.Name) || command.Name.Trim().Length < 2 || command.Name.Trim().Length > 120)
             throw new ArgumentException("Tên tác giả cần từ 2 đến 120 ký tự.");
 
-        var id = dao.Authors.InsertAuthor(command.Name.Trim(), command.Biography?.Trim());
+        var id = _authorDao.InsertAuthor(command.Name.Trim(), command.Biography?.Trim());
         _authors.Add(new ManagerAuthorDto(id, command.Name.Trim(), command.Biography?.Trim()));
         return id;
     }
@@ -108,7 +116,7 @@ public class AdminMetadataService
         var cached = _authors.FirstOrDefault(x => x.Id == id);
         if (cached == null) throw new KeyNotFoundException("Không tìm thấy tác giả.");
 
-        dao.Authors.UpdateAuthor(id, command.Name.Trim(), command.Biography?.Trim());
+        _authorDao.UpdateAuthor(id, command.Name.Trim(), command.Biography?.Trim());
         cached.Name = command.Name.Trim();
         cached.Biography = command.Biography?.Trim();
     }
@@ -119,10 +127,10 @@ public class AdminMetadataService
         var cached = _authors.FirstOrDefault(x => x.Id == id);
         if (cached == null) throw new KeyNotFoundException("Không tìm thấy tác giả.");
 
-        if (dao.Authors.AuthorHasBooks(id))
+        if (_authorDao.AuthorHasBooks(id))
             throw new InvalidOperationException("Không thể xóa tác giả đang gắn với đầu sách.");
 
-        dao.Authors.DeleteAuthor(id);
+        _authorDao.DeleteAuthor(id);
         _authors.RemoveAll(x => x.Id == id);
     }
 
@@ -132,7 +140,7 @@ public class AdminMetadataService
         if (string.IsNullOrWhiteSpace(command.Name) || command.Name.Trim().Length < 2 || command.Name.Trim().Length > 150)
             throw new ArgumentException("Tên nhà xuất bản cần từ 2 đến 150 ký tự.");
 
-        var id = dao.Publishers.InsertPublisher(command.Name.Trim(), command.Address?.Trim());
+        var id = _publisherDao.InsertPublisher(command.Name.Trim(), command.Address?.Trim());
         _publishers.Add(new ManagerPublisherDto(id, command.Name.Trim(), command.Address?.Trim()));
         return id;
     }
@@ -146,7 +154,7 @@ public class AdminMetadataService
         var cached = _publishers.FirstOrDefault(x => x.Id == id);
         if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhà xuất bản.");
 
-        dao.Publishers.UpdatePublisher(id, command.Name.Trim(), command.Address?.Trim());
+        _publisherDao.UpdatePublisher(id, command.Name.Trim(), command.Address?.Trim());
         cached.Name = command.Name.Trim();
         cached.Address = command.Address?.Trim();
     }
@@ -157,10 +165,10 @@ public class AdminMetadataService
         var cached = _publishers.FirstOrDefault(x => x.Id == id);
         if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhà xuất bản.");
 
-        if (dao.Publishers.PublisherHasBooks(id))
+        if (_publisherDao.PublisherHasBooks(id))
             throw new InvalidOperationException("Không thể xóa nhà xuất bản đang gắn với đầu sách.");
 
-        dao.Publishers.DeletePublisher(id);
+        _publisherDao.DeletePublisher(id);
         _publishers.RemoveAll(x => x.Id == id);
     }
 }

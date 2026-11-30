@@ -7,15 +7,19 @@ namespace TrangSach.BUS
 {
     public class AdminVoucherService
     {
-        private readonly BookStoreDao dao;
+        private readonly PromotionDao _promotionDao;
 
         // Danh sách voucher được load vào RAM
         private List<VoucherSummaryDto> _vouchers = new();
 
-        public AdminVoucherService(BookStoreDao dao)
+        public AdminVoucherService() : this(new PromotionDao()) { }
+
+        public AdminVoucherService(PromotionDao promotionDao)
         {
-            this.dao = dao;
+            _promotionDao = promotionDao;
         }
+
+        public AdminVoucherService(BookStoreDao dao) : this(dao.Promotions) { }
 
         // ---- READ ----
         public List<VoucherSummaryDto> GetVouchers() => _vouchers;
@@ -25,7 +29,7 @@ namespace TrangSach.BUS
         // ----------------------------------------------------------------
         public List<VoucherSummaryDto> GetAllVouchersList()
         {
-            if (_vouchers.Count == 0) _vouchers = dao.Promotions.GetAllVouchers();
+            if (_vouchers.Count == 0) _vouchers = _promotionDao.GetAllVouchers();
             return _vouchers;
         }
 
@@ -51,11 +55,11 @@ namespace TrangSach.BUS
             if (!command.DiscountPercent.HasValue || command.DiscountPercent.Value <= 0 || command.DiscountPercent.Value > 100)
                 throw new ArgumentException("Phần trăm giảm giá của voucher trong CTKM phải từ 0.1% đến 100%.");
 
-            var existing = dao.Promotions.FindVoucher(code);
+            var existing = _promotionDao.FindVoucher(code);
             if (existing != null)
                 throw new InvalidOperationException($"Mã voucher '{code}' đã tồn tại trong hệ thống.");
 
-            dao.Promotions.InsertVoucher(code, status, command.ExpiresAt, command.MaxUsageCount, command.PromotionId, command.DiscountPercent);
+            _promotionDao.InsertVoucher(code, status, command.ExpiresAt, command.MaxUsageCount, command.PromotionId, command.DiscountPercent);
 
             // Invalidate cache
             _vouchers.Clear();
@@ -77,7 +81,7 @@ namespace TrangSach.BUS
             if (command.MaxUsageCount != null && command.MaxUsageCount < cached.UsageCount)
                 throw new ArgumentException("Giới hạn lượt dùng không được nhỏ hơn số lượt đã sử dụng.");
 
-            dao.Promotions.UpdateVoucher(id, command.Status.Trim(), command.ExpiresAt, command.MaxUsageCount);
+            _promotionDao.UpdateVoucher(id, command.Status.Trim(), command.ExpiresAt, command.MaxUsageCount);
 
             cached.Status = command.Status.Trim();
             cached.ExpiresAt = command.ExpiresAt;
@@ -90,10 +94,10 @@ namespace TrangSach.BUS
             var cached = _vouchers.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy voucher.");
 
-            if (dao.Promotions.VoucherHasBeenUsed(id))
+            if (_promotionDao.VoucherHasBeenUsed(id))
                 throw new InvalidOperationException("Voucher đã được dùng trong đơn hàng; hãy chuyển trạng thái sang ngừng sử dụng.");
 
-            dao.Promotions.DeleteVoucher(id);
+            _promotionDao.DeleteVoucher(id);
             _vouchers.RemoveAll(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
         }
     }

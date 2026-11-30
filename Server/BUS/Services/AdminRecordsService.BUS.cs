@@ -17,6 +17,15 @@ namespace TrangSach.BUS
         private readonly AdminEmployeeService _employeeService;
         private readonly AdminMetadataService _metadataService;
 
+        public AdminRecordsService() : this(new AdminCustomerService(), new AdminEmployeeService(), new AdminMetadataService()) { }
+
+        public AdminRecordsService(AdminCustomerService customerService, AdminEmployeeService employeeService, AdminMetadataService metadataService)
+        {
+            _customerService = customerService;
+            _employeeService = employeeService;
+            _metadataService = metadataService;
+        }
+
         public AdminRecordsService(BookStoreDao dao, IPasswordHashingService passwordHasher)
         {
             _customerService = new AdminCustomerService(dao, passwordHasher);

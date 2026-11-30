@@ -10,13 +10,17 @@ namespace TrangSach.BUS
     /// </summary>
     public class BookPricingService
     {
-        private readonly BookStoreDao _dao;
+        private readonly PromotionDao _promotionDao;
         private List<ManagerPromotionDto> _promotions = new();
 
-        public BookPricingService(BookStoreDao dao)
+        public BookPricingService() : this(new PromotionDao()) { }
+
+        public BookPricingService(PromotionDao promotionDao)
         {
-            _dao = dao;
+            _promotionDao = promotionDao;
         }
+
+        public BookPricingService(BookStoreDao dao) : this(dao.Promotions) { }
 
         public Dictionary<string, decimal> GetActiveDiscounts(
             List<string> bookIds,
@@ -36,7 +40,7 @@ namespace TrangSach.BUS
             DateTime nowUtc)
         {
             if (_promotions.Count == 0)
-                _promotions = _dao.Promotions.GetAllPromotions();
+                _promotions = _promotionDao.GetAllPromotions();
 
             var result = new Dictionary<string, (decimal, string, string)>(StringComparer.OrdinalIgnoreCase);
             var active = _promotions.Where(p => p.StartsAt <= nowUtc && p.EndsAt >= nowUtc).ToList();
@@ -67,7 +71,7 @@ namespace TrangSach.BUS
         public (decimal DiscountPercent, string PromoName, decimal MinOrderAmount) GetOrderDiscountDetails(decimal subtotal, DateTime nowUtc)
         {
             if (_promotions.Count == 0)
-                _promotions = _dao.Promotions.GetAllPromotions();
+                _promotions = _promotionDao.GetAllPromotions();
 
             var active = _promotions.Where(p => p.StartsAt <= nowUtc && p.EndsAt >= nowUtc);
             decimal best = 0;
@@ -96,7 +100,7 @@ namespace TrangSach.BUS
         public (decimal DiscountPercent, string PromoName) GetVoucherDiscountDetails(string voucherId, DateTime nowUtc)
         {
             if (_promotions.Count == 0)
-                _promotions = _dao.Promotions.GetAllPromotions();
+                _promotions = _promotionDao.GetAllPromotions();
 
             var active = _promotions.Where(p => p.StartsAt <= nowUtc && p.EndsAt >= nowUtc);
             decimal best = 0;
