@@ -161,9 +161,9 @@ public class InventoryDao
         return (decimal)(cmd.ExecuteScalar() ?? 0m);
     }
 
-    public List<(string Id, DateTime CreatedAt, decimal Total)> GetCompletedPurchasesInPeriod(DateTime fromUtc, DateTime untilUtc)
+    public List<PurchaseReportItemDto> GetCompletedPurchasesInPeriod(DateTime fromUtc, DateTime untilUtc)
     {
-        var list = new List<(string, DateTime, decimal)>();
+        var list = new List<PurchaseReportItemDto>();
         using var conn = DbConnection.Open();
         var sql = @"
             SELECT p.MaPNH, p.NgayLap, ISNULL(SUM(c.ThanhTien), p.TongTien)
@@ -176,7 +176,7 @@ public class InventoryDao
         cmd.Parameters.AddWithValue("@until", untilUtc);
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            list.Add((r.GetString(0), r.GetDateTime(1), r.GetDecimal(2)));
+            list.Add(new PurchaseReportItemDto(r.GetString(0), r.GetDateTime(1), r.GetDecimal(2)));
         return list;
     }
 }

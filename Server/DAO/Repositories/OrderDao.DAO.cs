@@ -596,11 +596,9 @@ public class OrderDao
     // -----------------------------------------------------------------------
     // Truy vấn dữ liệu thô phục vụ Thống kê Báo cáo ở tầng BUS
     // -----------------------------------------------------------------------
-    public List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName,
-        string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)>
-        GetCompletedOrdersInPeriod(DateTime fromUtc, DateTime untilUtc)
+    public List<OrderReportItemDto> GetCompletedOrdersInPeriod(DateTime fromUtc, DateTime untilUtc)
     {
-        var list = new List<(string, DateTime, string, string, string?, string, decimal, decimal)>();
+        var list = new List<OrderReportItemDto>();
         using var conn = DbConnection.Open();
         var sql = @"
             SELECT h.MaHD, h.NgayLapHD, ISNULL(h.MaKH,''), ISNULL(kh.HoTen,N'Khách vãng lai'),
@@ -615,15 +613,21 @@ public class OrderDao
         cmd.Parameters.AddWithValue("@until", untilUtc);
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            list.Add((r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetString(3),
-                r.IsDBNull(4) ? null : r.GetString(4), r.GetString(5), r.GetDecimal(6), r.GetDecimal(7)));
+            list.Add(new OrderReportItemDto(
+                r.GetString(0), 
+                r.GetDateTime(1), 
+                r.GetString(2), 
+                r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetString(4), 
+                r.GetString(5), 
+                r.GetDecimal(6), 
+                r.GetDecimal(7)));
         return list;
     }
 
-    public List<(string OrderId, string BookId, string BookTitle, string? CategoryName, int Qty, decimal UnitPrice, decimal LineTotal)>
-        GetOrderLinesForPeriod(DateTime fromUtc, DateTime untilUtc)
+    public List<OrderLineReportItemDto> GetOrderLinesForPeriod(DateTime fromUtc, DateTime untilUtc)
     {
-        var list = new List<(string, string, string, string?, int, decimal, decimal)>();
+        var list = new List<OrderLineReportItemDto>();
         using var conn = DbConnection.Open();
         var sql = @"
             SELECT c.MaHD, c.MaSach, ISNULL(s.TenSach, c.MaSach),
@@ -639,8 +643,14 @@ public class OrderDao
         cmd.Parameters.AddWithValue("@until", untilUtc);
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            list.Add((r.GetString(0), r.GetString(1), r.GetString(2),
-                r.IsDBNull(3) ? null : r.GetString(3), r.GetInt32(4), r.GetDecimal(5), r.GetDecimal(6)));
+            list.Add(new OrderLineReportItemDto(
+                r.GetString(0), 
+                r.GetString(1), 
+                r.GetString(2),
+                r.IsDBNull(3) ? null : r.GetString(3), 
+                r.GetInt32(4), 
+                r.GetDecimal(5), 
+                r.GetDecimal(6)));
         return list;
     }
 }

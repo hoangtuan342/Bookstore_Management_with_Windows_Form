@@ -75,7 +75,7 @@ namespace TrangSach.BUS
         /// <summary>
         /// Nghiệp vụ 5.a: Tính tổng doanh thu thực tế từ danh sách các hóa đơn bán hàng hoàn tất.
         /// </summary>
-        public decimal CalculateTotalRevenue(List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders)
+        public decimal CalculateTotalRevenue(List<OrderReportItemDto> orders)
         {
             decimal total = 0m;
             for (int i = 0; i < orders.Count; i++)
@@ -90,8 +90,8 @@ namespace TrangSach.BUS
         /// </summary>
         public (List<MonthlyRevenueDto> ByMonth, List<QuarterlyRevenueDto> ByQuarter, List<YearlyRevenueDto> ByYear) 
             CalculateTimeMatrix(
-                List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders, 
-                List<(string Id, DateTime CreatedAt, decimal Total)> purchases, 
+                List<OrderReportItemDto> orders, 
+                List<PurchaseReportItemDto> purchases, 
                 DateOnly fromDate, 
                 DateOnly toDate)
         {
@@ -209,7 +209,7 @@ namespace TrangSach.BUS
         /// Nghiệp vụ 5.c: Tính ma trận doanh số hóa đơn theo Nhân viên và Khách hàng (theo Năm và theo Quý).
         /// </summary>
         public (List<EmployeeYearSalesDto> EmpYear, List<CustomerYearSalesDto> CustYear, List<EmployeeQuarterSalesDto> EmpQuarter, List<CustomerQuarterSalesDto> CustQuarter)
-            CalculatePeopleSalesMatrix(List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders)
+            CalculatePeopleSalesMatrix(List<OrderReportItemDto> orders)
         {
             // 1. Phân bổ Nhân viên
             var empYearDict = new Dictionary<(string Id, string Name, int Year), (int Orders, decimal Total)>();
@@ -300,8 +300,8 @@ namespace TrangSach.BUS
         /// Nghiệp vụ 5.d: Tính ma trận doanh số hóa đơn theo Sản phẩm (theo Quý và theo Năm).
         /// </summary>
         public List<ProductQuarterSalesDto> CalculateProductSalesMatrix(
-            List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders, 
-            List<(string OrderId, string BookId, string BookTitle, string? CategoryName, int Qty, decimal UnitPrice, decimal LineTotal)> orderLines, 
+            List<OrderReportItemDto> orders, 
+            List<OrderLineReportItemDto> orderLines, 
             DateTime defaultUtc)
         {
             var orderDateDict = new Dictionary<string, DateTime>();
@@ -314,21 +314,15 @@ namespace TrangSach.BUS
             for (int i = 0; i < orderLines.Count; i++)
             {
                 var line = orderLines[i];
-                var orderId = line.OrderId;
-                var bookId = line.BookId;
-                var bookTitle = line.BookTitle;
-                var qty = line.Qty;
-                var lineTotal = line.LineTotal;
-
-                var dt = orderDateDict.ContainsKey(orderId) ? orderDateDict[orderId] : defaultUtc;
+                var dt = orderDateDict.ContainsKey(line.OrderId) ? orderDateDict[line.OrderId] : defaultUtc;
                 var localDt = dt.ToLocalTime();
                 int y = localDt.Year;
                 int q = (localDt.Month - 1) / 3 + 1;
 
-                var key = (bookId, bookTitle, y, q);
+                var key = (line.BookId, line.BookTitle, y, q);
                 if (!prodQuarterDict.ContainsKey(key)) prodQuarterDict[key] = (0, 0m);
                 var cur = prodQuarterDict[key];
-                prodQuarterDict[key] = (cur.Qty + qty, cur.Total + lineTotal);
+                prodQuarterDict[key] = (cur.Qty + line.Qty, cur.Total + line.LineTotal);
             }
 
             var productSalesByQuarter = new List<ProductQuarterSalesDto>();
