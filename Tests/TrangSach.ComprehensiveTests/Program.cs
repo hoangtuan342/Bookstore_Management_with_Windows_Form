@@ -20,6 +20,20 @@ public class Program
     public static async Task Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        if (args.Length > 0 && args[0].Equals("--export-docx", StringComparison.OrdinalIgnoreCase))
+        {
+            string outDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "docs"));
+            if (!Directory.Exists(outDir))
+            {
+                outDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "docs"));
+            }
+            string fullPath = Path.Combine(outDir, "MA_NGUON_CHAM_DIEM_GOI_50_PHAN_TRAM.docx");
+            Console.WriteLine($"[+] Bắt đầu tạo file Word chấm điểm Gói 50% tại: {fullPath}");
+            DocxGenerator.Generate50PercentDocx(fullPath);
+            Console.WriteLine($"[✓] Xuất file .docx thành công! Kích thước: {new FileInfo(fullPath).Length} bytes.");
+            return;
+        }
+
         Console.WriteLine("==========================================================================");
         Console.WriteLine("  HỆ THỐNG KIỂM THỬ TOÀN DIỆN VÀ STRESS-TEST (TRANG SÁCH TEST SUITE)     ");
         Console.WriteLine("==========================================================================");
