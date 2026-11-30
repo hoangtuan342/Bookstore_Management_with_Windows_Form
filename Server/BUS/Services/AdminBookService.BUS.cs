@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -37,33 +36,27 @@ namespace TrangSach.BUS
         }
 
         /// <summary>
-        /// Tìm kiếm sách trên cấu trúc ArrayList theo đúng Yêu cầu 2 của Đề án:
-        /// "2. Tìm kiếm trên ArrayList -> viết trong BUS"
-        /// Chuyển đổi danh sách sách trong RAM sang ArrayList và lọc tuần tự theo từ khóa.
+        /// Tìm kiếm sách theo từ khóa tại tầng BUS:
+        /// Lọc danh sách sách trong RAM theo từ khóa trên Tiêu đề, Mã sách, Thể loại, Tác giả.
         /// </summary>
-        public ArrayList SearchBooksByArrayList(string keyword)
+        public List<BookItemDto> SearchBooks(string keyword)
         {
             if (_books.Count == 0) GetBooks();
-            var arrayList = new ArrayList(_books);
-            var results = new ArrayList();
-
             if (string.IsNullOrWhiteSpace(keyword))
             {
-                return arrayList;
+                return new List<BookItemDto>(_books);
             }
 
             var kw = keyword.Trim();
-            foreach (var item in arrayList)
+            var results = new List<BookItemDto>();
+            foreach (var b in _books)
             {
-                if (item is BookItemDto b)
+                if (b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    b.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrEmpty(b.Category) && b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(b.Author) && b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase)))
                 {
-                    if (b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        b.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        (!string.IsNullOrEmpty(b.Category) && b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase)) ||
-                        (!string.IsNullOrEmpty(b.Author) && b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        results.Add(b);
-                    }
+                    results.Add(b);
                 }
             }
             return results;

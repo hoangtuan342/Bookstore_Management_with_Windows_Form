@@ -79,7 +79,7 @@ public static class ReportDocxGenerator
         AddBullet(doc, "Nghiên cứu và hiện thực hóa chuẩn kiến trúc 3 lớp (3-Tier Architecture ver2: Presentation Layer - Business Logic Layer - Data Access Layer) kết hợp mô hình lớp kết nối MyConnection.");
         AddBullet(doc, "Xây dựng hệ thống quản lý cơ sở dữ liệu quan hệ SQL Server đạt chuẩn hóa 3NF, bảo đảm toàn vẹn ràng buộc dữ liệu, khóa chính, khóa ngoại và cơ chế giao dịch an toàn (SqlTransaction).");
         AddBullet(doc, "Thiết kế giao diện người dùng Desktop Windows Forms chuyên nghiệp theo mô hình MDI / Menu Left hiện đại, thân thiện, tiện dụng với các biểu mẫu Master-Detail (Form Main-Sub 1-n) và hộp thoại tra cứu nhanh sử dụng biến static.");
-        AddBullet(doc, "Cài đặt bộ giải thuật tìm kiếm nâng cao đa trường với biểu thức logic (AND, OR, NOT, so sánh số học >, >=, <, <=, !=) và giải thuật lọc danh sách trên cấu trúc ArrayList tại tầng nghiệp vụ BUS.");
+        AddBullet(doc, "Cài đặt bộ giải thuật tìm kiếm nâng cao đa trường với biểu thức logic (AND, OR, NOT, so sánh số học >, >=, <, <=, !=) và giải thuật lọc danh sách trên cấu trúc List<T> tại tầng nghiệp vụ BUS.");
         AddBullet(doc, "Tích hợp các tiện ích văn phòng cao cấp: Xuất/Nhập dữ liệu hai chiều với Microsoft Excel (.xlsx/.xls/.csv) qua thư viện NPOI và Kết xuất bản in / Tài liệu PDF cho Hóa đơn bán lẻ, Phiếu nhập kho và Biểu đồ thống kê tài chính.");
 
         AddHeading2(doc, "3. Đối tượng sử dụng và Lợi ích mang lại");
@@ -211,20 +211,20 @@ public static class ReportDocxGenerator
                           "• Đầu ra: Xóa thành công hoặc thông báo lỗi ràng buộc.");
 
         // CHỨC NĂNG 5
-        AddHeading2(doc, "5. Chức năng Tìm kiếm trên ArrayList trong tầng Nghiệp vụ BUS");
+        AddHeading2(doc, "5. Chức năng Tìm kiếm trên Danh sách (List<T>) trong tầng Nghiệp vụ BUS");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Đáp ứng trực tiếp Yêu cầu 2 của Đồ án: 'Tìm kiếm trên ArrayList -> viết trong BUS'. Chức năng cài đặt giải thuật tìm kiếm trực tiếp trên cấu trúc dữ liệu mảng động không định kiểu ArrayList tại tầng BUS, tách biệt hoàn toàn khỏi tầng giao diện và không phụ thuộc vào câu lệnh truy vấn SQL.");
-        AddParagraph(doc, "b. Thuyết minh giải thuật tìm kiếm tuần tự trên ArrayList:\n" +
+                          "Chức năng cài đặt giải thuật tìm kiếm trực tiếp trên cấu trúc dữ liệu Generic List (List<BookItemDto>) tại tầng BUS, định kiểu an toàn (Type-safe), tối ưu bộ nhớ, tách biệt hoàn toàn khỏi tầng giao diện và không phụ thuộc vào câu lệnh truy vấn SQL.");
+        AddParagraph(doc, "b. Thuyết minh giải thuật tìm kiếm tuần tự trên List<T>:\n" +
                           "• Bước 1: Tầng BUS lấy danh sách sách hiện hành trong bộ nhớ cache RAM (_books).\n" +
-                          "• Bước 2: Khởi tạo đối tượng ArrayList arrayList = new ArrayList(_books) và danh sách kết quả ArrayList results = new ArrayList().\n" +
+                          "• Bước 2: Khởi tạo danh sách kết quả List<BookItemDto> results = new List<BookItemDto>().\n" +
                           "• Bước 3: Chuẩn hóa từ khóa tìm kiếm (cắt khoảng trắng, chuyển về dạng không phân biệt hoa thường).\n" +
-                          "• Bước 4: Lặp duyệt foreach qua từng phần tử của ArrayList, ép kiểu sang BookItemDto và so khớp chuỗi (Contains) trên 4 trường: Tiêu đề sách, Mã sách, Tên thể loại, Tên tác giả.\n" +
+                          "• Bước 4: Lặp duyệt qua từng phần tử của danh sách _books và so khớp chuỗi (Contains) trên 4 trường: Tiêu đề sách, Mã sách, Tên thể loại, Tên tác giả.\n" +
                           "• Bước 5: Nếu khớp điều kiện, thêm đối tượng vào results và trả về cho tầng GUI nạp lên Grid.");
         AddParagraph(doc, "c. Đặc tả hàm nghiệp vụ:\n" +
-                          "• Tên hàm: AdminBookService.SearchBooksByArrayList(string keyword)\n" +
+                          "• Tên hàm: AdminBookService.SearchBooks(string keyword)\n" +
                           "• Đầu vào: Từ khóa tìm kiếm dạng chuỗi (string keyword).\n" +
-                          "• Xử lý: Duyệt mảng ArrayList tuần tự O(n) trên bộ nhớ RAM.\n" +
-                          "• Đầu ra: Đối tượng System.Collections.ArrayList chứa các cuốn sách thỏa mãn.");
+                          "• Xử lý: Duyệt List<BookItemDto> tuần tự O(n) an toàn kiểu dữ liệu trên bộ nhớ RAM.\n" +
+                          "• Đầu ra: Danh sách Generic List<BookItemDto> chứa các cuốn sách thỏa mãn.");
 
         // CHỨC NĂNG 6
         AddHeading2(doc, "6. Chức năng Quản lý Bảng Tham Số Hệ Thống (Table ThamSo)");
@@ -328,7 +328,7 @@ public static class ReportDocxGenerator
         AddHeading2(doc, "1. Kiến trúc phân lớp 3 tầng (3-Tier Architecture) và Sơ đồ tổ chức thư mục");
         AddParagraph(doc, "Hệ thống được thiết kế hoàn toàn theo mô hình phân lớp 3-Layer ver2, tuân thủ nguyên tắc độc lập và đơn trách nhiệm (Single Responsibility Principle):");
         AddBullet(doc, "Tầng Giao Diện (Presentation Layer - GUI): Project TrangSach.Management.GUI chịu trách nhiệm vẽ giao diện, tiếp nhận thao tác người dùng (sự kiện click nút, nhập ô, chọn dòng) và hiển thị kết quả. TUYỆT ĐỐI không chứa các câu lệnh SQL hay xử lý nghiệp vụ.");
-        AddBullet(doc, "Tầng Nghiệp Vụ (Business Logic Layer - BUS): Project TrangSach.BUS đóng vai trò bộ não điều phối; thực hiện kiểm tra tính hợp lệ dữ liệu (Validation), kiểm tra ràng buộc nghiệp vụ (tồn kho, công nợ, chiết khấu), mã hóa băm mật khẩu, quản lý bộ nhớ đệm RAM (List<T>, ArrayList) và gọi DAO để đồng bộ xuống CSDL.");
+        AddBullet(doc, "Tầng Nghiệp Vụ (Business Logic Layer - BUS): Project TrangSach.BUS đóng vai trò bộ não điều phối; thực hiện kiểm tra tính hợp lệ dữ liệu (Validation), kiểm tra ràng buộc nghiệp vụ (tồn kho, công nợ, chiết khấu), mã hóa băm mật khẩu, quản lý bộ nhớ đệm RAM (List<T>) và gọi DAO để đồng bộ xuống CSDL.");
         AddBullet(doc, "Tầng Truy Xuất Dữ Liệu (Data Access Layer - DAO): Project TrangSach.DAO kết nối trực tiếp với SQL Server thông qua lớp MyConnection và DbConnection. Chịu trách nhiệm thực thi các truy vấn SQL thuần, quản lý SqlTransaction và ánh xạ kết quả bảng sang các đối tượng DTO.");
         AddBullet(doc, "Tầng Đối Tượng Truyền Tải (Data Transfer Objects - DTO): Project TrangSach.Shared.DTO định nghĩa các lớp dữ liệu trung gian độc lập (POCO) giúp các tầng trao đổi dữ liệu an toàn mà không làm rò rỉ cấu trúc cơ sở dữ liệu.");
 
@@ -366,7 +366,7 @@ public static class ReportDocxGenerator
         AddHeading2(doc, "2. Đánh giá mức độ hoàn thành so với yêu cầu");
         AddParagraph(doc, "Đối chiếu với toàn bộ 16 yêu cầu trong tài liệu hướng dẫn của GVHD ThS. Phùng Thái Thiên Trang:\n" +
                           "• 1. Mô hình 3-Layer ver2 (tạo class MyConnection): ĐẠT 100% (Có MyConnection.DAO.cs đầy đủ hàm tiện ích).\n" +
-                          "• 2. Tìm kiếm trên ArrayList trong BUS: ĐẠT 100% (Có SearchBooksByArrayList trong AdminBookService.BUS.cs).\n" +
+                          "• 2. Tìm kiếm trên List trong BUS: ĐẠT 100% (Có SearchBooks trong AdminBookService.BUS.cs).\n" +
                           "• 3. Form main-sub quan hệ 1-n (click 1 row hóa đơn -> n row chi tiết): ĐẠT 100% (Giao diện chuẩn Master-Detail).\n" +
                           "• 4. Tạo nút [...] tra cứu thông tin dùng biến static: ĐẠT 100% (Có QuickLookupDialogForm sử dụng SelectedId, SelectedName).\n" +
                           "• 5. Lưu ý tính duy nhất của dữ liệu (mã không trùng): ĐẠT 100%.\n" +
