@@ -38,37 +38,32 @@ public static class DocxGenerator
         rSub.SetColor("4B5563");
         rSub.SetText("Hệ thống Quản lý Cửa hàng Sách - Trích Xuất Toàn Vẹn Mã Nguồn 3 Lớp (GUI - BUS - DAO)");
 
-        // Bảng thông tin
-        var infoTable = doc.CreateTable(4, 2);
-        infoTable.Width = 5000;
-        SetTableCell(infoTable, 0, 0, "Dự án:", true);
-        SetTableCell(infoTable, 0, 1, "Hệ Thống Quản Lý Cửa Hàng Sách (C# .NET 10 WinForms + SQL Server)", false);
-        SetTableCell(infoTable, 1, 0, "Mục tiêu chấm:", true);
-        SetTableCell(infoTable, 1, 1, "Gói 50% Điểm (Toàn bộ mã nguồn CRUD các thực thể chính qua 3 tầng GUI - BUS - DAO)", false);
-        SetTableCell(infoTable, 2, 0, "Các thực thể:", true);
-        SetTableCell(infoTable, 2, 1, "1. Sách (Books)  |  2. Khách hàng (Customers)  |  3. Nhân viên (Employees)\n4. Hóa đơn (Orders)  |  5. Khuyến mãi & Vouchers (Promotions)", false);
-        SetTableCell(infoTable, 3, 0, "Thời gian trích xuất:", true);
-        SetTableCell(infoTable, 3, 1, DateTime.Now.ToString("dd/MM/yyyy HH:mm"), false);
+        // Thông tin dự án
+        AddBullet(doc, "Dự án: Hệ Thống Quản Lý Cửa Hàng Sách (C# .NET 10 WinForms + SQL Server)");
+        AddBullet(doc, "Mục tiêu chấm: Gói 50% Điểm (Toàn bộ mã nguồn CRUD các thực thể chính qua 3 tầng GUI - BUS - DAO)");
+        AddBullet(doc, "Các thực thể: 1. Sách (Books) | 2. Khách hàng (Customers) | 3. Nhân viên (Employees) | 4. Hóa đơn (Orders) | 5. Khuyến mãi & Vouchers (Promotions)");
+        AddBullet(doc, $"Thời gian trích xuất: {DateTime.Now:dd/MM/yyyy HH:mm}");
 
         AddDivider(doc);
 
         // Hướng dẫn vấn đáp
         AddHeading1(doc, "I. HƯỚNG DẪN TRẢ LỜI VẤN ĐÁP KIẾN TRÚC 3 LỚP (3-TIER ARCHITECTURE)");
-        AddCalloutBox(doc, 
-            "QUY TẮC LUỒNG DỮ LIỆU ĐỘC QUYỀN TRONG KIẾN TRÚC 3 LỚP CỦA HỆ THỐNG:\n\n" +
-            "1. Tầng Giao Diện (GUI - WinForms):\n" +
-            "   - Chỉ tiếp nhận sự kiện từ người dùng (Click nút, chọn hàng, nhập ô).\n" +
-            "   - Đóng gói input vào các đối tượng Command/DTO rồi gọi hàm tương ứng của Service tầng BUS.\n" +
-            "   - TUYỆT ĐỐI không chứa câu lệnh SQL (SELECT, INSERT, UPDATE, DELETE).\n\n" +
-            "2. Tầng Nghiệp Vụ (BUS - Business Logic Layer):\n" +
-            "   - Đóng vai trò 'bộ não' của hệ thống: Kiểm tra tính hợp lệ dữ liệu (Validation - độ dài, giá âm, định dạng SĐT...).\n" +
-            "   - Kiểm tra các ràng buộc kinh doanh (sách còn tồn kho không, voucher còn hạn không, khách đã mua hàng thì không cho xóa cứng...).\n" +
-            "   - Xử lý băm mật khẩu (SHA-256 / PBKDF2), tính toán tổng tiền, chiết khấu.\n" +
-            "   - Quản lý danh sách đối tượng trong RAM (List<T>) và gọi DAO để đồng bộ xuống Database.\n\n" +
-            "3. Tầng Truy Xuất Dữ Liệu (DAO - Data Access Layer):\n" +
-            "   - Chịu trách nhiệm duy nhất là kết nối và thực thi lệnh với SQL Server.\n" +
-            "   - Sử dụng DbConnection, SqlCommand, SqlDataReader, SqlTransaction.\n" +
-            "   - Đọc kết quả từ DB và map sang các DTO trả về cho BUS; tuyệt đối không chứa logic giao diện.");
+        AddParagraph(doc, "QUY TẮC LUỒNG DỮ LIỆU ĐỘC QUYỀN TRONG KIẾN TRÚC 3 LỚP CỦA HỆ THỐNG:");
+        AddParagraph(doc, "1. Tầng Giao Diện (GUI - WinForms):\n" +
+                          "   - Chỉ tiếp nhận sự kiện từ người dùng (Click nút, chọn hàng, nhập ô).\n" +
+                          "   - Đóng gói input vào các đối tượng Command/DTO rồi gọi hàm tương ứng của Service tầng BUS.\n" +
+                          "   - TUYỆT ĐỐI không chứa câu lệnh SQL (SELECT, INSERT, UPDATE, DELETE).");
+        AddParagraph(doc, "2. Tầng Nghiệp Vụ (BUS - Business Logic Layer):\n" +
+                          "   - Đóng vai trò 'bộ não' của hệ thống: Kiểm tra tính hợp lệ dữ liệu (Validation - độ dài, giá âm, định dạng SĐT...).\n" +
+                          "   - Kiểm tra các ràng buộc kinh doanh (sách còn tồn kho không, voucher còn hạn không, khách đã mua hàng thì không cho xóa cứng...).\n" +
+                          "   - Xử lý băm mật khẩu (SHA-256 / PBKDF2), tính toán tổng tiền, chiết khấu.\n" +
+                          "   - Quản lý danh sách đối tượng trong RAM (List<T>) và gọi DAO để đồng bộ xuống Database.");
+        AddParagraph(doc, "3. Tầng Truy Xuất Dữ Liệu (DAO - Data Access Layer):\n" +
+                          "   - Chịu trách nhiệm duy nhất là kết nối và thực thi lệnh với SQL Server.\n" +
+                          "   - Sử dụng DbConnection, SqlCommand, SqlDataReader, SqlTransaction.\n" +
+                          "   - Đọc kết quả từ DB và map sang các DTO trả về cho BUS; tuyệt đối không chứa logic giao diện.");
+
+        AddDivider(doc);
 
         // PHẦN 1: SÁCH
         AddHeading1(doc, "PHẦN 1: QUẢN LÝ SÁCH (BOOKS) - ĐẦY ĐỦ 3 TẦNG (GUI - BUS - DAO)");
@@ -82,25 +77,29 @@ public static class DocxGenerator
         AddExplanation(doc, "File toàn bộ logic nghiệp vụ quản lý sách: Kiểm tra dữ liệu đầu vào (Validate: tên sách, giá bán, trùng tác giả...), sinh mã ngẫu nhiên, gọi DAO và cập nhật bộ nhớ RAM:");
         AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "BUS", "Services", "AdminBookService.BUS.cs"));
 
-        AddHeading2(doc, "1.3. Mã Nguồn Tầng Truy Xuất Dữ Liệu (DAO) - Server/DAO/Repositories/CatalogDao.DAO.cs (Trích xuất các hàm CRUD Sách)");
+        AddHeading2(doc, "1.3. Mã Nguồn Tầng Truy Xuất Dữ Liệu (DAO) - Server/DAO/Repositories/CatalogDao.DAO.cs (Các hàm CRUD Sách)");
         AddExplanation(doc, "Mã nguồn các hàm thao tác bảng Sach, TacGiaSach trong SQL Server (GetAllBooks, GetBookForEdit, InsertBook, UpdateBook, SetBookVisibility):");
         AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "CatalogDao.DAO.cs"), 42, 225));
+
+        AddDivider(doc);
 
         // PHẦN 2: KHÁCH HÀNG & NHÂN VIÊN
         AddHeading1(doc, "PHẦN 2: QUẢN LÝ KHÁCH HÀNG & NHÂN VIÊN (CUSTOMERS & EMPLOYEES) - 3 TẦNG");
         AddParagraph(doc, "Bao gồm toàn bộ mã nguồn quản lý hồ sơ Khách hàng và Nhân sự: Thêm mới, Sửa hồ sơ, Băm mật khẩu tài khoản đăng nhập, Phân quyền (Role), Khóa tài khoản.");
 
-        AddHeading2(doc, "2.1. Mã Nguồn Tầng Giao Diện (GUI) - Apps/Management/GUI/Forms/ManagementForm.Records.GUI.cs (Trích xuất hàm Khách hàng & Nhân viên)");
+        AddHeading2(doc, "2.1. Mã Nguồn Tầng Giao Diện (GUI) - Apps/Management/GUI/Forms/ManagementForm.Records.GUI.cs (Các hàm Khách hàng & Nhân viên)");
         AddExplanation(doc, "Xử lý form tạo/sửa Khách hàng (EditCustomer, DeleteCustomer) và Nhân viên (EditEmployee, DeleteEmployee):");
         AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Apps", "Management", "GUI", "Forms", "ManagementForm.Records.GUI.cs"), 1, 145));
 
-        AddHeading2(doc, "2.2. Mã Nguồn Tầng Nghiệp Vụ (BUS) - Server/BUS/Services/AdminRecordsService.BUS.cs (Toàn bộ các hàm Khách hàng & Nhân viên)");
+        AddHeading2(doc, "2.2. Mã Nguồn Tầng Nghiệp Vụ (BUS) - Server/BUS/Services/AdminRecordsService.BUS.cs (Các hàm Khách hàng & Nhân viên)");
         AddExplanation(doc, "Logic kiểm tra ràng buộc: Kiểm tra trùng Username/Email/SĐT, kiểm tra khách có đơn hàng chưa trước khi xóa, băm mật khẩu qua IPasswordHashingService:");
         AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "BUS", "Services", "AdminRecordsService.BUS.cs"), 200, 385));
 
-        AddHeading2(doc, "2.3. Mã Nguồn Tầng Truy Xuất CSDL (DAO) - Server/DAO/Repositories/UserDao.DAO.cs (Trích xuất hàm CRUD Khách hàng & Nhân viên)");
+        AddHeading2(doc, "2.3. Mã Nguồn Tầng Truy Xuất CSDL (DAO) - Server/DAO/Repositories/UserDao.DAO.cs (Các hàm CRUD Khách hàng & Nhân viên)");
         AddExplanation(doc, "Thao tác trực tiếp với các bảng NhanVien, KhachHang, TaiKhoan, QuyenTaiKhoan trong SQL Server:");
         AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "UserDao.DAO.cs"), 1, 195));
+
+        AddDivider(doc);
 
         // PHẦN 3: ĐƠN HÀNG & HÓA ĐƠN
         AddHeading1(doc, "PHẦN 3: QUẢN LÝ ĐƠN HÀNG & HÓA ĐƠN BÁN HÀNG (ORDERS) - ĐẦY ĐỦ 3 TẦNG");
@@ -114,9 +113,11 @@ public static class DocxGenerator
         AddExplanation(doc, "Kiểm tra số lượng tồn kho từng cuốn sách, tính chiết khấu khuyến mãi/voucher, tính tổng tiền, quản lý luồng trạng thái nghiêm ngặt:");
         AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "BUS", "Services", "AdminOrderService.BUS.cs"));
 
-        AddHeading2(doc, "3.3. Mã Nguồn Tầng Truy Xuất CSDL (DAO) - Server/DAO/Repositories/OrderDao.DAO.cs (Trích xuất hàm Quản lý Đơn hàng)");
+        AddHeading2(doc, "3.3. Mã Nguồn Tầng Truy Xuất CSDL (DAO) - Server/DAO/Repositories/OrderDao.DAO.cs (Các hàm Quản lý Đơn hàng)");
         AddExplanation(doc, "Thực thi lưu hóa đơn vào bảng HoaDon và ChiTietHoaDon bằng SqlTransaction, trừ kho hoặc hoàn kho khi hủy đơn:");
         AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "OrderDao.DAO.cs"), 1, 180));
+
+        AddDivider(doc);
 
         // PHẦN 4: KHUYẾN MÃI & VOUCHERS
         AddHeading1(doc, "PHẦN 4: QUẢN LÝ CHƯƠNG TRÌNH KHUYẾN MÃI & VOUCHERS - 3 TẦNG");
@@ -126,9 +127,11 @@ public static class DocxGenerator
         AddExplanation(doc, "Kiểm tra ngày áp dụng, phần trăm giảm giá hợp lệ (1-100%), giới hạn số lượt sử dụng:");
         AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "BUS", "Services", "AdminPromotionService.BUS.cs"));
 
-        AddHeading2(doc, "4.2. Mã Nguồn Tầng Truy Xuất CSDL (DAO) - Server/DAO/Repositories/PromotionDao.DAO.cs (Trích xuất hàm Khuyến mãi)");
+        AddHeading2(doc, "4.2. Mã Nguồn Tầng Truy Xuất CSDL (DAO) - Server/DAO/Repositories/PromotionDao.DAO.cs (Các hàm Khuyến mãi)");
         AddExplanation(doc, "Truy vấn và cập nhật bảng KhuyenMai, ChiTietKhuyenMai, Voucher trong SQL Server:");
         AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "PromotionDao.DAO.cs"), 1, 140));
+
+        AddDivider(doc);
 
         // CÂU HỎI VẤN ĐÁP
         AddHeading1(doc, "PHẦN 5: TỔNG HỢP CÂU HỎI VẤN ĐÁP THƯỜNG GẶP KHI CHẤM BÀI GÓI 50%");
@@ -204,10 +207,21 @@ public static class DocxGenerator
         r.SetText(text);
     }
 
+    private static void AddBullet(XWPFDocument doc, string text)
+    {
+        var p = doc.CreateParagraph();
+        p.SpacingAfter = 40;
+        var r = p.CreateRun();
+        r.FontSize = 10.5;
+        r.FontFamily = "Segoe UI";
+        r.SetColor("1F2937");
+        r.SetText("•  " + text);
+    }
+
     private static void AddExplanation(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
-        p.SpacingBefore = 40;
+        p.SpacingBefore = 60;
         p.SpacingAfter = 40;
         var r = p.CreateRun();
         r.IsItalic = true;
@@ -220,35 +234,11 @@ public static class DocxGenerator
     private static void AddDivider(XWPFDocument doc)
     {
         var p = doc.CreateParagraph();
-        p.SpacingBefore = 100;
-        p.SpacingAfter = 100;
+        p.SpacingBefore = 120;
+        p.SpacingAfter = 120;
         var r = p.CreateRun();
-        r.SetColor("D1D5DB");
-        r.SetText("_________________________________________________________________________________");
-    }
-
-    private static void AddCalloutBox(XWPFDocument doc, string content)
-    {
-        var table = doc.CreateTable(1, 1);
-        table.Width = 5000;
-        var cell = table.Rows[0].GetTableCells()[0];
-        cell.SetColor("F0FDF4"); // light green
-        
-        var p = cell.Paragraphs[0];
-        p.SpacingBefore = 60;
-        p.SpacingAfter = 60;
-        var lines = content.Split('\n');
-        for (int i = 0; i < lines.Length; i++)
-        {
-            var r = p.CreateRun();
-            r.FontSize = 10;
-            r.FontFamily = "Segoe UI";
-            r.SetColor("166534");
-            if (lines[i].Contains("QUY TẮC") || lines[i].StartsWith("1.") || lines[i].StartsWith("2.") || lines[i].StartsWith("3."))
-                r.IsBold = true;
-            r.SetText(lines[i]);
-            if (i < lines.Length - 1) r.AddBreak();
-        }
+        r.SetColor("9CA3AF");
+        r.SetText("═════════════════════════════════════════════════════════════════════════════════");
     }
 
     private static void AddQA(XWPFDocument doc, string question, string answer)
@@ -302,38 +292,22 @@ public static class DocxGenerator
 
     private static void AddCodeBlock(XWPFDocument doc, string code)
     {
-        var table = doc.CreateTable(1, 1);
-        table.Width = 5000;
-        var cell = table.Rows[0].GetTableCells()[0];
-        cell.SetColor("F8FAFC"); // Slate 50
-        
-        var p = cell.Paragraphs[0];
-        p.SpacingBefore = 50;
-        p.SpacingAfter = 50;
+        var p = doc.CreateParagraph();
+        p.SpacingBefore = 40;
+        p.SpacingAfter = 80;
         
         var lines = code.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
         for (int i = 0; i < lines.Length; i++)
         {
             var r = p.CreateRun();
             r.FontFamily = "Consolas";
-            r.FontSize = 8.5;
+            r.FontSize = 9.0;
             r.SetColor("0F172A");
             r.SetText(lines[i]);
-            if (i < lines.Length - 1) r.AddBreak();
+            if (i < lines.Length - 1)
+            {
+                r.AddBreak();
+            }
         }
-    }
-
-    private static void SetTableCell(XWPFTable table, int row, int col, string text, bool bold)
-    {
-        var cell = table.Rows[row].GetTableCells()[col];
-        var p = cell.Paragraphs[0];
-        p.SpacingBefore = 30;
-        p.SpacingAfter = 30;
-        var r = p.CreateRun();
-        r.FontFamily = "Segoe UI";
-        r.FontSize = 10;
-        r.IsBold = bold;
-        r.SetColor(bold ? "1E3A8A" : "374151");
-        r.SetText(text);
     }
 }
