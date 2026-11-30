@@ -4,6 +4,10 @@ using TrangSach.Shared.DTO;
 
 namespace TrangSach.BUS
 {
+    using OrderRecord = ValueTuple<string, DateTime, string, string, string, string, decimal, decimal>;
+    using OrderLineRecord = ValueTuple<string, string, string, string, int, decimal, decimal>;
+    using PurchaseRecord = ValueTuple<string, DateTime, decimal>;
+
     public class AdminReportsService
     {
         private readonly OrderDao _orderDao;
@@ -41,21 +45,61 @@ namespace TrangSach.BUS
             var fromUtc = ToUtc(fromDate);
             var untilUtc = ToUtc(toDate.AddDays(1));
 
-            // 1. Lấy dữ liệu nguồn từ DAO dưới dạng List
+            // 1. Dữ liệu nguồn từ DAO
             var orders = _orderDao.GetCompletedOrdersInPeriod(fromUtc, untilUtc);
             var orderLines = _orderDao.GetOrderLinesForPeriod(fromUtc, untilUtc);
             var purchaseSpend = _inventoryDao.GetPurchaseSpendInPeriod(fromUtc, untilUtc);
             var purchases = _inventoryDao.GetCompletedPurchasesInPeriod(fromUtc, untilUtc);
 
-            // 2. Thống kê 5.a: Tổng thu thực tế từ hóa đơn bán hàng
-            decimal totalRevenue = 0m;
+            // 2. Gọi các hàm nghiệp vụ chuyên biệt tính toán độc lập
+            var totalRevenue = CalculateTotalRevenue(orders);
+            var (revByMonth, revByQuarter, revByYear) = CalculateTimeMatrix(orders, purchases, fromDate, toDate);
+            var (empYear, custYear, empQuarter, custQuarter) = CalculatePeopleSalesMatrix(orders);
+            var prodQuarter = CalculateProductSalesMatrix(orders, orderLines, fromUtc);
+
+            return new ManagerReportDto
+            {
+                Days = days,
+                TotalOrders = orders.Count,
+                Revenue = totalRevenue,
+                PurchaseSpend = purchaseSpend,
+                FromDate = fromDate.ToDateTime(TimeOnly.MinValue),
+                ToDate = toDate.ToDateTime(TimeOnly.MinValue),
+                RevenueByMonth = revByMonth,
+                RevenueByQuarter = revByQuarter,
+                RevenueByYear = revByYear,
+                RevenueByEmployeeYear = empYear,
+                RevenueByCustomerYear = custYear,
+                RevenueByEmployeeQuarter = empQuarter,
+                RevenueByCustomerQuarter = custQuarter,
+                ProductSalesByQuarter = prodQuarter
+            };
+        }
+
+        /// <summary>
+        /// Nghiệp vụ 5.a: Tính tổng doanh thu thực tế từ danh sách các hóa đơn bán hàng hoàn tất.
+        /// </summary>
+        public decimal CalculateTotalRevenue(List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders)
+        {
+            decimal total = 0m;
             for (int i = 0; i < orders.Count; i++)
             {
-                totalRevenue += orders[i].Total;
+                total += orders[i].Total;
             }
+            return total;
+        }
 
-            // 3. Thống kê 5.b: Theo Tháng, Quý, Năm (Thu - Chi - Lợi nhuận)
-            // 3.1 Theo Tháng
+        /// <summary>
+        /// Nghiệp vụ 5.b: Tính ma trận Thu - Chi - Lợi nhuận theo Tháng, Quý, Năm.
+        /// </summary>
+        public (List<MonthlyRevenueDto> ByMonth, List<QuarterlyRevenueDto> ByQuarter, List<YearlyRevenueDto> ByYear) 
+            CalculateTimeMatrix(
+                List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders, 
+                List<(string Id, DateTime CreatedAt, decimal Total)> purchases, 
+                DateOnly fromDate, 
+                DateOnly toDate)
+        {
+            // 1. Phân bổ theo Tháng
             var monthlyPurchases = new Dictionary<(int Year, int Month), decimal>();
             for (int i = 0; i < purchases.Count; i++)
             {
@@ -94,7 +138,7 @@ namespace TrangSach.BUS
                 }
             }
 
-            // 3.2 Theo Quý
+            // 2. Phân bổ theo Quý
             var quarterlyPurchases = new Dictionary<(int Year, int Quarter), decimal>();
             for (int i = 0; i < purchases.Count; i++)
             {
@@ -135,7 +179,7 @@ namespace TrangSach.BUS
                 }
             }
 
-            // 3.3 Theo Năm
+            // 3. Phân bổ theo Năm
             var yearlyPurchases = new Dictionary<int, decimal>();
             for (int i = 0; i < purchases.Count; i++)
             {
@@ -162,28 +206,40 @@ namespace TrangSach.BUS
                 revenueByYear.Add(new YearlyRevenueDto(y, rev, ordCount, spend, rev - spend));
             }
 
-            // 4. Thống kê 5.c: Ma trận Nhân viên & Khách hàng
-            // 4.1 Nhân viên theo Năm và Quý
+            return (revenueByMonth, revenueByQuarter, revenueByYear);
+        }
+
+        /// <summary>
+        /// Nghiệp vụ 5.c: Tính ma trận doanh số hóa đơn theo Nhân viên và Khách hàng (theo Năm và theo Quý).
+        /// </summary>
+        public (List<EmployeeYearSalesDto> EmpYear, List<CustomerYearSalesDto> CustYear, List<EmployeeQuarterSalesDto> EmpQuarter, List<CustomerQuarterSalesDto> CustQuarter)
+            CalculatePeopleSalesMatrix(List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders)
+        {
+            // 1. Phân bổ Nhân viên
             var empYearDict = new Dictionary<(string Id, string Name, int Year), (int Orders, decimal Total)>();
             var empQuarterDict = new Dictionary<(string Id, string Name, int Year, int Quarter), (int Orders, decimal Total)>();
 
             for (int i = 0; i < orders.Count; i++)
             {
                 var o = orders[i];
-                if (string.IsNullOrEmpty(o.EmployeeId)) continue;
+                var empId = o.EmployeeId;
+                var empName = o.EmployeeName;
+                var total = o.Total;
+                if (string.IsNullOrEmpty(empId)) continue;
+
                 var dt = o.CreatedAt.ToLocalTime();
                 int y = dt.Year;
                 int q = (dt.Month - 1) / 3 + 1;
 
-                var yKey = (o.EmployeeId, o.EmployeeName, y);
+                var yKey = (empId, empName, y);
                 if (!empYearDict.ContainsKey(yKey)) empYearDict[yKey] = (0, 0m);
                 var yVal = empYearDict[yKey];
-                empYearDict[yKey] = (yVal.Orders + 1, yVal.Total + o.Total);
+                empYearDict[yKey] = (yVal.Orders + 1, yVal.Total + total);
 
-                var qKey = (o.EmployeeId, o.EmployeeName, y, q);
+                var qKey = (empId, empName, y, q);
                 if (!empQuarterDict.ContainsKey(qKey)) empQuarterDict[qKey] = (0, 0m);
                 var qVal = empQuarterDict[qKey];
-                empQuarterDict[qKey] = (qVal.Orders + 1, qVal.Total + o.Total);
+                empQuarterDict[qKey] = (qVal.Orders + 1, qVal.Total + total);
             }
 
             var revenueByEmployeeYear = new List<EmployeeYearSalesDto>();
@@ -200,27 +256,31 @@ namespace TrangSach.BUS
             }
             revenueByEmployeeQuarter.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : string.Compare(a.EmployeeName, b.EmployeeName, StringComparison.Ordinal));
 
-            // 4.2 Khách hàng theo Năm và Quý
+            // 2. Phân bổ Khách hàng
             var custYearDict = new Dictionary<(string Id, string Name, int Year), (int Orders, decimal Total)>();
             var custQuarterDict = new Dictionary<(string Id, string Name, int Year, int Quarter), (int Orders, decimal Total)>();
 
             for (int i = 0; i < orders.Count; i++)
             {
                 var o = orders[i];
-                if (string.IsNullOrEmpty(o.CustomerId)) continue;
+                var custId = o.CustomerId;
+                var custName = o.CustomerName;
+                var total = o.Total;
+                if (string.IsNullOrEmpty(custId)) continue;
+
                 var dt = o.CreatedAt.ToLocalTime();
                 int y = dt.Year;
                 int q = (dt.Month - 1) / 3 + 1;
 
-                var yKey = (o.CustomerId, o.CustomerName, y);
+                var yKey = (custId, custName, y);
                 if (!custYearDict.ContainsKey(yKey)) custYearDict[yKey] = (0, 0m);
                 var yVal = custYearDict[yKey];
-                custYearDict[yKey] = (yVal.Orders + 1, yVal.Total + o.Total);
+                custYearDict[yKey] = (yVal.Orders + 1, yVal.Total + total);
 
-                var qKey = (o.CustomerId, o.CustomerName, y, q);
+                var qKey = (custId, custName, y, q);
                 if (!custQuarterDict.ContainsKey(qKey)) custQuarterDict[qKey] = (0, 0m);
                 var qVal = custQuarterDict[qKey];
-                custQuarterDict[qKey] = (qVal.Orders + 1, qVal.Total + o.Total);
+                custQuarterDict[qKey] = (qVal.Orders + 1, qVal.Total + total);
             }
 
             var revenueByCustomerYear = new List<CustomerYearSalesDto>();
@@ -237,7 +297,17 @@ namespace TrangSach.BUS
             }
             revenueByCustomerQuarter.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : string.Compare(a.CustomerName, b.CustomerName, StringComparison.Ordinal));
 
-            // 5. Thống kê 5.d: Sản phẩm theo Quý và Năm
+            return (revenueByEmployeeYear, revenueByCustomerYear, revenueByEmployeeQuarter, revenueByCustomerQuarter);
+        }
+
+        /// <summary>
+        /// Nghiệp vụ 5.d: Tính ma trận doanh số hóa đơn theo Sản phẩm (theo Quý và theo Năm).
+        /// </summary>
+        public List<ProductQuarterSalesDto> CalculateProductSalesMatrix(
+            List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName, string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)> orders, 
+            List<(string OrderId, string BookId, string BookTitle, string? CategoryName, int Qty, decimal UnitPrice, decimal LineTotal)> orderLines, 
+            DateTime defaultUtc)
+        {
             var orderDateDict = new Dictionary<string, DateTime>();
             for (int i = 0; i < orders.Count; i++)
             {
@@ -248,15 +318,21 @@ namespace TrangSach.BUS
             for (int i = 0; i < orderLines.Count; i++)
             {
                 var line = orderLines[i];
-                var dt = orderDateDict.ContainsKey(line.OrderId) ? orderDateDict[line.OrderId] : fromUtc;
+                var orderId = line.OrderId;
+                var bookId = line.BookId;
+                var bookTitle = line.BookTitle;
+                var qty = line.Qty;
+                var lineTotal = line.LineTotal;
+
+                var dt = orderDateDict.ContainsKey(orderId) ? orderDateDict[orderId] : defaultUtc;
                 var localDt = dt.ToLocalTime();
                 int y = localDt.Year;
                 int q = (localDt.Month - 1) / 3 + 1;
 
-                var key = (line.BookId, line.BookTitle, y, q);
+                var key = (bookId, bookTitle, y, q);
                 if (!prodQuarterDict.ContainsKey(key)) prodQuarterDict[key] = (0, 0m);
                 var cur = prodQuarterDict[key];
-                prodQuarterDict[key] = (cur.Qty + line.Qty, cur.Total + line.LineTotal);
+                prodQuarterDict[key] = (cur.Qty + qty, cur.Total + lineTotal);
             }
 
             var productSalesByQuarter = new List<ProductQuarterSalesDto>();
@@ -266,23 +342,7 @@ namespace TrangSach.BUS
             }
             productSalesByQuarter.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : b.Revenue.CompareTo(a.Revenue));
 
-            return new ManagerReportDto
-            {
-                Days = days,
-                TotalOrders = orders.Count,
-                Revenue = totalRevenue,
-                PurchaseSpend = purchaseSpend,
-                FromDate = fromDate.ToDateTime(TimeOnly.MinValue),
-                ToDate = toDate.ToDateTime(TimeOnly.MinValue),
-                RevenueByMonth = revenueByMonth,
-                RevenueByQuarter = revenueByQuarter,
-                RevenueByYear = revenueByYear,
-                RevenueByEmployeeYear = revenueByEmployeeYear,
-                RevenueByCustomerYear = revenueByCustomerYear,
-                RevenueByEmployeeQuarter = revenueByEmployeeQuarter,
-                RevenueByCustomerQuarter = revenueByCustomerQuarter,
-                ProductSalesByQuarter = productSalesByQuarter
-            };
+            return productSalesByQuarter;
         }
 
         private static DateTime ToUtc(DateOnly date)
