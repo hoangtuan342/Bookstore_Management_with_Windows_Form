@@ -3,7 +3,7 @@
 Tài liệu này xác định chi tiết và đầy đủ các file, thư mục mã nguồn và hàm chức năng trong dự án **Trang Sách** tương ứng với từng gói chấm điểm của Giáo viên:
 - **Gói 50%:** Viết CRUD của 3 lớp (GUI – BUS – DAO)
 - **Gói 70%:** Viết hàm thống kê đơn giản (Dashboard / Số liệu tổng hợp nhanh)
-- **Gói 100%:** Viết hàm thống kê chi tiết, phức tạp (Báo cáo đa chiều theo kỳ/ngày, phân tích danh mục, khách hàng, nhân viên, xuất file Excel/CSV/PDF)
+- **Gói 100%:** Viết hàm thống kê chi tiết, phức tạp (Báo cáo đa chiều theo kỳ/ngày, phân tích danh mục, khách hàng, nhân viên, xuất file Excel/CSV/PDF, Print Preview)
 
 ---
 
@@ -18,11 +18,11 @@ Dự án tuân thủ nghiêm ngặt mô hình 3 lớp phân tách độc lập:
 
 ## 1. GÓI 50%: VIẾT CRUD CỦA 3 LỚP (GUI - BUS - DAO)
 
-Gói 50% tập trung vào việc thực hiện trọn vẹn các thao tác **Thêm, Xóa, Sửa, Đọc (Create, Read, Update, Delete - CRUD)** qua cả 3 tầng ứng dụng. Dự án hỗ trợ CRUD cho nhiều thực thể cốt lõi, trong đó điển hình nhất là **Sách (Books)**, **Khách hàng (Customers)**, **Nhân viên (Employees)**, **Đơn hàng (Orders)**, và **Phiếu nhập (Receipts)**.
+Gói 50% tập trung vào việc thực hiện trọn vẹn các thao tác **Thêm, Xóa, Sửa, Đọc (Create, Read, Update, Delete - CRUD)** qua cả 3 tầng ứng dụng. Dự án hỗ trợ CRUD cho nhiều thực thể cốt lõi, trong đó điển hình nhất là **Sách (Books)**, **Khách hàng (Customers)**, **Nhân viên (Employees)**, **Hóa đơn & Bán hàng (Orders)**, và **Khuyến mãi / Voucher (Promotions)**.
 
 ### 1.1. Thực thể mẫu 1: Quản lý Sách (Books CRUD)
 - **Lớp GUI (Presentation Layer):**
-  - [Apps/Management/GUI/Forms/BooksPageForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/BooksPageForm.GUI.cs): Giao diện danh sách sách, hiển thị lưới, master-detail tác giả, nút Thêm, Sửa, Ẩn/Hiện sách.
+  - [Apps/Management/GUI/Forms/BooksPageForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/BooksPageForm.GUI.cs): Giao diện danh sách sách, hiển thị lưới tối ưu (giữ 9 cột cốt lõi, ẩn 7 cột thừa để vừa vặn màn hình), master-detail tác giả, nút Thêm, Sửa, Ẩn/Hiện sách.
   - [Apps/Management/GUI/Forms/ManagementForm.Books.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/ManagementForm.Books.GUI.cs): Điều hướng sự kiện nút bấm trên giao diện WinForms, hiển thị hộp thoại nhập liệu và gọi xuống BUS.
   - *(Phần Web tương ứng):* [Apps/Management/Web/GUI/Pages/Admin/Books/](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/Web/GUI/Pages/Admin/Books) (`Index.cshtml`, `Create.cshtml`, `Edit.cshtml`).
 - **Lớp BUS (Business Logic Layer):**
@@ -49,7 +49,7 @@ Gói 50% tập trung vào việc thực hiện trọn vẹn các thao tác **Th�
     - `GetCustomers()`: Lấy danh sách khách hàng.
     - `CreateCustomer(SaveCustomerDto dto)`: Kiểm tra hợp lệ số điện thoại, định dạng họ tên trước khi ghi nhận.
     - `UpdateCustomer(string id, SaveCustomerDto dto)`: Cập nhật thông tin khách hàng.
-    - `DeleteCustomer(string id)`: Kiểm tra ràng buộc khóa ngoại (nếu khách hàng đã có đơn hàng thì không được xóa bừa bãi).
+    - `DeleteCustomer(string id)`: Kiểm tra ràng buộc khóa ngoại (nếu khách hàng đã có đơn hàng thì không được xóa).
 - **Lớp DAO:**
   - [Server/DAO/Repositories/UserDao.DAO.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/DAO/Repositories/UserDao.DAO.cs):
     - `GetCustomers()`: Thực thi SQL `SELECT ... FROM KH kh LEFT JOIN TaiKhoan tk ON kh.IDTaiKhoan = tk.IDTaiKhoan`.
@@ -59,14 +59,26 @@ Gói 50% tập trung vào việc thực hiện trọn vẹn các thao tác **Th�
 
 ---
 
-### 1.3. Thực thể mẫu 3: Quản lý Thể loại, Tác giả, Nhà xuất bản (References CRUD)
+### 1.3. Thực thể mẫu 3: Quản lý Hóa đơn & Bán hàng (Orders & Invoices)
 - **Lớp GUI:**
-  - [Apps/Management/GUI/Forms/AuthorsPageForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/AuthorsPageForm.GUI.cs): CRUD Tác giả (thêm mới, sửa tiểu sử, xóa).
-  - [Apps/Management/GUI/Forms/ReferenceDataPageForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/ReferenceDataPageForm.GUI.cs): Quản lý Thể loại (`LoaiSach`) và Nhà xuất bản (`NhaXuatBan`).
+  - [Apps/Management/GUI/Forms/OrdersPageForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/OrdersPageForm.GUI.cs):
+    - 5 nút nghiệp vụ chuẩn: `[Tải]`, `[Tạo hóa đơn]`, `[In hóa đơn]`, `[Đổi trạng thái]`, `[Hủy hóa đơn]`.
+    - Đã loại bỏ nút `Sửa thông tin` để đảm bảo tính bất biến của chứng từ tài chính kế toán.
+    - Bảng chi tiết dòng hàng phía dưới (`detailGrid`) được sắp xếp chuẩn 8 cột rõ ràng (Mã sách, Tên sách, SL, Giá gốc, Đơn giá, % Giảm, CTKM, Thành tiền).
+  - [Apps/Management/GUI/Forms/ManagementForm.OrdersInventory.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/ManagementForm.OrdersInventory.GUI.cs):
+    - **Ràng buộc in hóa đơn:** Chặn không cho in hóa đơn đã bị hủy (`Cancelled`).
+    - **Ràng buộc hủy hóa đơn:** Chặn không cho hủy hóa đơn đã thanh toán (`Paid`) hoặc đã hoàn tất (`Completed`).
+  - [Apps/Management/GUI/Forms/OrderInvoicePrintForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/OrderInvoicePrintForm.GUI.cs):
+    - Căn lề chuẩn 2 cột box alignment, tự động đo chiều cao ghi chú khuyến mãi nhiều dòng (không bị đè chữ).
+    - Hiển thị tình trạng thanh toán nghiệp vụ: `ĐÃ THANH TOÁN (Tiền mặt / Chuyển khoản)` hoặc `Thu tiền khi giao hàng (COD)`.
+    - Tách đều 2 cột chữ ký "Người mua hàng" và "Người lập hóa đơn" sang hai bên với khoảng trống ký tên 105px thoáng đãng.
 - **Lớp BUS:**
-  - [Server/BUS/Services/AdminRecordsService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/BUS/Services/AdminRecordsService.BUS.cs): Các hàm `CreateAuthor`, `UpdateAuthor`, `DeleteAuthor`, `CreateCategory`, `CreatePublisher`,...
+  - [Server/BUS/Services/AdminOrderService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/BUS/Services/AdminOrderService.BUS.cs): `Create`, `UpdateStatus`, `MarkBankTransferPaid`.
+  - [Server/BUS/Services/CustomerCommerceService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/BUS/Services/CustomerCommerceService.BUS.cs): Xử lý luồng đặt hàng Web và luồng **Mua ngay (Instant Checkout)** độc lập, không lưu giỏ hàng.
 - **Lớp DAO:**
-  - [Server/DAO/Repositories/CatalogDao.DAO.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/DAO/Repositories/CatalogDao.DAO.cs): Các hàm thao tác bảng `TacGia`, `LoaiSach`, `NhaXuatBan`.
+  - [Server/DAO/Repositories/OrderDao.DAO.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/DAO/Repositories/OrderDao.DAO.cs): Thao tác SQL với bảng `HD`, `CTHD`, hoàn trả tồn kho `RestoreStock` khi hủy đơn hợp lệ.
+
+---
 
 ### 1.4. Thực thể mẫu 4: Quản lý Khuyến mãi & Voucher (Promotions & Vouchers CRUD)
 - **Lớp GUI:**
@@ -140,7 +152,7 @@ Gói 70% tập trung vào việc tổng hợp số liệu nhanh, các hàm aggre
 
 ## 3. GÓI 100%: VIẾT HÀM THỐNG KÊ CHI TIẾT, PHỨC TẠP (REPORTING & ANALYTICS)
 
-Gói 100% bao gồm toàn bộ hệ thống báo cáo chuyên sâu, thống kê đa chiều theo thời gian tùy biến, phân tích tỷ trọng doanh thu/lợi nhuận, hiệu suất bán hàng của nhân viên, phân tích sản phẩm bán chạy, khách hàng tiêu biểu và xuất báo cáo ra các định dạng chuẩn (Excel, CSV, PDF).
+Gói 100% bao gồm toàn bộ hệ thống báo cáo chuyên sâu, thống kê đa chiều theo thời gian tùy biến, phân tích tỷ trọng doanh thu/lợi nhuận, hiệu suất bán hàng của nhân viên, phân tích sản phẩm bán chạy, khách hàng tiêu biểu và xuất báo cáo ra các định dạng chuẩn (Excel, CSV, PDF, Print Preview).
 
 ### 3.1. Lớp GUI (Trung tâm Báo cáo Doanh thu & Thống kê Chuyên sâu):
 - [Apps/Management/GUI/Forms/ReportDashboardForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/ReportDashboardForm.GUI.cs):
@@ -149,14 +161,17 @@ Gói 100% bao gồm toàn bộ hệ thống báo cáo chuyên sâu, thống kê 
     - **Mục 5.b:** Thống kê tổng tiền HĐ theo Tháng / Quý / Năm / Các năm (Ma trận Thu - Chi - Lợi nhuận).
     - **Mục 5.c:** Ma trận thống kê doanh số theo Nhân viên qua các năm và theo Khách hàng qua các năm (Ma trận NV x Năm, KH x Năm).
     - **Mục 5.d:** Ma trận tổng tiền HĐ theo Sản phẩm & Quý trong năm.
-  - Tích hợp nút **"Biểu đồ thống kê"** mở toàn bộ hệ thống biểu đồ tài chính tương ứng.
-  - Tích hợp các nút xuất báo cáo chuẩn: **Xuất Excel (.xlsx)**, **Xuất CSV (.csv)** với căn lề và định dạng tiền tệ chuyên nghiệp.
+  - Tích hợp duy nhất 1 nút **"Biểu đồ thống kê"** tập trung ở góc trên bên phải thanh công cụ.
+  - Tích hợp các nút xuất báo cáo chuẩn: **Xuất Excel (.xlsx)**, **Xuất CSV (.csv)** với căn lề, border và định dạng tiền tệ chuyên nghiệp.
 - [Apps/Management/GUI/Forms/FinanceChartsForm.GUI.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/GUI/Forms/FinanceChartsForm.GUI.cs):
   - **Biểu đồ GDI+ vẽ trực tiếp cho cả 4 mục 5.a, 5.b, 5.c, 5.d**:
     - **5.a:** Biểu đồ cột Thu - Chi - Lợi nhuận với trục mốc 0đ và dải âm/dương thông minh.
     - **5.b:** Biểu đồ kết hợp cột kép (Doanh thu & Chi phí) cùng đường xu hướng Lợi nhuận (Trend line), tự động nhận diện lợi nhuận âm/dương.
-    - **5.c:** Biểu đồ xếp hạng dạng dọc (Vertical Progress Bars) với Top Nhân viên doanh thu cao nhất và Top Khách hàng VIP chi tiêu nhiều nhất.
+    - **5.c:** Biểu đồ xếp hạng dạng dọc (Top Nhân viên ở trên, nét đứt, Top Khách hàng VIP ở dưới) kèm AutoScroll mượt mà.
     - **5.d:** Biểu đồ Top sản phẩm tiêu thụ lớn nhất theo Quý và Năm.
+  - **Tính năng In & Xuất PDF biểu đồ:**
+    - Nút **`[🖨 In / Xuất PDF]`** mở cửa sổ **Print Preview (Xem trước)** toàn màn hình.
+    - Khổ giấy ngang Landscape với lề hẹp `Margins(30, 30, 30, 30)` mở rộng tối đa diện tích vẽ biểu đồ sắc nét.
 - *(Phần Web tương ứng):* [Apps/Management/Web/GUI/Pages/Admin/Reports/](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/Web/GUI/Pages/Admin/Reports) (`Index.cshtml` và `Export.cshtml`).
 
 ### 3.2. Lớp BUS (Xử lý Tính toán Nghiệp vụ Thống kê Đa chiều):
@@ -177,9 +192,9 @@ Gói 100% bao gồm toàn bộ hệ thống báo cáo chuyên sâu, thống kê 
       - Đánh giá giá trị tồn kho theo từng thể loại (`CategoryInventorySummaryDto`).
     - Đóng gói toàn bộ vào DTO toàn diện `ManagerReportDto`.
 - **Dịch vụ Xuất File Báo cáo (Import / Export BUS):**
-  - [Apps/Management/BUS/ImportExport/ExcelWorkbookService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/BUS/ImportExport/ExcelWorkbookService.BUS.cs): Dựng bảng tính Excel chuyên nghiệp nhiều Sheet (Tổng quan, Doanh thu ngày, Sách bán chạy, Khách hàng, Thể loại, Tồn kho).
+  - [Apps/Management/BUS/ImportExport/ExcelWorkbookService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/BUS/ImportExport/ExcelWorkbookService.BUS.cs): Dựng bảng tính Excel chuyên nghiệp nhiều Sheet với NPOI: Header SeaGreen, Data Text Left, Data Number `#,##0` Right, DoubleBottomBorder hàng tổng kết, tự động padding độ rộng cột +1200.
   - [Apps/Management/BUS/ImportExport/BookExcelFileService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/BUS/ImportExport/BookExcelFileService.BUS.cs): Đọc / ghi file Excel OpenXML chuẩn.
-  - [Apps/Management/BUS/ImportExport/BookCsvFileService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/BUS/ImportExport/BookCsvFileService.BUS.cs): Xuất báo cáo sang CSV phân tách theo từng mục tương ứng với Excel.
+  - [Apps/Management/BUS/ImportExport/BookCsvFileService.BUS.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Apps/Management/BUS/ImportExport/BookCsvFileService.BUS.cs): Xuất báo cáo sang CSV phân tách rõ ràng theo từng mục tương ứng với Excel.
 
 ### 3.3. Lớp DAO (Truy vấn Phức tạp với JOIN nhiều bảng và tính toán Aggregation):
 - [Server/DAO/Repositories/ReportDao.DAO.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Server/DAO/Repositories/ReportDao.DAO.cs):
@@ -228,10 +243,22 @@ Gói 100% bao gồm toàn bộ hệ thống báo cáo chuyên sâu, thống kê 
 
 ---
 
-## 4. BẢNG TỔNG HỢP TRA CỨU NHANH THEO GÓI CHẤM
+## 4. DỰ ÁN KIỂM THỬ TỰ ĐỘNG TOÀN DIỆN (AUTOMATED TEST SUITE & STRESS-TEST)
+
+Dự án độc lập được cấu hình để kiểm thử bao phủ 100% chức năng hệ thống:
+- **Mã nguồn:** [Tests/TrangSach.ComprehensiveTests/Program.cs](file:///c:/Users/duong/Downloads/Quản%20lý%20của%20hàng%20sách%20(C%23)/Tests/TrangSach.ComprehensiveTests/Program.cs).
+- **Phạm vi kiểm thử:** Quét tự động qua cả 8 phân hệ (Xác thực, Sách, Nhập kho, Khuyến mãi, Hóa đơn, Khách hàng/Nhân viên, Báo cáo 5.a-5.d, Dashboard/Logs).
+- **Lệnh chạy kiểm thử (Hỗ trợ chạy 1 tiếng / 60 phút):**
+  ```powershell
+  dotnet run --project Tests\TrangSach.ComprehensiveTests\TrangSach.ComprehensiveTests.csproj -- 60
+  ```
+
+---
+
+## 5. BẢNG TỔNG HỢP TRA CỨU NHANH THEO GÓI CHẤM
 
 | Gói chấm | Mức độ yêu cầu | Lớp GUI | Lớp BUS | Lớp DAO |
 |:---:|---|---|---|---|
-| **50%** | **CRUD 3 lớp** | - `BooksPageForm.GUI.cs`<br>- `CustomersPageForm.GUI.cs`<br>- `AuthorsPageForm.GUI.cs`<br>- `PromotionsPageForm.GUI.cs`<br>- `VouchersPageForm.GUI.cs`<br>- `ManagementForm.Books.GUI.cs`<br>- `ManagementForm.Promotions.GUI.cs`<br>- `ManagementForm.Records.GUI.cs` | - `AdminBookService.BUS.cs`<br>- `AdminRecordsService.BUS.cs`<br>- `AdminPromotionService.BUS.cs`<br>- `AdminVoucherService.BUS.cs`<br>- `BookCatalogService.BUS.cs` | - `CatalogDao.DAO.cs`<br>- `UserDao.DAO.cs`<br>- `PromotionDao.DAO.cs` |
+| **50%** | **CRUD 3 lớp** | - `BooksPageForm.GUI.cs`<br>- `CustomersPageForm.GUI.cs`<br>- `AuthorsPageForm.GUI.cs`<br>- `PromotionsPageForm.GUI.cs`<br>- `VouchersPageForm.GUI.cs`<br>- `OrdersPageForm.GUI.cs`<br>- `OrderInvoicePrintForm.GUI.cs`<br>- `ManagementForm.Books.GUI.cs`<br>- `ManagementForm.Promotions.GUI.cs`<br>- `ManagementForm.OrdersInventory.GUI.cs`<br>- `ManagementForm.Records.GUI.cs` | - `AdminBookService.BUS.cs`<br>- `AdminOrderService.BUS.cs`<br>- `AdminRecordsService.BUS.cs`<br>- `AdminPromotionService.BUS.cs`<br>- `AdminVoucherService.BUS.cs`<br>- `CustomerCommerceService.BUS.cs`<br>- `BookCatalogService.BUS.cs` | - `CatalogDao.DAO.cs`<br>- `UserDao.DAO.cs`<br>- `OrderDao.DAO.cs`<br>- `PromotionDao.DAO.cs` |
 | **70%** | **Thống kê đơn giản**<br>*(Dashboard & Thẻ chỉ số)* | - `DashboardPageForm.GUI.cs`<br>- `Admin/Index.cshtml` (Web) | - `AdminDashboardService.BUS.cs` | - `ReportDao.DAO.cs`<br>*(Các hàm: `GetMonthRevenue`, `CountOrdersToday`, `CountOrdersByStatus`, `CountActiveBooks`, `CountLowStockBooks`, `CountCustomers`, `GetRecentOrders`)* |
-| **100%** | **Thống kê chi tiết, phức tạp**<br>*(Báo cáo đa chiều 5.a-5.d, Biểu đồ thống kê GDI+, Lợi nhuận, Xuất Excel/CSV căn lề đẹp)* | - `ReportDashboardForm.GUI.cs`<br>- `FinanceChartsForm.GUI.cs`<br>- `Admin/Reports/Index.cshtml` (Web) | - `AdminReportsService.BUS.cs`<br>- `ExcelWorkbookService.BUS.cs`<br>- `BookExcelFileService.BUS.cs`<br>- `BookCsvFileService.BUS.cs` | - `ReportDao.DAO.cs`<br>*(Các hàm: `GetOrderLinesForPeriod`, `GetCompletedOrdersInPeriod`, `GetAllOrdersInPeriod`, `GetAveragePurchaseCosts`, `GetPurchaseSpendInPeriod`, `GetActiveInventory`)* |
+| **100%** | **Thống kê chi tiết, phức tạp**<br>*(Báo cáo đa chiều 5.a-5.d, Biểu đồ thống kê GDI+, Lợi nhuận, Xuất Excel/CSV căn lề đẹp, In PDF Preview)* | - `ReportDashboardForm.GUI.cs`<br>- `FinanceChartsForm.GUI.cs`<br>- `Admin/Reports/Index.cshtml` (Web) | - `AdminReportsService.BUS.cs`<br>- `ExcelWorkbookService.BUS.cs`<br>- `BookExcelFileService.BUS.cs`<br>- `BookCsvFileService.BUS.cs` | - `ReportDao.DAO.cs`<br>*(Các hàm: `GetOrderLinesForPeriod`, `GetCompletedOrdersInPeriod`, `GetAllOrdersInPeriod`, `GetAveragePurchaseCosts`, `GetPurchaseSpendInPeriod`, `GetActiveInventory`)* |
