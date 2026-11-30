@@ -27,7 +27,7 @@ public class Program
             {
                 outDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "docs"));
             }
-            string fullPath = Path.Combine(outDir, "MA_NGUON_CHAM_DIEM_GOI_50_PHAN_TRAM.docx");
+            string fullPath = Path.Combine(outDir, "MA_NGUON_CHAM_DIEM_GOI_50_PHAN_TRAM_CHI_TIET.docx");
             Console.WriteLine($"[+] Bắt đầu tạo file Word chấm điểm Gói 50% tại: {fullPath}");
             DocxGenerator.Generate50PercentDocx(fullPath);
             Console.WriteLine($"[✓] Xuất file .docx thành công! Kích thước: {new FileInfo(fullPath).Length} bytes.");
