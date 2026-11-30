@@ -259,14 +259,14 @@ public sealed class ManagementBusinessService(ManagementSessionService session, 
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        return CreateAdminRecordsService(dao).GetAllCategoriesList();
+        return CreateAdminMetadataService(dao).GetAllCategoriesList();
     }
 
     public List<ManagerAuthorDto> GetManagerAuthors()
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        return CreateAdminRecordsService(dao).GetAllAuthorsList();
+        return CreateAdminMetadataService(dao).GetAllAuthorsList();
     }
 
     public List<ManagerAuthorDto> GetAuthorsByBookId(string bookId)
@@ -279,136 +279,138 @@ public sealed class ManagementBusinessService(ManagementSessionService session, 
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        return CreateAdminRecordsService(dao).GetAllPublishersList();
+        return CreateAdminMetadataService(dao).GetAllPublishersList();
     }
 
     public List<ManagerCustomerDto> GetManagerCustomers()
     {
         EnsureAccess("customers");
         var dao = BookStoreDao.Create();
-        return CreateAdminRecordsService(dao).GetAllCustomersList();
+        return CreateAdminCustomerService(dao).GetAllCustomersList();
     }
 
     public List<ManagerEmployeeDto> GetManagerEmployees()
     {
         EnsureAccess("employees");
         var dao = BookStoreDao.Create();
-        return CreateAdminRecordsService(dao).GetAllEmployeesList();
+        return CreateAdminEmployeeService(dao).GetAllEmployeesList();
     }
 
     public List<StaffRoleOptionDto> GetManagerEmployeeRoles()
     {
         EnsureAccess("employees");
         var dao = BookStoreDao.Create();
-        return CreateAdminRecordsService(dao).GetAllEmployeeRolesList();
+        return CreateAdminEmployeeService(dao).GetAllEmployeeRolesList();
     }
 
     public void CreateManagerCategory(SaveCategoryDto command)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).CreateCategory(command);
+        CreateAdminMetadataService(dao).CreateCategory(command);
     }
 
     public void UpdateManagerCategory(string id, SaveCategoryDto command)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).UpdateCategory(id, command);
+        CreateAdminMetadataService(dao).UpdateCategory(id, command);
     }
 
     public void DeleteManagerCategory(string id)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).DeleteCategory(id);
+        CreateAdminMetadataService(dao).DeleteCategory(id);
     }
 
     public void CreateManagerAuthor(SaveAuthorDto command)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).CreateAuthor(command);
+        CreateAdminMetadataService(dao).CreateAuthor(command);
     }
 
     public void UpdateManagerAuthor(int id, SaveAuthorDto command)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).UpdateAuthor(id, command);
+        CreateAdminMetadataService(dao).UpdateAuthor(id, command);
     }
 
     public void DeleteManagerAuthor(int id)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).DeleteAuthor(id);
+        CreateAdminMetadataService(dao).DeleteAuthor(id);
     }
 
     public void CreateManagerPublisher(SavePublisherDto command)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).CreatePublisher(command);
+        CreateAdminMetadataService(dao).CreatePublisher(command);
     }
 
     public void UpdateManagerPublisher(int id, SavePublisherDto command)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).UpdatePublisher(id, command);
+        CreateAdminMetadataService(dao).UpdatePublisher(id, command);
     }
 
     public void DeleteManagerPublisher(int id)
     {
         EnsureAccess("records");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).DeletePublisher(id);
+        CreateAdminMetadataService(dao).DeletePublisher(id);
     }
 
     public void CreateManagerCustomer(SaveCustomerDto command)
     {
         EnsureAccess("customers");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).CreateCustomer(command);
+        CreateAdminCustomerService(dao).CreateCustomer(command);
     }
 
     public void UpdateManagerCustomer(string id, SaveCustomerDto command)
     {
         EnsureAccess("customers");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).UpdateCustomer(id, command);
+        CreateAdminCustomerService(dao).UpdateCustomer(id, command);
     }
 
     public void DeleteManagerCustomer(string id)
     {
         EnsureAccess("customers");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).DeleteCustomer(id);
+        CreateAdminCustomerService(dao).DeleteCustomer(id);
     }
 
     public void CreateManagerEmployee(SaveEmployeeDto command)
     {
         EnsureAccess("employees");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).CreateEmployee(command);
+        CreateAdminEmployeeService(dao).CreateEmployee(command);
     }
 
     public void UpdateManagerEmployee(string id, SaveEmployeeDto command)
     {
         EnsureAccess("employees");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).UpdateEmployee(id, command, session.AccountId);
+        CreateAdminEmployeeService(dao).UpdateEmployee(id, command, session.AccountId);
     }
 
     public void DeleteManagerEmployee(string id)
     {
         EnsureAccess("employees");
         var dao = BookStoreDao.Create();
-        CreateAdminRecordsService(dao).DeleteEmployee(id, session.AccountId);
+        CreateAdminEmployeeService(dao).DeleteEmployee(id, session.AccountId);
     }
 
-    private AdminRecordsService CreateAdminRecordsService(BookStoreDao dao) => new(dao, passwordHasher);
+    private AdminMetadataService CreateAdminMetadataService(BookStoreDao dao) => new(dao);
+    private AdminCustomerService CreateAdminCustomerService(BookStoreDao dao) => new(dao, passwordHasher);
+    private AdminEmployeeService CreateAdminEmployeeService(BookStoreDao dao) => new(dao, passwordHasher);
 
     private void EnsureAccess(string area)
     {

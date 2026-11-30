@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using TrangSach.BUS;
 using TrangSach.Shared.DTO;
 using TrangSach.Shared.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -10,105 +11,108 @@ namespace TrangSach.API.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/admin")]
-public sealed class AdminRecordsController(AdminRecordsService service) : ControllerBase
+public sealed class AdminRecordsController(
+    AdminMetadataService metadataService,
+    AdminCustomerService customerService,
+    AdminEmployeeService employeeService) : ControllerBase
 {
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpGet("categories")]
-    public List<ManagerCategoryDto> Categories() => service.GetAllCategoriesList();
+    public List<ManagerCategoryDto> Categories() => metadataService.GetAllCategoriesList();
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpPost("categories")]
     public IActionResult CreateCategory(CategoryRequest r) =>
         ControllerExceptionHelper.Execute(() =>
         {
-            var id = service.CreateCategory(new(r.Id, r.Name));
+            var id = metadataService.CreateCategory(new(r.Id, r.Name));
             return new { Id = id, Name = r.Name.Trim() };
         }, StatusCodes.Status201Created, $"api/admin/categories");
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpPut("categories/{id}")]
     public IActionResult UpdateCategory(string id, CategoryRequest r) =>
-        ControllerExceptionHelper.Execute(() => service.UpdateCategory(id, new(r.Id, r.Name)));
+        ControllerExceptionHelper.Execute(() => metadataService.UpdateCategory(id, new(r.Id, r.Name)));
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpDelete("categories/{id}")]
     public IActionResult DeleteCategory(string id) =>
-        ControllerExceptionHelper.Execute(() => service.DeleteCategory(id));
+        ControllerExceptionHelper.Execute(() => metadataService.DeleteCategory(id));
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpGet("authors")]
-    public List<ManagerAuthorDto> Authors() => service.GetAllAuthorsList();
+    public List<ManagerAuthorDto> Authors() => metadataService.GetAllAuthorsList();
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpPost("authors")]
     public IActionResult CreateAuthor(AuthorRequest r) =>
         ControllerExceptionHelper.Execute(() =>
         {
-            var id = service.CreateAuthor(new(r.Name, r.Biography));
+            var id = metadataService.CreateAuthor(new(r.Name, r.Biography));
             return new { Id = id, Name = r.Name.Trim(), Biography = r.Biography?.Trim() };
         }, StatusCodes.Status201Created, $"api/admin/authors");
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpPut("authors/{id:int}")]
     public IActionResult UpdateAuthor(int id, AuthorRequest r) =>
-        ControllerExceptionHelper.Execute(() => service.UpdateAuthor(id, new(r.Name, r.Biography)));
+        ControllerExceptionHelper.Execute(() => metadataService.UpdateAuthor(id, new(r.Name, r.Biography)));
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpDelete("authors/{id:int}")]
     public IActionResult DeleteAuthor(int id) =>
-        ControllerExceptionHelper.Execute(() => service.DeleteAuthor(id));
+        ControllerExceptionHelper.Execute(() => metadataService.DeleteAuthor(id));
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpGet("publishers")]
-    public List<ManagerPublisherDto> Publishers() => service.GetAllPublishersList();
+    public List<ManagerPublisherDto> Publishers() => metadataService.GetAllPublishersList();
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpPost("publishers")]
     public IActionResult CreatePublisher(PublisherRequest r) =>
         ControllerExceptionHelper.Execute(() =>
         {
-            var id = service.CreatePublisher(new(r.Name, r.Address));
+            var id = metadataService.CreatePublisher(new(r.Name, r.Address));
             return new { Id = id, Name = r.Name.Trim(), Address = r.Address?.Trim() };
         }, StatusCodes.Status201Created, $"api/admin/publishers");
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpPut("publishers/{id:int}")]
     public IActionResult UpdatePublisher(int id, PublisherRequest r) =>
-        ControllerExceptionHelper.Execute(() => service.UpdatePublisher(id, new(r.Name, r.Address)));
+        ControllerExceptionHelper.Execute(() => metadataService.UpdatePublisher(id, new(r.Name, r.Address)));
 
     [Authorize(Roles = StaffRoles.ManagerOrCatalog), HttpDelete("publishers/{id:int}")]
     public IActionResult DeletePublisher(int id) =>
-        ControllerExceptionHelper.Execute(() => service.DeletePublisher(id));
+        ControllerExceptionHelper.Execute(() => metadataService.DeletePublisher(id));
 
     [Authorize(Roles = StaffRoles.ManagerOrSales), HttpGet("customers")]
-    public List<ManagerCustomerDto> Customers() => service.GetAllCustomersList();
+    public List<ManagerCustomerDto> Customers() => customerService.GetAllCustomersList();
 
     [Authorize(Roles = StaffRoles.ManagerOrSales), HttpPost("customers")]
     public IActionResult CreateCustomer(CustomerRequest r) =>
         ControllerExceptionHelper.Execute(() =>
         {
-            var id = service.CreateCustomer(r.ToModel());
+            var id = customerService.CreateCustomer(r.ToModel());
             return new { Id = id };
         }, StatusCodes.Status201Created, $"api/admin/customers");
 
     [Authorize(Roles = StaffRoles.ManagerOrSales), HttpPut("customers/{id}")]
     public IActionResult UpdateCustomer(string id, CustomerRequest r) =>
-        ControllerExceptionHelper.Execute(() => service.UpdateCustomer(id, r.ToModel()));
+        ControllerExceptionHelper.Execute(() => customerService.UpdateCustomer(id, r.ToModel()));
 
     [Authorize(Roles = StaffRoles.ManagerOrSales), HttpDelete("customers/{id}")]
     public IActionResult DeleteCustomer(string id) =>
-        ControllerExceptionHelper.Execute(() => service.DeleteCustomer(id));
+        ControllerExceptionHelper.Execute(() => customerService.DeleteCustomer(id));
 
     [Authorize(Roles = StaffRoles.Manager), HttpGet("employees")]
-    public List<ManagerEmployeeDto> Employees() => service.GetAllEmployeesList();
+    public List<ManagerEmployeeDto> Employees() => employeeService.GetAllEmployeesList();
 
     [Authorize(Roles = StaffRoles.Manager), HttpGet("employee-roles")]
-    public List<StaffRoleOptionDto> EmployeeRoles() => service.GetAllEmployeeRolesList();
+    public List<StaffRoleOptionDto> EmployeeRoles() => employeeService.GetAllEmployeeRolesList();
 
     [Authorize(Roles = StaffRoles.Manager), HttpPost("employees")]
     public IActionResult CreateEmployee(EmployeeRequest r) =>
         ControllerExceptionHelper.Execute(() =>
         {
-            var id = service.CreateEmployee(r.ToModel());
+            var id = employeeService.CreateEmployee(r.ToModel());
             return new { Id = id };
         }, StatusCodes.Status201Created, $"api/admin/employees");
 
     [Authorize(Roles = StaffRoles.Manager), HttpPut("employees/{id}")]
     public IActionResult UpdateEmployee(string id, EmployeeRequest r) =>
-        ControllerExceptionHelper.Execute(() => service.UpdateEmployee(id, r.ToModel(), GetAccountId()));
+        ControllerExceptionHelper.Execute(() => employeeService.UpdateEmployee(id, r.ToModel(), GetAccountId()));
 
     [Authorize(Roles = StaffRoles.Manager), HttpDelete("employees/{id}")]
     public IActionResult DeleteEmployee(string id) =>
-        ControllerExceptionHelper.Execute(() => service.DeleteEmployee(id, GetAccountId()));
+        ControllerExceptionHelper.Execute(() => employeeService.DeleteEmployee(id, GetAccountId()));
 
     private int? GetAccountId() => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var value) ? value : null;
 }

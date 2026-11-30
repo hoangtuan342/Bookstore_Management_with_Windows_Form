@@ -43,7 +43,9 @@ builder.Services.AddScoped<AdminVoucherService>();
 builder.Services.AddScoped<AdminInventoryService>();
 builder.Services.AddScoped<AdminPromotionService>();
 builder.Services.AddScoped<AdminOrderService>();
-builder.Services.AddScoped<AdminRecordsService>();
+builder.Services.AddScoped<AdminMetadataService>();
+builder.Services.AddScoped<AdminCustomerService>();
+builder.Services.AddScoped<AdminEmployeeService>();
 builder.Services.AddScoped<CustomerCommerceService>();
 builder.Services.AddScoped<AuthenticationService>();
 
