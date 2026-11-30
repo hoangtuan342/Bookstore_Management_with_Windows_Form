@@ -6,6 +6,18 @@ namespace TrangSach.DAO;
 /// </summary>
 public class BookStoreDao : IDisposable
 {
+    // Các DAO chuyên biệt theo đối tượng (Domain-driven)
+    public BookDao Books { get; } = new();
+    public CategoryDao Categories { get; } = new();
+    public AuthorDao Authors { get; } = new();
+    public PublisherDao Publishers { get; } = new();
+    public EmployeeDao Employees { get; } = new();
+    public CustomerDao Customers { get; } = new();
+    public AccountDao Accounts { get; } = new();
+    public CartDao Carts { get; } = new();
+    public AuditLogDao AuditLogs { get; } = new();
+
+    // Các DAO tổng hợp tương thích ngược
     public CatalogDao Catalog { get; } = new();
     public InventoryDao Inventory { get; } = new();
     public OrderDao Orders { get; } = new();

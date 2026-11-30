@@ -1,0 +1,163 @@
+using System.Security.Cryptography;
+using TrangSach.Shared.DTO;
+using TrangSach.Shared.Security;
+
+namespace TrangSach.BUS;
+
+public class AdminEmployeeService
+{
+    private readonly BookStoreDao dao;
+    private readonly IPasswordHashingService passwordHasher;
+    private List<ManagerEmployeeDto> _employees = new();
+    private List<StaffRoleOptionDto> _roles = new();
+
+    public AdminEmployeeService(BookStoreDao dao, IPasswordHashingService passwordHasher)
+    {
+        this.dao = dao;
+        this.passwordHasher = passwordHasher;
+    }
+
+    public List<ManagerEmployeeDto> GetEmployees() => _employees;
+    public List<StaffRoleOptionDto> GetEmployeeRoles() => _roles;
+
+    public List<ManagerEmployeeDto> GetAllEmployeesList()
+    {
+        if (_employees.Count == 0) _employees = dao.Employees.GetAllEmployees();
+        return _employees;
+    }
+
+    public List<StaffRoleOptionDto> GetAllEmployeeRolesList()
+    {
+        if (_roles.Count == 0)
+        {
+            var roleNames = dao.Accounts.GetAllRoles().Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+            _roles = StaffPermissions.EmployeeRoles.Where(x => roleNames.Contains(x.Name)).Select(x => new StaffRoleOptionDto(x.Name, x.Label)).ToList();
+        }
+        return _roles;
+    }
+
+    public string CreateEmployee(SaveEmployeeDto command)
+    {
+        var validation = ValidateEmployee(command);
+        if (validation != null) throw new ArgumentException(validation);
+
+        int? accountId = null;
+        if (HasAccount(command.UserName, command.Email, command.Password))
+        {
+            var accountError = ValidateNewAccount(command.UserName, command.Email, command.Password);
+            if (accountError != null) throw new InvalidOperationException(accountError);
+
+            var roleId = dao.Accounts.GetRoleIdByName(command.RoleName);
+            if (!roleId.HasValue) throw new ArgumentException("Vai trò nhân viên không hợp lệ.");
+
+            var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
+            accountId = dao.Accounts.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId.Value, command.AccountLoginStatus ?? "Active");
+        }
+
+        var id = !string.IsNullOrWhiteSpace(command.Id) ? command.Id.Trim() : $"NV{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
+        command.Id = id;
+        dao.Employees.InsertEmployee(command, accountId);
+
+        _employees.Add(new ManagerEmployeeDto(
+            id, command.LastName.Trim(), command.FirstName.Trim(), command.BirthDate, command.AvatarPath,
+            command.Address?.Trim() ?? "", command.AccountStatus, command.BaseSalary, accountId,
+            command.UserName?.Trim() ?? "", command.Email?.Trim() ?? "", command.AccountLoginStatus ?? "Active", command.RoleName));
+
+        return id;
+    }
+
+    public void UpdateEmployee(string id, SaveEmployeeDto command, int? currentAccountId)
+    {
+        var validation = ValidateEmployee(command);
+        if (validation != null) throw new ArgumentException(validation);
+
+        if (_employees.Count == 0) GetAllEmployeesList();
+        var cached = _employees.FirstOrDefault(x => x.Id == id);
+        if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhân viên.");
+
+        int? accountId = cached.AccountId;
+        if (accountId.HasValue)
+        {
+            if (dao.Accounts.ExistsUserNameOrEmail(command.UserName ?? cached.UserName, command.Email ?? cached.Email, accountId.Value))
+                throw new InvalidOperationException("Tên đăng nhập hoặc email đã được sử dụng.");
+
+            string? newHash = !string.IsNullOrWhiteSpace(command.Password)
+                ? passwordHasher.Hash(command.UserName ?? cached.UserName, command.Password)
+                : null;
+
+            var roleId = dao.Accounts.GetRoleIdByName(command.RoleName);
+            dao.Accounts.UpdateAccount(accountId.Value, command.UserName ?? cached.UserName, command.Email ?? cached.Email, newHash, command.AccountLoginStatus ?? cached.LoginStatus, roleId);
+        }
+        else if (HasAccount(command.UserName, command.Email, command.Password))
+        {
+            var accountError = ValidateNewAccount(command.UserName, command.Email, command.Password);
+            if (accountError != null) throw new InvalidOperationException(accountError);
+
+            var roleId = dao.Accounts.GetRoleIdByName(command.RoleName);
+            var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
+            accountId = dao.Accounts.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId ?? 1, command.AccountLoginStatus ?? "Active");
+        }
+
+        dao.Employees.UpdateEmployee(id, command, accountId);
+
+        cached.LastName = command.LastName.Trim();
+        cached.FirstName = command.FirstName.Trim();
+        cached.BirthDate = command.BirthDate;
+        cached.AvatarPath = command.AvatarPath;
+        cached.Address = command.Address?.Trim() ?? "";
+        cached.AccountStatus = command.AccountStatus;
+        cached.BaseSalary = command.BaseSalary;
+        cached.RoleName = command.RoleName;
+        cached.AccountId = accountId;
+        if (command.UserName != null) cached.UserName = command.UserName.Trim();
+        if (command.Email != null) cached.Email = command.Email.Trim();
+        if (command.AccountLoginStatus != null) cached.LoginStatus = command.AccountLoginStatus;
+    }
+
+    public void DeleteEmployee(string id, int? currentAccountId)
+    {
+        if (_employees.Count == 0) GetAllEmployeesList();
+        var cached = _employees.FirstOrDefault(x => x.Id == id);
+        if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhân viên.");
+
+        if (cached.AccountId.HasValue && cached.AccountId == currentAccountId)
+            throw new InvalidOperationException("Không thể tự xóa tài khoản của chính mình.");
+
+        if (dao.Employees.EmployeeHasTransactions(id))
+            throw new InvalidOperationException("Nhân viên đã từng lập hóa đơn bán hàng; không thể xóa hồ sơ.");
+
+        dao.Employees.DeleteEmployee(id, cached.AccountId);
+        _employees.RemoveAll(x => x.Id == id);
+    }
+
+    private static string? ValidateEmployee(SaveEmployeeDto e)
+    {
+        if (string.IsNullOrWhiteSpace(e.LastName) || e.LastName.Trim().Length > 60)
+            return "Họ đệm không được để trống hoặc vượt quá 60 ký tự.";
+        if (string.IsNullOrWhiteSpace(e.FirstName) || e.FirstName.Trim().Length > 40)
+            return "Tên nhân viên không được để trống hoặc vượt quá 40 ký tự.";
+        if (e.BaseSalary < 0 || e.BaseSalary > 999_999_999)
+            return "Lương cơ bản không hợp lệ.";
+        if (string.IsNullOrWhiteSpace(e.AccountStatus))
+            return "Trạng thái nhân sự không hợp lệ.";
+        if (string.IsNullOrWhiteSpace(e.RoleName))
+            return "Cần chọn vai trò nhân viên.";
+        return null;
+    }
+
+    private static bool HasAccount(string? u, string? e, string? p) =>
+        !string.IsNullOrWhiteSpace(u) || !string.IsNullOrWhiteSpace(e) || !string.IsNullOrWhiteSpace(p);
+
+    private string? ValidateNewAccount(string? u, string? e, string? p)
+    {
+        if (string.IsNullOrWhiteSpace(u) || u.Trim().Length < 3 || u.Trim().Length > 50)
+            return "Tên đăng nhập cần từ 3 đến 50 ký tự.";
+        if (string.IsNullOrWhiteSpace(e) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(e.Trim()))
+            return "Email không hợp lệ.";
+        if (string.IsNullOrWhiteSpace(p) || p.Length < 6)
+            return "Mật khẩu tối thiểu 6 ký tự.";
+        if (dao.Accounts.ExistsUserNameOrEmail(u.Trim(), e.Trim()))
+            return "Tên đăng nhập hoặc email đã được sử dụng.";
+        return null;
+    }
+}

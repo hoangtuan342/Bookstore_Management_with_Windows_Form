@@ -41,6 +41,7 @@ public static class DocxGenerator
         // Thông tin dự án
         AddBullet(doc, "Dự án: Hệ Thống Quản Lý Cửa Hàng Sách (C# .NET 10 WinForms + SQL Server)");
         AddBullet(doc, "Mục tiêu chấm: Gói 50% Điểm (Toàn bộ mã nguồn CRUD các thực thể chính qua 3 tầng GUI - BUS - DAO)");
+        AddBullet(doc, "Kiến trúc: Chuẩn Clean Architecture / Domain Separation (Mỗi thực thể là một file/lớp chuyên biệt)");
         AddBullet(doc, "Các thực thể: 1. Sách (Books) | 2. Khách hàng (Customers) | 3. Nhân viên (Employees) | 4. Hóa đơn (Orders) | 5. Khuyến mãi & Vouchers (Promotions)");
         AddBullet(doc, $"Thời gian trích xuất: {DateTime.Now:dd/MM/yyyy HH:mm}");
 
@@ -67,37 +68,49 @@ public static class DocxGenerator
 
         // PHẦN 1: SÁCH
         AddHeading1(doc, "PHẦN 1: QUẢN LÝ SÁCH (BOOKS) - ĐẦY ĐỦ 3 TẦNG (GUI - BUS - DAO)");
-        AddParagraph(doc, "Bao gồm toàn bộ mã nguồn thực tế quản lý sách: Hiển thị Grid danh mục, Thêm sách mới, Sửa thông tin sách, Ẩn/Hiện sách, Kiểm tra ràng buộc tồn kho.");
+        AddParagraph(doc, "Bao gồm toàn bộ mã nguồn thực tế quản lý sách: Hiển thị Grid danh mục, Thêm sách mới, Sửa thông tin sách, Ẩn/Hiện sách, Xóa sách và Kiểm tra ràng buộc giao dịch.");
 
         AddHeading2(doc, "1.1. Mã Nguồn Tầng Giao Diện (GUI) - Apps/Management/GUI/Forms/ManagementForm.Books.GUI.cs");
-        AddExplanation(doc, "File xử lý gọi form nhập liệu EditDialog, thu thập dữ liệu và gọi sang Tầng BUS (_services.Manager.CreateBook / UpdateBook / HideBook):");
+        AddExplanation(doc, "File xử lý gọi form nhập liệu EditDialog, thu thập dữ liệu và gọi sang Tầng BUS (_services.Manager.CreateBook / UpdateBook / HideBook / DeleteBook):");
         AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Apps", "Management", "GUI", "Forms", "ManagementForm.Books.GUI.cs"));
 
         AddHeading2(doc, "1.2. Mã Nguồn Tầng Nghiệp Vụ (BUS) - Server/BUS/Services/AdminBookService.BUS.cs");
-        AddExplanation(doc, "File toàn bộ logic nghiệp vụ quản lý sách: Kiểm tra dữ liệu đầu vào (Validate: tên sách, giá bán, trùng tác giả...), sinh mã ngẫu nhiên, gọi DAO và cập nhật bộ nhớ RAM:");
+        AddExplanation(doc, "File toàn bộ logic nghiệp vụ quản lý sách: Kiểm tra dữ liệu đầu vào (Validate: tên sách, giá bán, trùng tác giả...), sinh mã ngẫu nhiên, kiểm tra ràng buộc giao dịch trước khi xóa, gọi DAO và cập nhật bộ nhớ RAM:");
         AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "BUS", "Services", "AdminBookService.BUS.cs"));
 
-        AddHeading2(doc, "1.3. Mã Nguồn Tầng Truy Xuất Dữ Liệu (DAO) - Server/DAO/Repositories/CatalogDao.DAO.cs (Các hàm CRUD Sách & Ràng buộc giao dịch)");
-        AddExplanation(doc, "Mã nguồn các hàm thao tác bảng Sach, TacGiaSach trong SQL Server (GetAllBooks, GetBookForEdit, InsertBook, UpdateBook, SetBookVisibility, BookHasTransactions, DeleteBook):");
-        AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "CatalogDao.DAO.cs"), 42, 280));
+        AddHeading2(doc, "1.3. Mã Nguồn Tầng Truy Xuất Dữ Liệu (DAO) - Server/DAO/Repositories/BookDao.DAO.cs");
+        AddExplanation(doc, "Lớp DAO chuyên biệt cho Sách: Thao tác bảng Sach, TacGiaSach trong SQL Server (GetAllBooks, GetBookForEdit, InsertBook, UpdateBook, SetBookVisibility, BookHasTransactions, DeleteBook):");
+        AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "DAO", "Repositories", "BookDao.DAO.cs"));
 
         AddDivider(doc);
 
         // PHẦN 2: KHÁCH HÀNG & NHÂN VIÊN
         AddHeading1(doc, "PHẦN 2: QUẢN LÝ KHÁCH HÀNG & NHÂN VIÊN (CUSTOMERS & EMPLOYEES) - 3 TẦNG");
-        AddParagraph(doc, "Bao gồm toàn bộ mã nguồn quản lý hồ sơ Khách hàng và Nhân sự: Thêm mới, Sửa hồ sơ, Băm mật khẩu tài khoản đăng nhập, Phân quyền (Role), Khóa tài khoản.");
+        AddParagraph(doc, "Bao gồm toàn bộ mã nguồn quản lý hồ sơ Khách hàng và Nhân sự: Thêm mới, Sửa hồ sơ, Băm mật khẩu tài khoản đăng nhập, Phân quyền (Role), Khóa tài khoản, Xóa có kiểm tra ràng buộc.");
 
         AddHeading2(doc, "2.1. Mã Nguồn Tầng Giao Diện (GUI) - Apps/Management/GUI/Forms/ManagementForm.Records.GUI.cs (Các hàm Khách hàng & Nhân viên)");
         AddExplanation(doc, "Xử lý form tạo/sửa Khách hàng (EditCustomer, DeleteCustomer) và Nhân viên (EditEmployee, DeleteEmployee):");
         AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Apps", "Management", "GUI", "Forms", "ManagementForm.Records.GUI.cs"), 1, 145));
 
-        AddHeading2(doc, "2.2. Mã Nguồn Tầng Nghiệp Vụ (BUS) - Server/BUS/Services/AdminRecordsService.BUS.cs (Các hàm Khách hàng & Nhân viên)");
-        AddExplanation(doc, "Logic kiểm tra ràng buộc: Kiểm tra trùng Username/Email/SĐT, kiểm tra khách có đơn hàng chưa trước khi xóa, băm mật khẩu qua IPasswordHashingService:");
-        AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "BUS", "Services", "AdminRecordsService.BUS.cs"), 200, 385));
+        AddHeading2(doc, "2.2. Mã Nguồn Tầng Nghiệp Vụ Khách Hàng (BUS) - Server/BUS/Services/AdminCustomerService.BUS.cs");
+        AddExplanation(doc, "Service chuyên biệt quản lý Khách hàng: Validate họ tên, SĐT, Email, tạo/cập nhật tài khoản, kiểm tra khách đã phát sinh đơn hàng chưa trước khi cho phép xóa:");
+        AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "BUS", "Services", "AdminCustomerService.BUS.cs"));
 
-        AddHeading2(doc, "2.3. Mã Nguồn Tầng Truy Xuất CSDL (DAO) - Server/DAO/Repositories/UserDao.DAO.cs (Các hàm CRUD Khách hàng & Nhân viên)");
-        AddExplanation(doc, "Thao tác trực tiếp với các bảng NhanVien, KhachHang, TaiKhoan, QuyenTaiKhoan trong SQL Server:");
-        AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "UserDao.DAO.cs"), 1, 195));
+        AddHeading2(doc, "2.3. Mã Nguồn Tầng Nghiệp Vụ Nhân Viên (BUS) - Server/BUS/Services/AdminEmployeeService.BUS.cs");
+        AddExplanation(doc, "Service chuyên biệt quản lý Nhân viên: Validate ngày sinh, mức lương, phân quyền vai trò (Role), băm mật khẩu bảo mật, kiểm tra hóa đơn lập bởi nhân viên:");
+        AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "BUS", "Services", "AdminEmployeeService.BUS.cs"));
+
+        AddHeading2(doc, "2.4. Mã Nguồn Tầng Truy Xuất CSDL Khách Hàng (DAO) - Server/DAO/Repositories/CustomerDao.DAO.cs");
+        AddExplanation(doc, "DAO chuyên biệt cho Khách hàng: Thao tác bảng KH trong SQL Server (GetAllCustomers, InsertCustomer, UpdateCustomer, DeleteCustomer, CustomerHasOrders):");
+        AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "DAO", "Repositories", "CustomerDao.DAO.cs"));
+
+        AddHeading2(doc, "2.5. Mã Nguồn Tầng Truy Xuất CSDL Nhân Viên (DAO) - Server/DAO/Repositories/EmployeeDao.DAO.cs");
+        AddExplanation(doc, "DAO chuyên biệt cho Nhân viên: Thao tác bảng NV trong SQL Server (GetAllEmployees, InsertEmployee, UpdateEmployee, DeleteEmployee, EmployeeHasTransactions):");
+        AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "DAO", "Repositories", "EmployeeDao.DAO.cs"));
+
+        AddHeading2(doc, "2.6. Mã Nguồn Tầng Truy Xuất CSDL Tài Khoản & Bảo Mật (DAO) - Server/DAO/Repositories/AccountDao.DAO.cs");
+        AddExplanation(doc, "DAO chuyên biệt cho Tài khoản: Thao tác bảng TaiKhoan, Quyen, xử lý xác thực và phân quyền:");
+        AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "DAO", "Repositories", "AccountDao.DAO.cs"));
 
         AddDivider(doc);
 
@@ -159,72 +172,62 @@ public static class DocxGenerator
             "Chuỗi băm an toàn sau đó mới được chuyển xuống DAO (UserDao) để lưu vào cột PasswordHash; CSDL tuyệt đối không lưu mật khẩu dạng thô.");
 
         AddQA(doc, 
-            "Câu hỏi 5: Chức năng Xóa sách được hiện thực như thế nào và có những ràng buộc nghiệp vụ gì?", 
-            "Trả lời: Chức năng Xóa sách được thực hiện trọn vẹn qua 3 tầng:\n" +
-            "- GUI (ManagementForm.Books.GUI.cs): Người dùng chọn sách, bấm nút [Xóa], hiển thị hộp thoại xác nhận cảnh báo.\n" +
-            "- BUS (AdminBookService.BUS.cs): Gọi 'AdminBookService.DeleteBook(id)'. BUS kiểm tra '_dao.Catalog.BookHasTransactions(id)'. Nếu sách đã phát sinh Hóa đơn bán (CTHD) hoặc Phiếu nhập (CTPNH), hệ thống chặn xóa và thông báo người dùng chuyển sang 'Ẩn sách' để bảo toàn lịch sử kế toán.\n" +
-            "- DAO (CatalogDao.DAO.cs): 'CatalogDao.DeleteBook(id)' chạy trong 1 SqlTransaction, tự động dọn dẹp các bảng liên kết giỏ hàng (GioHang), khuyến mãi (KMTheoSach), tác giả (TacGiaSach) rồi mới DELETE sách khỏi bảng Sach.");
+            "Câu hỏi 5: Dự án phân chia DAO và BUS theo hướng tiếp cận nào để tránh file quá dài (God Class)?", 
+            "Trả lời: Dự án áp dụng nguyên tắc Đơn trách nhiệm (SRP - Clean Architecture): Mỗi thực thể quản lý một lớp riêng biệt:\n" +
+            "  - DAO: Tách thành BookDao, CategoryDao, AuthorDao, PublisherDao, CustomerDao, EmployeeDao, AccountDao, CartDao, AuditLogDao.\n" +
+            "  - BUS: Tách thành AdminBookService, AdminCustomerService, AdminEmployeeService, AdminMetadataService, AdminOrderService, AdminPromotionService.\n" +
+            "Các lớp Facade như BookStoreDao hay AdminRecordsService chỉ đóng vai trò ủy quyền (Delegation) để bảo đảm tương thích ngược cho giao diện và API.");
 
-        // Đảm bảo thư mục cha tồn tại
-        var dir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+        // Lưu file Word
+        try
         {
-            Directory.CreateDirectory(dir);
+            using var fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
+            doc.Write(fs);
         }
-
-        // Lưu file với cơ chế thử lại nếu đang mở
-        bool saved = false;
-        string targetPath = outputPath;
-        for (int retry = 0; retry < 5; retry++)
+        catch (IOException)
         {
-            try
-            {
-                using var fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write);
-                doc.Write(fs);
-                saved = true;
-                break;
-            }
-            catch (IOException)
-            {
-                // Nếu file đang bị khóa (ví dụ Word đang mở), đổi tên file với hậu tố mới
-                string dirName = Path.GetDirectoryName(targetPath)!;
-                string baseName = Path.GetFileNameWithoutExtension(outputPath);
-                targetPath = Path.Combine(dirName, $"{baseName}_v{retry + 2}.docx");
-            }
+            // Nếu file đang bị mở bởi Word, fallback sang tên file mới _v2.docx
+            string dir = Path.GetDirectoryName(outputPath)!;
+            string name = Path.GetFileNameWithoutExtension(outputPath);
+            string ext = Path.GetExtension(outputPath);
+            string fallbackPath = Path.Combine(dir, $"{name}_v2{ext}");
+            using var fs = new FileStream(fallbackPath, FileMode.Create, FileAccess.Write);
+            doc.Write(fs);
+            Console.WriteLine($"[!] File gốc bị khóa bởi tiến trình khác, đã lưu sang: {fallbackPath}");
         }
-        if (!saved) throw new IOException("Không thể ghi file docx.");
     }
 
     private static void AddHeading1(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
-        p.SpacingBefore = 350;
-        p.SpacingAfter = 100;
+        p.SpacingBefore = 240;
+        p.SpacingAfter = 80;
         var r = p.CreateRun();
         r.IsBold = true;
-        r.FontSize = 15;
+        r.FontSize = 14;
         r.FontFamily = "Segoe UI";
-        r.SetColor("1E40AF"); // Blue 800
+        r.SetColor("0369A1"); // Sky dark blue
         r.SetText(text);
     }
 
     private static void AddHeading2(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
-        p.SpacingBefore = 200;
+        p.SpacingBefore = 160;
         p.SpacingAfter = 60;
         var r = p.CreateRun();
         r.IsBold = true;
         r.FontSize = 12;
         r.FontFamily = "Segoe UI";
-        r.SetColor("0F766E"); // Teal 700
+        r.SetColor("047857"); // Emerald green
         r.SetText(text);
     }
 
     private static void AddParagraph(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
-        p.SpacingAfter = 80;
+        p.SpacingBefore = 40;
+        p.SpacingAfter = 60;
         var r = p.CreateRun();
         r.FontSize = 10.5;
         r.FontFamily = "Segoe UI";
@@ -235,7 +238,8 @@ public static class DocxGenerator
     private static void AddBullet(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
-        p.SpacingAfter = 40;
+        p.SpacingBefore = 20;
+        p.SpacingAfter = 20;
         var r = p.CreateRun();
         r.FontSize = 10.5;
         r.FontFamily = "Segoe UI";
@@ -308,10 +312,15 @@ public static class DocxGenerator
     {
         if (!File.Exists(filePath)) return $"[Không tìm thấy tệp: {filePath}]";
         var lines = File.ReadAllLines(filePath);
-        int actualStart = Math.Max(0, startLine - 1);
-        int actualEnd = Math.Min(lines.Length - 1, endLine - 1);
-        var subLines = new string[actualEnd - actualStart + 1];
-        Array.Copy(lines, actualStart, subLines, 0, subLines.Length);
+        if (lines.Length == 0) return string.Empty;
+
+        int actualStart = Math.Clamp(startLine - 1, 0, lines.Length - 1);
+        int actualEnd = Math.Clamp(endLine - 1, 0, lines.Length - 1);
+        if (actualEnd < actualStart) return string.Empty;
+
+        int count = actualEnd - actualStart + 1;
+        var subLines = new string[count];
+        Array.Copy(lines, actualStart, subLines, 0, count);
         return string.Join(Environment.NewLine, subLines);
     }
 
@@ -324,11 +333,11 @@ public static class DocxGenerator
             p.SpacingBefore = 0;
             p.SpacingAfter = 0;
             
-            // Giữ nguyên khoảng thụt đầu dòng (indentation) bằng non-breaking spaces nếu có
+            // Giữ nguyên khoảng thụt đầu dòng (indentation)
             string displayLine = line;
             if (string.IsNullOrEmpty(displayLine))
             {
-                // Dòng trống cách dòng
+                // Dòng trống để giữ ngắt đoạn code tự nhiên
                 displayLine = " ";
             }
 
