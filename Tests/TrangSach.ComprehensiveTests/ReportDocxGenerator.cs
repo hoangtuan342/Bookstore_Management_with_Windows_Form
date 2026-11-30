@@ -92,54 +92,42 @@ public static class ReportDocxGenerator
         // PHẦN II: THIẾT KẾ MÔ HÌNH CƠ SỞ DỮ LIỆU
         // =========================================================================
         AddHeading1(doc, "II. THIẾT KẾ MÔ HÌNH CƠ SỞ DỮ LIỆU");
-        AddParagraph(doc, "Cơ sở dữ liệu của hệ thống được đặt tên là TrangSachDb, được thiết kế và triển khai trên hệ quản trị Microsoft SQL Server. Mô hình dữ liệu bao gồm 17 bảng quan hệ chính, được phân chia thành 4 nhóm nghiệp vụ rõ ràng, tuân thủ nghiêm ngặt các dạng chuẩn hóa cơ sở dữ liệu để loại bỏ dư thừa và dị thường cập nhật (Update/Insert/Delete Anomaly).");
+        AddParagraph(doc, "Cơ sở dữ liệu của hệ thống được đặt tên là TrangSachDb, được thiết kế và triển khai trên Microsoft SQL Server. Mô hình dữ liệu bao gồm 17 bảng quan hệ chính, được phân chia thành 4 nhóm nghiệp vụ rõ ràng, tuân thủ nghiêm ngặt các dạng chuẩn hóa cơ sở dữ liệu 3NF để loại bỏ dư thừa và dị thường cập nhật (Update/Insert/Delete Anomaly).");
 
-        AddHeading2(doc, "1. Sơ đồ thực thể và Danh mục các bảng CSDL");
-        AddParagraph(doc, "Toàn bộ hệ thống cơ sở dữ liệu gồm các bảng sau:");
+        AddHeading2(doc, "1. Sơ đồ thực thể quan hệ (ERD Diagram)");
+        AddParagraph(doc, "Sơ đồ quan hệ thực thể (Database Diagram) phản ánh đầy đủ mối liên kết khóa chính - khóa ngoại giữa các bảng nghiệp vụ:");
+        
+        // Khung chờ chèn ảnh chụp màn hình Database Diagram từ SQL Server
+        AddImagePlaceholderBox(doc, "HÌNH 1: SƠ ĐỒ QUAN HỆ CƠ SỞ DỮ LIỆU (DATABASE DIAGRAM TỪ SQL SERVER)", 
+            "Hướng dẫn: Mở SQL Server Management Studio (SSMS) -> TrangSachDb -> Database Diagrams -> Chuột phải chọn New Database Diagram -> Chọn tất cả 17 bảng -> Add -> Chuột phải vùng trống chọn Copy Diagram to Clipboard (hoặc chụp màn hình) -> Dán (Ctrl+V) đè vào vị trí khung này.");
 
-        // Bảng tổng hợp các thực thể CSDL
+        AddHeading2(doc, "2. Danh mục các bảng trong Cơ sở dữ liệu");
+        AddParagraph(doc, "Hệ thống bao gồm 17 bảng dữ liệu được phân chia theo từng phân hệ:");
         AddDbEntityTable(doc);
 
-        AddHeading2(doc, "2. Từ điển dữ liệu chi tiết các bảng trọng tâm (Data Dictionary)");
-        AddParagraph(doc, "Dưới đây là đặc tả chi tiết cấu trúc các cột, kiểu dữ liệu và ràng buộc của các bảng nòng cốt trong hệ thống:");
+        AddHeading2(doc, "3. Từ điển dữ liệu các bảng nòng cốt (Data Dictionary)");
+        AddParagraph(doc, "Dưới đây là đặc tả chi tiết cấu trúc cột, kiểu dữ liệu và ràng buộc của các bảng trọng tâm nhất trong hệ thống:");
 
-        AddSubTitle(doc, "a. Bảng Sách (dbo.Sach) - Quản lý thông tin đầu sách:");
+        AddSubTitle(doc, "a. Bảng Sách (dbo.Sach) - Trung tâm quản lý xuất bản phẩm:");
         AddTableSachSpec(doc);
 
-        AddSubTitle(doc, "b. Bảng Hóa Đơn (dbo.HD) & Chi Tiết Hóa Đơn (dbo.CTHD) - Quan hệ 1-n:");
-        AddTableHdSpec(doc);
-        AddSubTitle(doc, "Chi tiết các mặt hàng trong Hóa Đơn (dbo.CTHD):");
-        AddTableCthdSpec(doc);
+        AddSubTitle(doc, "b. Bảng Hóa Đơn (dbo.HD) & Chi Tiết Hóa Đơn (dbo.CTHD) - Bán hàng:");
+        AddTableHdCombinedSpec(doc);
 
-        AddSubTitle(doc, "c. Bảng Phiếu Nhập Hàng (dbo.PNH) & Chi Tiết Phiếu Nhập (dbo.CTPNH):");
-        AddTablePnhSpec(doc);
-        AddSubTitle(doc, "Chi tiết các mặt hàng trong Phiếu Nhập Hàng (dbo.CTPNH):");
-        AddTableCtpnhSpec(doc);
+        AddSubTitle(doc, "c. Bảng Phiếu Nhập (dbo.PNH) & Chi Tiết Phiếu Nhập (dbo.CTPNH) - Nhập kho:");
+        AddTablePnhCombinedSpec(doc);
 
-        AddSubTitle(doc, "d. Bảng Khách Hàng (dbo.KH) & Bảng Nhân Viên (dbo.NV):");
-        AddTableKhSpec(doc);
-        AddTableNvSpec(doc);
+        AddSubTitle(doc, "d. Bảng Khách Hàng (dbo.KH) & Bảng Nhân Viên (dbo.NV) - Chủ thể giao dịch:");
+        AddTableEntitiesCombinedSpec(doc);
 
-        AddSubTitle(doc, "e. Bảng Tài Khoản (dbo.TaiKhoan) & Bảng Vai Trò (dbo.VaiTro):");
-        AddTableTaiKhoanSpec(doc);
-        AddTableVaiTroSpec(doc);
-
-        AddSubTitle(doc, "f. Bảng Voucher Khuyến Mãi (dbo.Voucher) & Bảng Thể Loại (dbo.LoaiSach):");
-        AddTableVoucherSpec(doc);
-        AddTableLoaiSachSpec(doc);
-
-        AddSubTitle(doc, "g. Bảng Nhà Xuất Bản (dbo.NhaXuatBan) & Bảng Tác Giả (dbo.TacGia, dbo.TacGiaSach):");
-        AddTableNxbSpec(doc);
-        AddTableTacGiaSpec(doc);
-
-        AddSubTitle(doc, "h. Bảng Tham Số Hệ Thống (dbo.ThamSo) - Đáp ứng Yêu cầu 9 Đồ án:");
+        AddSubTitle(doc, "e. Bảng Tham Số Hệ Thống (dbo.ThamSo) - Đáp ứng Yêu cầu 9 Đồ án:");
         AddTableThamSoSpec(doc);
 
-        AddHeading2(doc, "3. Quy tắc toàn vẹn và Ràng buộc nghiệp vụ (Constraints & Triggers/Transactions)");
+        AddHeading2(doc, "4. Quy tắc toàn vẹn và Ràng buộc nghiệp vụ (Constraints & Transactions)");
         AddParagraph(doc, "Để đảm bảo dữ liệu luôn nhất quán trong mọi tình huống giao dịch:");
-        AddBullet(doc, "Ràng buộc duy nhất (Unique Constraints): Đảm bảo tính duy nhất tuyệt đối cho MaSach, MaKH, MaNV, MaHD, MaPNH, MaVoucher cũng như TenDangNhap và Email trong bảng TaiKhoan.");
+        AddBullet(doc, "Ràng buộc duy nhất (Unique Constraints): Đảm bảo tính duy nhất tuyệt đối cho MaSach, MaKH, MaNV, MaHD, MaPNH, MaVoucher cũng như TenDangNhap và Email.");
         AddBullet(doc, "Ràng buộc kiểm tra (Check Constraints): Đơn giá bán (DGBan > 0), Số lượng tồn kho (SLCo >= 0), Phần trăm giảm giá (0 <= PhanTramGiam <= 100), Mức lương cơ bản (LuongCB >= 0).");
-        AddBullet(doc, "Ràng buộc khóa ngoại (Foreign Key Constraints): Thiết lập quan hệ cha - con giữa Sach với LoaiSach và NhaXuatBan; giữa CTHD với HD và Sach; giữa CTPNH với PNH và Sach. Áp dụng quy tắc NO ACTION hoặc CASCADE có kiểm soát để ngăn chặn việc xóa các thực thể đang có giao dịch phát sinh.");
+        AddBullet(doc, "Ràng buộc khóa ngoại (Foreign Key Constraints): Thiết lập quan hệ cha - con giữa Sach với LoaiSach và NhaXuatBan; giữa CTHD với HD và Sach; giữa CTPNH với PNH và Sach. Kiểm soát không cho xóa cứng các bản ghi đã phát sinh giao dịch.");
 
         // =========================================================================
         // PHẦN III: CÁC CHỨC NĂNG CHÍNH VÀ CÔNG THỨC TÍNH TOÁN
@@ -614,7 +602,7 @@ public static class ReportDocxGenerator
             ["MaLoai", "NVARCHAR(20)", "YES", "FK", "Khóa ngoại tham chiếu bảng LoaiSach"],
             ["MaNXB", "NVARCHAR(20)", "YES", "FK", "Khóa ngoại tham chiếu bảng NhaXuatBan"],
             ["Isbn", "NVARCHAR(30)", "YES", "", "Mã chuẩn quốc tế ISBN"],
-            ["TrangThai", "NVARCHAR(30)", "NO", "", "Trạng thái kinh doanh (DangKinhDoanh / NgungKinhDoanh)"]
+            ["TrangThai", "NVARCHAR(30)", "NO", "", "Trạng thái (DangKinhDoanh / NgungKinhDoanh)"]
         ];
 
         for (int r = 0; r < cols.Length; r++)
@@ -624,137 +612,22 @@ public static class ReportDocxGenerator
         AddParagraphSpacing(doc);
     }
 
-    private static void AddTableHdSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(10, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["MaHD", "NVARCHAR(20)", "NO", "PK", "Mã hóa đơn duy nhất (VD: HD001, HD002...)"],
-            ["NgayTao", "DATETIME", "NO", "", "Thời điểm lập hóa đơn bán hàng"],
-            ["MaKH", "NVARCHAR(20)", "YES", "FK", "Khóa ngoại tham chiếu bảng KH"],
-            ["MaNV", "NVARCHAR(20)", "YES", "FK", "Khóa ngoại tham chiếu nhân viên lập đơn (NV)"],
-            ["TongTien", "DECIMAL(18,2)", "NO", "", "Tổng tiền hàng trước khi áp dụng chiết khấu"],
-            ["GiamGia", "DECIMAL(18,2)", "NO", "", "Số tiền được giảm giá theo voucher / KM"],
-            ["ThanhTien", "DECIMAL(18,2)", "NO", "", "Số tiền thực tế khách hàng cần thanh toán"],
-            ["PhuongThucTT", "NVARCHAR(50)", "NO", "", "Hình thức thanh toán (COD / Chuyển khoản)"],
-            ["TrangThaiDon", "NVARCHAR(50)", "NO", "", "Trạng thái đơn (Pending, Confirmed, Completed, Cancelled)"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTablePnhSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(6, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["MaPNH", "NVARCHAR(20)", "NO", "PK", "Mã phiếu nhập hàng duy nhất (VD: PN001...)"],
-            ["NgayNhap", "DATETIME", "NO", "", "Thời điểm nhập kho hàng từ nhà cung cấp"],
-            ["MaNCC", "NVARCHAR(20)", "NO", "FK", "Khóa ngoại tham chiếu Nhà cung cấp (NCC)"],
-            ["MaNV", "NVARCHAR(20)", "YES", "FK", "Khóa ngoại nhân viên thực hiện nhập kho (NV)"],
-            ["TongTien", "DECIMAL(18,2)", "NO", "", "Tổng chi phí thanh toán cho lô hàng nhập"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableCthdSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(6, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["MaHD", "NVARCHAR(20)", "NO", "PK, FK", "Khóa ngoại tham chiếu bảng hóa đơn mẹ (HD)"],
-            ["MaSach", "NVARCHAR(20)", "NO", "PK, FK", "Khóa ngoại tham chiếu đầu sách bán (Sach)"],
-            ["SoLuong", "INT", "NO", "", "Số lượng bản sách mua trong đơn hàng"],
-            ["DonGiaBan", "DECIMAL(18,2)", "NO", "", "Đơn giá bán thực tế tại thời điểm xuất hóa đơn"],
-            ["ThanhTien", "DECIMAL(18,2)", "NO", "", "Thành tiền dòng = SoLuong * DonGiaBan"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableCtpnhSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(6, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["MaPNH", "NVARCHAR(20)", "NO", "PK, FK", "Khóa ngoại tham chiếu phiếu nhập hàng mẹ (PNH)"],
-            ["MaSach", "NVARCHAR(20)", "NO", "PK, FK", "Khóa ngoại tham chiếu đầu sách nhập kho (Sach)"],
-            ["SoLuongNhap", "INT", "NO", "", "Số lượng bản sách nhập về từ nhà cung cấp"],
-            ["DonGiaNhap", "DECIMAL(18,2)", "NO", "", "Đơn giá nhập mua đầu vào của sách"],
-            ["ThanhTien", "DECIMAL(18,2)", "NO", "", "Thành tiền dòng = SoLuongNhap * DonGiaNhap"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableKhSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(7, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["MaKH", "NVARCHAR(20)", "NO", "PK", "Mã khách hàng duy nhất (VD: KH001, KH002)"],
-            ["HoTen", "NVARCHAR(150)", "NO", "", "Họ và tên khách hàng"],
-            ["SoDienThoai", "NVARCHAR(20)", "NO", "UQ", "Số điện thoại liên lạc nhận hàng"],
-            ["DiaChi", "NVARCHAR(255)", "YES", "", "Địa chỉ giao hàng mặc định"],
-            ["DiemThuong", "INT", "NO", "", "Điểm tích lũy thành viên mua sắm"],
-            ["TrangThai", "NVARCHAR(30)", "NO", "", "Trạng thái hoạt động (HoatDong / Khoa)"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableNvSpec(XWPFDocument doc)
+    private static void AddTableHdCombinedSpec(XWPFDocument doc)
     {
         var table = doc.CreateTable(9, 5);
         table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
+        string[] headers = ["Bảng / Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả nghiệp vụ"];
         for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
 
         string[][] cols = [
-            ["MaNV", "NVARCHAR(20)", "NO", "PK", "Mã nhân viên (VD: NV001, NV002)"],
-            ["HoTen", "NVARCHAR(150)", "NO", "", "Họ và tên nhân viên cửa hàng"],
-            ["NgaySinh", "DATETIME", "YES", "", "Ngày sinh (kiểm tra đủ tuổi lao động qua ThamSo)"],
-            ["GioiTinh", "NVARCHAR(10)", "YES", "", "Giới tính (Nam, Nữ, Khác)"],
-            ["SoDienThoai", "NVARCHAR(20)", "YES", "UQ", "Số điện thoại di động"],
-            ["Email", "NVARCHAR(150)", "YES", "UQ", "Hòm thư điện tử liên lạc"],
-            ["LuongCB", "DECIMAL(18,2)", "NO", "", "Mức lương cơ bản hàng tháng"],
-            ["IDTaiKhoan", "NVARCHAR(20)", "YES", "FK", "Khóa ngoại liên kết bảng tài khoản đăng nhập (TaiKhoan)"]
+            ["HD.MaHD", "NVARCHAR(20)", "NO", "PK", "Mã hóa đơn duy nhất (VD: HD001, HD002...)"],
+            ["HD.NgayTao", "DATETIME", "NO", "", "Thời điểm lập hóa đơn bán hàng"],
+            ["HD.MaKH", "NVARCHAR(20)", "YES", "FK", "Mã khách hàng mua sách (bảng KH)"],
+            ["HD.MaNV", "NVARCHAR(20)", "YES", "FK", "Mã nhân viên lập hóa đơn (bảng NV)"],
+            ["HD.ThanhTien", "DECIMAL(18,2)", "NO", "", "Số tiền thực tế khách hàng thanh toán"],
+            ["CTHD.MaHD", "NVARCHAR(20)", "NO", "PK,FK", "Khóa ngoại tham chiếu hóa đơn mẹ (HD)"],
+            ["CTHD.MaSach", "NVARCHAR(20)", "NO", "PK,FK", "Khóa ngoại tham chiếu đầu sách bán (Sach)"],
+            ["CTHD.SoLuong", "INT", "NO", "", "Số lượng bản sách mua trong đơn hàng"]
         ];
 
         for (int r = 0; r < cols.Length; r++)
@@ -764,63 +637,21 @@ public static class ReportDocxGenerator
         AddParagraphSpacing(doc);
     }
 
-    private static void AddTableTaiKhoanSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(6, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["IDTaiKhoan", "NVARCHAR(20)", "NO", "PK", "Mã định danh tài khoản"],
-            ["TenDangNhap", "NVARCHAR(50)", "NO", "UQ", "Tên tài khoản đăng nhập hệ thống"],
-            ["MatKhauHash", "NVARCHAR(255)", "NO", "", "Mật khẩu đã được mã hóa băm PBKDF2 an toàn"],
-            ["IDVaiTro", "NVARCHAR(20)", "NO", "FK", "Khóa ngoại tham chiếu nhóm quyền bảng VaiTro"],
-            ["TrangThai", "NVARCHAR(30)", "NO", "", "Trạng thái (KichHoat / Khoa)"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableVaiTroSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(4, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["IDVaiTro", "NVARCHAR(20)", "NO", "PK", "Mã vai trò (ROLE_MANAGER, ROLE_STAFF, ROLE_WAREHOUSE)"],
-            ["TenVaiTro", "NVARCHAR(100)", "NO", "", "Tên hiển thị vai trò (Quản trị viên, Nhân viên thu ngân...)"],
-            ["MoTa", "NVARCHAR(255)", "YES", "", "Diễn giải phạm vi quyền hạn trong hệ thống"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableVoucherSpec(XWPFDocument doc)
+    private static void AddTablePnhCombinedSpec(XWPFDocument doc)
     {
         var table = doc.CreateTable(8, 5);
         table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
+        string[] headers = ["Bảng / Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả nghiệp vụ"];
         for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
 
         string[][] cols = [
-            ["MaVoucher", "NVARCHAR(30)", "NO", "PK", "Mã code voucher giảm giá (VD: GIAM20K, CHAOSONG2026)"],
-            ["TenVoucher", "NVARCHAR(150)", "NO", "", "Tên chương trình ưu đãi"],
-            ["PhanTramGiam", "DECIMAL(5,2)", "YES", "", "Tỷ lệ phần trăm chiết khấu đơn hàng"],
-            ["GiamToiDa", "DECIMAL(18,2)", "YES", "", "Số tiền giảm tối đa trần cho phép"],
-            ["DonHangToiThieu", "DECIMAL(18,2)", "NO", "", "Giá trị đơn hàng tối thiểu để được áp dụng"],
-            ["NgayBatDau", "DATETIME", "NO", "", "Thời điểm bắt đầu có hiệu lực"],
-            ["NgayKetThuc", "DATETIME", "NO", "", "Thời điểm kết thúc hết hiệu lực"]
+            ["PNH.MaPNH", "NVARCHAR(20)", "NO", "PK", "Mã phiếu nhập hàng duy nhất (VD: PN001...)"],
+            ["PNH.NgayNhap", "DATETIME", "NO", "", "Thời điểm nhập kho hàng từ nhà cung cấp"],
+            ["PNH.MaNCC", "NVARCHAR(20)", "NO", "FK", "Mã Nhà cung cấp giao hàng (bảng NCC)"],
+            ["PNH.TongTien", "DECIMAL(18,2)", "NO", "", "Tổng chi phí thanh toán cho lô hàng nhập"],
+            ["CTPNH.MaPNH", "NVARCHAR(20)", "NO", "PK,FK", "Khóa ngoại tham chiếu phiếu nhập mẹ (PNH)"],
+            ["CTPNH.MaSach", "NVARCHAR(20)", "NO", "PK,FK", "Khóa ngoại tham chiếu đầu sách nhập (Sach)"],
+            ["CTPNH.SoLuongNhap", "INT", "NO", "", "Số lượng bản sách nhập về từ nhà cung cấp"]
         ];
 
         for (int r = 0; r < cols.Length; r++)
@@ -830,59 +661,21 @@ public static class ReportDocxGenerator
         AddParagraphSpacing(doc);
     }
 
-    private static void AddTableLoaiSachSpec(XWPFDocument doc)
+    private static void AddTableEntitiesCombinedSpec(XWPFDocument doc)
     {
-        var table = doc.CreateTable(4, 5);
+        var table = doc.CreateTable(8, 5);
         table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
+        string[] headers = ["Bảng / Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả nghiệp vụ"];
         for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
 
         string[][] cols = [
-            ["MaLoai", "NVARCHAR(20)", "NO", "PK", "Mã thể loại sách (VD: L01, L02, L03)"],
-            ["TenLoai", "NVARCHAR(100)", "NO", "", "Tên phân loại (Công nghệ thông tin, Văn học, Kinh tế...)"],
-            ["MoTa", "NVARCHAR(255)", "YES", "", "Ghi chú tóm tắt về thể loại"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableNxbSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(5, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["MaNXB", "NVARCHAR(20)", "NO", "PK", "Mã nhà xuất bản (VD: NXB01, NXB02)"],
-            ["TenNXB", "NVARCHAR(150)", "NO", "", "Tên nhà xuất bản (NXB Kim Đồng, NXB Trẻ, NXB Giáo Dục...)"],
-            ["DiaChi", "NVARCHAR(255)", "YES", "", "Trụ sở chính nhà xuất bản"],
-            ["DienThoai", "NVARCHAR(20)", "YES", "", "Số điện thoại liên hệ"]
-        ];
-
-        for (int r = 0; r < cols.Length; r++)
-            for (int c = 0; c < 5; c++)
-                SetCell(table, r + 1, c, cols[r][c], c == 0, null);
-
-        AddParagraphSpacing(doc);
-    }
-
-    private static void AddTableTacGiaSpec(XWPFDocument doc)
-    {
-        var table = doc.CreateTable(5, 5);
-        table.Width = 5000;
-        string[] headers = ["Tên cột", "Kiểu dữ liệu", "Null", "Khóa", "Mô tả"];
-        for (int c = 0; c < 5; c++) SetCell(table, 0, c, headers[c], true, "E2E8F0");
-
-        string[][] cols = [
-            ["MaTacGia", "NVARCHAR(20)", "NO", "PK", "Mã tác giả viết sách (VD: TG001, TG002)"],
-            ["TenTacGia", "NVARCHAR(150)", "NO", "", "Họ tên tác giả (Nguyễn Nhật Ánh, Tony Buổi Sáng...)"],
-            ["TieuSu", "NVARCHAR(MAX)", "YES", "", "Tiểu sử vắn tắt của tác giả"],
-            ["QuocTich", "NVARCHAR(50)", "YES", "", "Quốc tịch của tác giả"]
+            ["KH.MaKH", "NVARCHAR(20)", "NO", "PK", "Mã khách hàng duy nhất (VD: KH001...)"],
+            ["KH.HoTen", "NVARCHAR(150)", "NO", "", "Họ và tên khách hàng"],
+            ["KH.SoDienThoai", "NVARCHAR(20)", "NO", "UQ", "Số điện thoại nhận hàng"],
+            ["NV.MaNV", "NVARCHAR(20)", "NO", "PK", "Mã nhân viên (VD: NV001, NV002...)"],
+            ["NV.HoTen", "NVARCHAR(150)", "NO", "", "Họ và tên nhân viên cửa hàng"],
+            ["NV.LuongCB", "DECIMAL(18,2)", "NO", "", "Mức lương cơ bản hàng tháng"],
+            ["TaiKhoan.MatKhauHash", "NVARCHAR(255)", "NO", "", "Mật khẩu đã được mã hóa băm PBKDF2 an toàn"]
         ];
 
         for (int r = 0; r < cols.Length; r++)
@@ -909,6 +702,53 @@ public static class ReportDocxGenerator
         for (int r = 0; r < cols.Length; r++)
             for (int c = 0; c < 5; c++)
                 SetCell(table, r + 1, c, cols[r][c], c == 0, null);
+
+        AddParagraphSpacing(doc);
+    }
+
+    private static void AddImagePlaceholderBox(XWPFDocument doc, string title, string instruction)
+    {
+        var table = doc.CreateTable(1, 1);
+        table.Width = 5000;
+        var cell = table.Rows[0].GetTableCells()[0];
+        cell.SetColor("F1F5F9"); // Light slate gray background
+
+        var pTitle = cell.Paragraphs[0];
+        pTitle.Alignment = ParagraphAlignment.CENTER;
+        pTitle.SpacingBefore = 120;
+        pTitle.SpacingAfter = 60;
+        var rTitle = pTitle.CreateRun();
+        rTitle.FontFamily = FontName;
+        rTitle.FontSize = 12;
+        rTitle.IsBold = true;
+        rTitle.SetColor("1E3A8A");
+        rTitle.SetText($"[ {title} ]");
+
+        var pBox = cell.AddParagraph();
+        pBox.Alignment = ParagraphAlignment.CENTER;
+        pBox.SpacingBefore = 80;
+        pBox.SpacingAfter = 80;
+        var rBox = pBox.CreateRun();
+        rBox.FontFamily = "Consolas";
+        rBox.FontSize = 10;
+        rBox.SetColor("64748B");
+        rBox.SetText("┌────────────────────────────────────────────────────────────────────────┐\n" +
+                     "│                     ẢNH CHỤP SƠ ĐỒ DATABASE DIAGRAM                    │\n" +
+                     "│                    (Xuất trực tiếp từ SQL Server SSMS)                 │\n" +
+                     "└────────────────────────────────────────────────────────────────────────┘");
+
+        var pDesc = cell.AddParagraph();
+        pDesc.Alignment = ParagraphAlignment.LEFT;
+        pDesc.SpacingBefore = 40;
+        pDesc.SpacingAfter = 120;
+        pDesc.IndentationLeft = 240;
+        pDesc.IndentationRight = 240;
+        var rDesc = pDesc.CreateRun();
+        rDesc.FontFamily = FontName;
+        rDesc.FontSize = 10.5;
+        rDesc.IsItalic = true;
+        rDesc.SetColor("475569");
+        rDesc.SetText(instruction);
 
         AddParagraphSpacing(doc);
     }
