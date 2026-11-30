@@ -45,37 +45,23 @@ public class UserDao
 
     public void InsertEmployee(SaveEmployeeDto dto, int? accountId)
     {
-        InsertEmployee(dto.Id ?? string.Empty, dto.LastName, dto.FirstName, dto.BirthDate, dto.AvatarPath,
-            dto.Address, dto.AccountStatus, dto.BaseSalary, accountId);
-    }
-
-    public void InsertEmployee(string id, string lastName, string firstName, DateOnly? birthDate, string? avatarPath,
-        string? address, string accountStatus, decimal baseSalary, int? accountId)
-    {
         using var conn = DbConnection.Open();
         var sql = @"INSERT INTO NV (MaNV, HoLot, Ten, NS, AnhChanDung, DiaChi, TrangThaiTaiKhoan, LuongCB, IDTaiKhoan)
                     VALUES (@id, @ho, @ten, @ns, @avatar, @dc, @status, @luong, @accId)";
         using var cmd = new SqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@id", id);
-        cmd.Parameters.AddWithValue("@ho", lastName.Trim());
-        cmd.Parameters.AddWithValue("@ten", firstName.Trim());
-        cmd.Parameters.AddWithValue("@ns", (object?)birthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@avatar", (object?)avatarPath ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@dc", (object?)address ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@status", accountStatus);
-        cmd.Parameters.AddWithValue("@luong", baseSalary);
+        cmd.Parameters.AddWithValue("@id", dto.Id ?? string.Empty);
+        cmd.Parameters.AddWithValue("@ho", dto.LastName.Trim());
+        cmd.Parameters.AddWithValue("@ten", dto.FirstName.Trim());
+        cmd.Parameters.AddWithValue("@ns", (object?)dto.BirthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@avatar", (object?)dto.AvatarPath ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@dc", (object?)dto.Address ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@status", dto.AccountStatus);
+        cmd.Parameters.AddWithValue("@luong", dto.BaseSalary);
         cmd.Parameters.AddWithValue("@accId", (object?)accountId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
     public void UpdateEmployee(string id, SaveEmployeeDto dto, int? accountId)
-    {
-        UpdateEmployee(id, dto.LastName, dto.FirstName, dto.BirthDate, dto.AvatarPath,
-            dto.Address, dto.AccountStatus, dto.BaseSalary, accountId);
-    }
-
-    public void UpdateEmployee(string id, string lastName, string firstName, DateOnly? birthDate, string? avatarPath,
-        string? address, string accountStatus, decimal baseSalary, int? accountId)
     {
         using var conn = DbConnection.Open();
         var sql = @"UPDATE NV SET HoLot = @ho, Ten = @ten, NS = @ns, AnhChanDung = @avatar, DiaChi = @dc,
@@ -83,13 +69,13 @@ public class UserDao
                     WHERE MaNV = @id";
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@id", id);
-        cmd.Parameters.AddWithValue("@ho", lastName.Trim());
-        cmd.Parameters.AddWithValue("@ten", firstName.Trim());
-        cmd.Parameters.AddWithValue("@ns", (object?)birthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@avatar", (object?)avatarPath ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@dc", (object?)address ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@status", accountStatus);
-        cmd.Parameters.AddWithValue("@luong", baseSalary);
+        cmd.Parameters.AddWithValue("@ho", dto.LastName.Trim());
+        cmd.Parameters.AddWithValue("@ten", dto.FirstName.Trim());
+        cmd.Parameters.AddWithValue("@ns", (object?)dto.BirthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@avatar", (object?)dto.AvatarPath ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@dc", (object?)dto.Address ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@status", dto.AccountStatus);
+        cmd.Parameters.AddWithValue("@luong", dto.BaseSalary);
         cmd.Parameters.AddWithValue("@accId", (object?)accountId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
@@ -151,27 +137,17 @@ public class UserDao
 
     public void InsertCustomer(SaveCustomerDto dto, int? accountId)
     {
-        InsertCustomer(dto.Id ?? string.Empty, dto.FullName, dto.BirthDate, dto.PhoneNumber, dto.Address, accountId);
-    }
-
-    public void InsertCustomer(string id, string fullName, DateOnly? birthDate, string? phoneNumber, string? shippingAddress, int? accountId)
-    {
         using var conn = DbConnection.Open();
         var sql = @"INSERT INTO KH (MaKH, HoTen, NgaySinh, SoDienThoai, DiaChiGiaoHang, IDTaiKhoan)
                     VALUES (@id, @name, @birth, @phone, @addr, @accId)";
         using var cmd = new SqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@id", id);
-        cmd.Parameters.AddWithValue("@name", fullName.Trim());
-        cmd.Parameters.AddWithValue("@birth", birthDate.HasValue ? birthDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
-        cmd.Parameters.AddWithValue("@phone", (object?)phoneNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@addr", (object?)shippingAddress ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@id", dto.Id ?? string.Empty);
+        cmd.Parameters.AddWithValue("@name", dto.FullName.Trim());
+        cmd.Parameters.AddWithValue("@birth", dto.BirthDate.HasValue ? dto.BirthDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@phone", (object?)dto.PhoneNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object?)dto.Address ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@accId", (object?)accountId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
-    }
-
-    public void InsertCustomer(string id, string fullName, string? phoneNumber, string? shippingAddress, int? accountId)
-    {
-        InsertCustomer(id, fullName, null, phoneNumber, shippingAddress, accountId);
     }
 
     public void EnsureCustomerRecord(string id, string fullName, string? phoneNumber, string? shippingAddress)
@@ -199,27 +175,17 @@ public class UserDao
 
     public void UpdateCustomer(string id, SaveCustomerDto dto, int? accountId)
     {
-        UpdateCustomer(id, dto.FullName, dto.BirthDate, dto.PhoneNumber, dto.Address, accountId);
-    }
-
-    public void UpdateCustomer(string id, string fullName, DateOnly? birthDate, string? phoneNumber, string? shippingAddress, int? accountId)
-    {
         using var conn = DbConnection.Open();
         var sql = @"UPDATE KH SET HoTen = @name, NgaySinh = @birth, SoDienThoai = @phone, DiaChiGiaoHang = @addr, IDTaiKhoan = @accId
                     WHERE MaKH = @id";
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@id", id);
-        cmd.Parameters.AddWithValue("@name", fullName.Trim());
-        cmd.Parameters.AddWithValue("@birth", birthDate.HasValue ? birthDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
-        cmd.Parameters.AddWithValue("@phone", (object?)phoneNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@addr", (object?)shippingAddress ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@name", dto.FullName.Trim());
+        cmd.Parameters.AddWithValue("@birth", dto.BirthDate.HasValue ? dto.BirthDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
+        cmd.Parameters.AddWithValue("@phone", (object?)dto.PhoneNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object?)dto.Address ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@accId", (object?)accountId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
-    }
-
-    public void UpdateCustomer(string id, string fullName, string? phoneNumber, string? shippingAddress, int? accountId)
-    {
-        UpdateCustomer(id, fullName, null, phoneNumber, shippingAddress, accountId);
     }
 
     public void DeleteCustomer(string id, int? accountId)

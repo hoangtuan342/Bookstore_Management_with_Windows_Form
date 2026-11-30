@@ -39,7 +39,14 @@ namespace TrangSach.BUS
             var accountId = dao.Users.CreateAccount(userName, email, passwordHash, roleId.Value, "Active");
 
             var customerId = $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
-            dao.Users.InsertCustomer(customerId, command.FullName.Trim(), command.PhoneNumber?.Trim(), null, accountId);
+            dao.Users.InsertCustomer(new SaveCustomerDto
+            {
+                Id = customerId,
+                FullName = command.FullName.Trim(),
+                PhoneNumber = command.PhoneNumber?.Trim(),
+                UserName = userName,
+                Email = email
+            }, accountId);
 
             return new AuthenticatedAccountDto(accountId, userName, email, "Customer", customerId);
         }
@@ -81,7 +88,17 @@ namespace TrangSach.BUS
             }
 
             var employeeId = $"NV{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
-            dao.Users.InsertEmployee(employeeId, lastName, firstName, null, null, null, "Active", 0m, accountId);
+            dao.Users.InsertEmployee(new SaveEmployeeDto
+            {
+                Id = employeeId,
+                LastName = lastName,
+                FirstName = firstName,
+                AccountStatus = "Active",
+                BaseSalary = 0m,
+                UserName = userName,
+                Email = email,
+                RoleName = StaffRoles.Manager
+            }, accountId);
 
             return new AuthenticatedAccountDto(accountId, userName, email, StaffRoles.Manager, null);
         }

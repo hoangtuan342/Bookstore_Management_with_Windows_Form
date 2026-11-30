@@ -128,7 +128,13 @@ namespace TrangSach.BUS
                 var newCusId = $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
                 try
                 {
-                    _dao.Users.InsertCustomer(newCusId, customerName, command.ReceiverPhone?.Trim(), command.ShippingAddress?.Trim(), null);
+                    _dao.Users.InsertCustomer(new SaveCustomerDto
+                    {
+                        Id = newCusId,
+                        FullName = customerName,
+                        PhoneNumber = command.ReceiverPhone?.Trim(),
+                        Address = command.ShippingAddress?.Trim()
+                    }, null);
                     customerId = newCusId;
                 }
                 catch
