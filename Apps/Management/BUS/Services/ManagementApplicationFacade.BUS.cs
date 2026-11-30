@@ -21,8 +21,6 @@ public sealed class ManagementApplicationFacade : IDisposable
     public void InitializeDatabase() => DbConnection.TestConnection();
 
     // Synchronous reads (Phong cách thiết kế 3 lớp truyền thống)
-    public ManagerDashboardDto GetDashboard(bool refresh = false) =>
-        ReadCached("dashboard", () => Manager.GetDashboard(), refresh);
     public List<BookItemDto> GetBooks(bool refresh = false) =>
         ReadCached("books", () => Manager.GetBooks(), refresh);
     public List<ManagerCustomerDto> GetCustomers(bool refresh = false) =>

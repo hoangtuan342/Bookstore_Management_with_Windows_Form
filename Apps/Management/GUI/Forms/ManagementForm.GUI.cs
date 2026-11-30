@@ -20,7 +20,7 @@ public partial class ManagementForm : Form
 
             var allowedPages = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                "dashboard", "books", "authors", "customers", "employees", "orders", "receipts",
+                "books", "authors", "customers", "employees", "orders", "receipts",
                 "reports", "references", "suppliers", "promotions", "vouchers", "audit-logs"
             };
             if (!allowedPages.Contains(args[1]))
@@ -49,7 +49,6 @@ public partial class ManagementForm : Form
     private readonly Label _status = new();
     private readonly TabControl _tabs = new();
     private readonly Dictionary<TabPage, Button> _navigationButtons = [];
-    private DashboardPageForm? _dashboardView;
     private DataGridView _booksGrid = new();
     private DataGridView _authorsGrid = new();
     private DataGridView _customersGrid = new();

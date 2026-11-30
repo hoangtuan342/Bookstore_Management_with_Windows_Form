@@ -6,14 +6,6 @@ namespace TrangSach.Management.GUI;
 
 public partial class ManagementForm
 {
-    private void LoadDashboard(bool refresh = false)
-    {
-        var summary = _services.GetDashboard(refresh);
-        var trend = _services.Manager.GetReport(7);
-        _dashboardView?.ShowDashboard(summary, trend);
-        _status.Text = $"Tổng quan đã cập nhật · SQL Server: {_services.DatabaseConnectionCaption}";
-    }
-
     private void LoadBooks(bool refresh = false) => _booksGrid.DataSource = _services.GetBooks(refresh).ToList();
 
     private void LoadAuthors(bool refresh = false) => _authorsGrid.DataSource = _services.GetAuthors(refresh).ToList();

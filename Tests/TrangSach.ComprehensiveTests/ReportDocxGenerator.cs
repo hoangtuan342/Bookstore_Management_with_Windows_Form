@@ -120,77 +120,69 @@ public static class ReportDocxGenerator
         // CHỨC NĂNG 1
         AddHeading2(doc, "1. Chức năng Quản lý Bán hàng & Lập Hóa đơn (Form Main - Sub 1-n)");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Đây là phân hệ cốt lõi của phần mềm, phục vụ quá trình bán hàng trực tiếp tại quầy hoặc tạo đơn đặt trước. Cho phép nhân viên chọn khách hàng, chọn nhân viên lập đơn, thêm nhiều đầu sách vào giỏ hàng chi tiết, tự động kiểm tra lượng tồn trong kho, áp dụng mã voucher giảm giá, chọn phương thức thanh toán và lưu dữ liệu đồng thời vào 2 bảng HD và CTHD trong cùng một SqlTransaction an toàn.");
+                          "Phục vụ bán hàng tại quầy và tạo đơn hàng. Cho phép chọn khách hàng, nhân viên, thêm sách vào giỏ chi tiết, tự động kiểm tra tồn kho, áp dụng voucher giảm giá và lưu đồng thời vào 2 bảng HD và CTHD trong cùng một SqlTransaction an toàn.");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• Form Danh sách (Master-Detail): DataGridView phía trên hiển thị danh sách hóa đơn (Mã HĐ, Khách hàng, Ngày tạo, Tổng tiền, Trạng thái đơn, Trạng thái thanh toán). DataGridView phía dưới hiển thị chi tiết các cuốn sách của hóa đơn được chọn (Tên sách, Đơn giá, Số lượng, Thành tiền). Khi click vào 1 dòng hóa đơn, sự kiện SelectionChanged lập tức nạp danh sách 'n' dòng sản phẩm tương ứng.\n" +
-                          "• Form Lập đơn (OrderEditorForm): ComboBox Khách hàng kèm nút ba chấm [...] tra cứu nhanh; ComboBox Nhân viên lập đơn; TextBox Số điện thoại, Địa chỉ giao hàng; ComboBox Phương thức thanh toán (COD / Chuyển khoản); ComboBox Trạng thái thanh toán (Chưa thanh toán / Đã thanh toán / Chờ xác nhận CK); ComboBox Sách kèm nút ba chấm [...] tra cứu; NumericUpDown Số lượng; DataGridView danh sách chi tiết đơn; Nút Lưu đơn hàng; Nút Hủy.");
+                          "• Form Danh sách (Master-Detail): DataGridView trên hiển thị danh sách hóa đơn (Mã HĐ, Khách hàng, Ngày tạo, Tổng tiền, Trạng thái). DataGridView dưới hiển thị chi tiết các cuốn sách của hóa đơn được chọn (Tên sách, Đơn giá, Số lượng, Thành tiền). Click 1 dòng hóa đơn lập tức nạp danh sách n dòng chi tiết.\n" +
+                          "• Form Lập đơn (OrderEditorForm): ComboBox Khách hàng kèm nút [...] tra cứu; ComboBox Nhân viên; TextBox SĐT, Địa chỉ; ComboBox Phương thức & Trạng thái thanh toán; ComboBox Sách kèm nút [...] tra cứu; NumericUpDown Số lượng; DataGridView chi tiết đơn; Nút Lưu và Hủy.");
         AddParagraph(doc, "c. Thuyết minh công thức tính toán:\n" +
-                          "• Thành tiền từng cuốn sách trong hóa đơn:  ThanhTien_dong = SoLuong × DonGiaBan\n" +
-                          "• Tổng tiền hàng trước giảm:               TongTienHang = ∑ (SoLuong_i × DonGiaBan_i)\n" +
-                          "• Số tiền chiết khấu từ Voucher:          TienGiamGia = TongTienHang × (PhanTramGiam / 100)\n" +
-                          "• Tổng tiền thanh toán cuối cùng:          ThanhToan = TongTienHang - TienGiamGia + PhiVanChuyen\n" +
-                          "• Tự động trừ tồn kho (Yêu cầu 6.a):      SoLuongTon_moi = SoLuongTon_cu - SoLuongBan  (Khi tạo đơn hàng)\n" +
-                          "• Tự động hoàn kho (Rollback Stock):       SoLuongTon_moi = SoLuongTon_cu + SoLuongBan  (Khi hủy đơn hàng)");
-        AddParagraph(doc, "d. Đặc tả hàm nghiệp vụ nòng cốt (Tầng DAO & BUS):\n" +
-                          "• Tên hàm: OrderDao.InsertOrder(string orderId, DateTime createdAt, string? customerId, string? employeeId, string? voucherId, decimal subtotal, decimal discount, decimal shippingFee, decimal total, string paymentMethod, string paymentStatus, string orderStatus, string shippingAddress, string receiverPhone, List<OrderItemCommandDto> items)\n" +
-                          "• Đầu vào: Mã đơn hàng (string), Thời gian tạo (DateTime), Mã khách (string), Mã nhân viên (string), Mã voucher (string), Tiền hàng (decimal), Giảm giá (decimal), Phí ship (decimal), Tổng tiền (decimal), Hình thức TT, Trạng thái đơn, Danh sách mặt hàng (List<OrderItemCommandDto>).\n" +
-                          "• Xử lý: Khởi tạo SqlTransaction từ DbConnection.Open(); Chạy lệnh INSERT vào bảng HD; Duyệt từng phần tử trong danh sách items để INSERT vào CTHD; Thực thi câu lệnh UPDATE Sach SET SLCo = SLCo - @qty WHERE MaSach = @bookId; Kiểm tra nếu số lượng tồn < 0 thì thực hiện tran.Rollback() và ném ngoại lệ InvalidOperationException; Nếu thành công gọi tran.Commit().\n" +
-                          "• Đầu ra: Không trả về (void) hoặc throw Exception nếu có lỗi.");
+                          "• Thành tiền từng cuốn sách: ThanhTien_dong = SoLuong × DonGiaBan\n" +
+                          "• Tổng tiền hàng trước giảm: TongTienHang = ∑ (SoLuong_i × DonGiaBan_i)\n" +
+                          "• Tiền chiết khấu Voucher: TienGiamGia = TongTienHang × (PhanTramGiam / 100)\n" +
+                          "• Tổng thanh toán cuối cùng: ThanhToan = TongTienHang - TienGiamGia + PhiVanChuyen\n" +
+                          "• Tự động trừ tồn kho (Yêu cầu 6.a): SoLuongTon_moi = SoLuongTon_cu - SoLuongBan (Khi tạo đơn)\n" +
+                          "• Tự động hoàn kho (Rollback Stock): SoLuongTon_moi = SoLuongTon_cu + SoLuongBan (Khi hủy đơn)");
+        AddParagraph(doc, "d. Đặc tả hàm nghiệp vụ nòng cốt (OrderDao.InsertOrder):\n" +
+                          "• Đầu vào: Mã đơn, Thời gian, Mã khách, Mã NV, Mã voucher, Tiền hàng, Giảm giá, Phí ship, Tổng tiền, Hình thức TT, Trạng thái, Danh sách mặt hàng.\n" +
+                          "• Xử lý: Mở SqlTransaction; INSERT vào bảng HD; Duyệt từng mặt hàng để INSERT vào CTHD; UPDATE Sach SET SLCo = SLCo - @qty WHERE MaSach = @bookId; Nếu tồn < 0 rollback giao dịch; nếu thành công commit giao dịch.\n" +
+                          "• Đầu ra: Ghi nhận đơn hàng thành công, cập nhật tồn kho tức thì.");
 
         // CHỨC NĂNG 2
         AddHeading2(doc, "2. Chức năng Nút [...] Tra cứu thông tin & Truyền dữ liệu bằng biến Static");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Đáp ứng trực tiếp Yêu cầu 4 trong Đề án: 'Tạo nút [...] hỗ trợ tìm kiếm -> lấy thông tin -> điền form: sử dụng biến static'. Chức năng cho phép nhân viên tại màn hình lập hóa đơn khi không nhớ chính xác Mã KH hoặc Mã Sách có thể bấm nút [...] để mở hộp thoại tra cứu trực quan, tìm kiếm nhanh và chọn để hệ thống tự động điền ngược dữ liệu về Form chính.");
+                          "Đáp ứng trực tiếp Yêu cầu 4 trong Đề án: 'Tạo nút [...] hỗ trợ tìm kiếm -> lấy thông tin -> điền form: sử dụng biến static'. Cho phép mở hộp thoại tra cứu trực quan khi không nhớ chính xác Mã KH hoặc Mã Sách, tự động điền ngược dữ liệu về Form chính.");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• Form con (QuickLookupDialogForm): TextBox ô tìm kiếm đa năng phía trên; DataGridView hiển thị danh sách kết quả; Nút 'Chọn' (btnSelect) và Nút 'Đóng' (btnCancel).\n" +
-                          "• Cấu trúc biến Static trên Form con:\n" +
-                          "   public static string? SelectedId { get; set; }\n" +
-                          "   public static string? SelectedName { get; set; }\n" +
-                          "   public static string? SelectedExtra { get; set; }");
+                          "• Form con (QuickLookupDialogForm): TextBox tìm kiếm đa năng; DataGridView kết quả; Nút 'Chọn' và 'Đóng'.\n" +
+                          "• Cấu trúc biến Static trên Form con: public static string? SelectedId, SelectedName, SelectedExtra;");
         AddParagraph(doc, "c. Thuyết minh cách thức hoạt động & Truyền dữ liệu Static:\n" +
-                          "• Bước 1: Người dùng nhấn nút [...] cạnh ô Khách hàng hoặc ô Sách trên Form OrderEditorForm.\n" +
-                          "• Bước 2: Form cha tạo DataTable dữ liệu nguồn và khởi tạo QuickLookupDialogForm, gọi dlg.ShowDialog(this).\n" +
-                          "• Bước 3: Người dùng nhập từ khóa vào ô tìm kiếm, DataView.RowFilter lọc dữ liệu tức thời. Người dùng nhấp đúp chuột hoặc chọn dòng rồi bấm 'Chọn'.\n" +
-                          "• Bước 4: Sự kiện DoSelect gán giá trị Mã vào QuickLookupDialogForm.SelectedId, Tên vào QuickLookupDialogForm.SelectedName, SĐT/Đơn giá vào QuickLookupDialogForm.SelectedExtra rồi đóng Form con.\n" +
-                          "• Bước 5: Form cha kiểm tra dlg.DialogResult == DialogResult.OK, truy xuất trực tiếp các biến static QuickLookupDialogForm.SelectedId để gán ComboBox.SelectedValue và điền TextBox Số điện thoại, Địa chỉ.");
-        AddParagraph(doc, "d. Đặc tả hàm thực thi:\n" +
-                          "• Tên hàm: QuickLookupDialogForm.DoSelect(string idCol, string nameCol, string? extraCol)\n" +
-                          "• Đầu vào: Tên cột Mã (idCol), Tên cột Tên (nameCol), Tên cột thông tin phụ (extraCol).\n" +
-                          "• Xử lý: Lấy dòng được chọn từ DataGridView.CurrentRow; Trích xuất giá trị các cột; Gán vào 3 thuộc tính static; Đặt DialogResult = DialogResult.OK; Gọi Close().\n" +
-                          "• Đầu ra: Cập nhật trạng thái các biến static để form gọi sử dụng.");
+                          "• Bước 1: Người dùng nhấn nút [...] cạnh ô Khách hàng hoặc Sách trên Form chính.\n" +
+                          "• Bước 2: Form cha nạp DataTable nguồn và gọi dlg.ShowDialog(this).\n" +
+                          "• Bước 3: Người dùng nhập từ khóa tìm kiếm, nhấp đúp hoặc chọn dòng rồi bấm 'Chọn'.\n" +
+                          "• Bước 4: Sự kiện DoSelect gán giá trị vào QuickLookupDialogForm.SelectedId/SelectedName rồi đóng Form con.\n" +
+                          "• Bước 5: Form cha đọc biến static SelectedId/SelectedName để gán giá trị tương ứng lên ComboBox và TextBox.");
+        AddParagraph(doc, "d. Đặc tả hàm thực thi (QuickLookupDialogForm.DoSelect):\n" +
+                          "• Đầu vào: Tên cột Mã (idCol), Tên cột Tên (nameCol), Tên cột phụ (extraCol).\n" +
+                          "• Xử lý: Lấy dòng được chọn từ DataGridView; Gán vào các thuộc tính static; Đặt DialogResult = OK; Đóng form.\n" +
+                          "• Đầu ra: Truyền dữ liệu an toàn về form gọi thông qua biến static.");
 
         // CHỨC NĂNG 3
         AddHeading2(doc, "3. Chức năng Quản lý Nhập hàng & Phiếu nhập kho (PNH - CTPNH)");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Quản lý việc mua sách số lượng lớn từ các Nhà cung cấp (NXB Trẻ, Kim Đồng, Nhã Nam...). Cho phép tạo phiếu nhập hàng, quản lý danh sách chi tiết các cuốn sách nhập và tự động gia tăng số lượng tồn trong kho khi nhập hàng hoàn tất.");
+                          "Quản lý nhập sách số lượng lớn từ các Nhà cung cấp. Cho phép tạo phiếu nhập hàng, quản lý danh sách chi tiết các cuốn sách nhập và tự động tăng tồn kho khi nhập hàng hoàn tất.");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• ComboBox Nhà cung cấp, ComboBox Nhân viên phụ trách nhập kho, DateTimePicker Ngày nhập, DataGridView danh sách chi tiết mặt hàng nhập (Mã sách, Tên sách, Đơn vị tính, Số lượng nhập, Đơn giá nhập, Thành tiền), TextBox Tổng chi phí phiếu nhập.");
+                          "• ComboBox Nhà cung cấp, ComboBox Nhân viên nhập kho, DateTimePicker Ngày nhập, DataGridView chi tiết mặt hàng nhập (Mã sách, Tên sách, ĐVT, Số lượng, Đơn giá nhập, Thành tiền), TextBox Tổng chi phí phiếu nhập.");
         AddParagraph(doc, "c. Thuyết minh công thức tính toán:\n" +
-                          "• Thành tiền dòng sách nhập:        ThanhTienNhap = SoLuongNhap × DonGiaNhap\n" +
-                          "• Tổng tiền phiếu nhập kho:         TongChiPhiNhap = ∑ (SoLuongNhap_i × DonGiaNhap_i)\n" +
+                          "• Thành tiền dòng sách nhập: ThanhTienNhap = SoLuongNhap × DonGiaNhap\n" +
+                          "• Tổng tiền phiếu nhập: TongChiPhiNhap = ∑ (SoLuongNhap_i × DonGiaNhap_i)\n" +
                           "• Tự động tăng tồn kho (Yêu cầu 6.b): SoLuongTon_moi = SoLuongTon_cu + SoLuongNhap");
-        AddParagraph(doc, "d. Đặc tả hàm nghiệp vụ:\n" +
-                          "• Tên hàm: InventoryDao.InsertReceipt(string receiptId, DateTime createdAt, string supplierId, string? employeeId, decimal totalAmount, List<ReceiptLineCommandDto> items)\n" +
+        AddParagraph(doc, "d. Đặc tả hàm nghiệp vụ (InventoryDao.InsertReceipt):\n" +
                           "• Đầu vào: Mã phiếu nhập, Ngày tạo, Mã NCC, Mã NV, Tổng tiền, Danh sách mặt hàng.\n" +
-                          "• Xử lý: Mở SqlTransaction; INSERT vào bảng PNH; Lặp duyệt INSERT CTPNH; Thực thi UPDATE Sach SET SLCo = SLCo + @qty WHERE MaSach = @bookId; Commit giao dịch.\n" +
-                          "• Đầu ra: Ghi nhận phiếu nhập thành công và cập nhật tồn kho tức thì.");
+                          "• Xử lý: Mở SqlTransaction; INSERT vào bảng PNH; Duyệt INSERT CTPNH; UPDATE Sach SET SLCo = SLCo + @qty WHERE MaSach = @bookId; Commit giao dịch.\n" +
+                          "• Đầu ra: Lưu phiếu nhập và cập nhật tăng tồn kho hệ thống.");
 
         // CHỨC NĂNG 4
         AddHeading2(doc, "4. Chức năng Quản lý Danh mục Sách & Ràng buộc Xóa / Ẩn");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Hiển thị danh sách ấn phẩm, hỗ trợ tìm kiếm theo tiêu đề, tác giả, thể loại. Cho phép Thêm sách mới, Sửa thông tin giá bán/tác giả/hình ảnh, Ẩn sách (ngừng kinh doanh) và Xóa sách có kiểm tra ràng buộc giao dịch.");
+                          "Hiển thị danh sách ấn phẩm, hỗ trợ tìm kiếm, Thêm sách mới, Sửa thông tin giá bán/tác giả/hình ảnh, Ẩn sách (ngừng kinh doanh) và Xóa sách có kiểm tra ràng buộc giao dịch.");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• Form Danh sách (BooksPageForm): Bảng DataGridView hiển thị danh mục sách kèm cột hình ảnh bìa sách; Thanh công cụ tìm kiếm; ComboBox lọc thể loại; Nút Thêm mới; Nút Sửa; Nút Đổi trạng thái Ẩn/Hiện; Nút Xóa; Nút Xuất Excel; Nút Nhập Excel.\n" +
-                          "• Form Biên tập (BookEditDialog): Ô nhập Tên sách, ComboBox Thể loại, ComboBox NXB, TextBox chọn nhiều Tác giả, NumericUpDown Giá bán, TextBox ISBN, TextBox Đơn vị tính, TextBox Mô tả nội dung sách.");
+                          "• Form Danh sách (BooksPageForm): DataGridView hiển thị danh mục sách và ảnh bìa; Thanh tìm kiếm; ComboBox lọc thể loại; Nút Thêm, Sửa, Đổi trạng thái Ẩn/Hiện, Xóa, Xuất/Nhập Excel.\n" +
+                          "• Form Biên tập (BookEditDialog): Tên sách, Thể loại, NXB, Tác giả, Giá bán, ISBN, ĐVT, Mô tả.");
         AddParagraph(doc, "c. Thuyết minh kiểm tra ràng buộc xóa sách (Integrity Business Rules):\n" +
-                          "Trong kinh doanh, một mặt hàng khi đã phát sinh hóa đơn bán hàng hoặc phiếu nhập kho thì TUYỆT ĐỐI không được phép xóa cứng (Hard Delete) khỏi cơ sở dữ liệu vì sẽ gây lỗi mồ côi khóa ngoại (Foreign Key Orphan) và làm sai lệch lịch sử báo cáo tài chính. Do đó, hệ thống áp dụng cơ chế bảo vệ hai tầng:\n" +
-                          "  - Nếu BookHasTransactions(bookId) == true: Hệ thống ngăn chặn thao tác xóa và hiển thị thông báo hướng dẫn người dùng sử dụng tính năng 'Ẩn sách' (Soft Delete / Ngừng kinh doanh).\n" +
-                          "  - Nếu BookHasTransactions(bookId) == false (sách mới tạo chưa có phát sinh mua bán): Hệ thống cho phép xóa an toàn.");
-        AddParagraph(doc, "d. Đặc tả hàm nghiệp vụ:\n" +
-                          "• Tên hàm: AdminBookService.DeleteBook(string id)\n" +
+                          "• Nếu sách đã có phát sinh hóa đơn bán hoặc phiếu nhập: Ngăn chặn xóa cứng (tránh lỗi khóa ngoại) và thông báo người dùng sử dụng tính năng 'Ẩn sách' (Soft Delete).\n" +
+                          "• Nếu sách mới tạo chưa có giao dịch: Cho phép xóa an toàn khỏi CSDL.");
+        AddParagraph(doc, "d. Đặc tả hàm nghiệp vụ (AdminBookService.DeleteBook):\n" +
                           "• Đầu vào: Mã sách cần xóa (string id).\n" +
-                          "• Xử lý: Kiểm tra sách có tồn tại trong bộ nhớ RAM không; Gọi _dao.Catalog.BookHasTransactions(id) truy vấn EXISTS trong CTHD và CTPNH; Nếu có trả về lỗi; Nếu không gọi _dao.Catalog.DeleteBook(id) xóa khỏi bảng TacGiaSach và bảng Sach; Đồng bộ làm mới lại List<BookItemDto> trong RAM.\n" +
-                          "• Đầu ra: Xóa thành công hoặc thông báo lỗi ràng buộc.");
+                          "• Xử lý: Kiểm tra BookHasTransactions(id); Nếu có trả về lỗi; Nếu không tiến hành xóa khỏi bảng TacGiaSach và Sach; Đồng bộ làm mới bộ nhớ đệm RAM.\n" +
+                          "• Đầu ra: Xóa thành công hoặc thông báo hướng dẫn ẩn sách.");
 
         // CHỨC NĂNG 5
         AddHeading2(doc, "5. Chức năng Tìm kiếm trên Danh sách (List<T>) trong tầng Nghiệp vụ BUS");
@@ -253,54 +245,51 @@ public static class ReportDocxGenerator
 
         // CHỨC NĂNG 8
         AddHeading2(doc, "8. Chức năng Xuất - Nhập Excel và Xuất Báo cáo PDF (Yêu cầu 11 & 12)");
-        AddParagraph(doc, "• Xuất - Nhập Excel (1 điểm): Ứng dụng tích hợp thư viện NPOI cho phép xuất toàn bộ danh mục Sách, báo cáo tài chính hàng tháng/quý ra các định dạng file Excel chuẩn (.xlsx, .xls) và file văn bản (.csv). Hệ thống hỗ trợ đọc file Excel bên ngoài để nạp hàng loạt sách mới vào CSDL chỉ trong một thao tác.\n" +
-                          "• Xuất PDF & In hóa đơn (1 điểm): Tích hợp tính năng xem trước bản in (PrintPreviewDialog) và in trực tiếp ra máy in hoặc kết xuất thành file PDF qua máy in ảo (Microsoft Print to PDF). Hỗ trợ in Hóa đơn bán lẻ cho khách, in Phiếu nhập kho giao nhận với nhà cung cấp và xuất toàn bộ 4 biểu đồ báo cáo tài chính ra tài liệu PDF chất lượng cao.");
+        AddParagraph(doc, "• Xuất - Nhập Excel (1đ): Tích hợp NPOI xuất danh mục Sách, báo cáo tháng/quý ra file Excel (.xlsx, .xls) và .csv. Hỗ trợ nạp hàng loạt sách từ Excel vào CSDL.\n" +
+                          "• Xuất PDF & In hóa đơn (1đ): Tích hợp PrintPreviewDialog in Hóa đơn bán lẻ, Phiếu nhập kho và xuất toàn bộ 4 biểu đồ báo cáo tài chính ra file PDF.");
 
         // CHỨC NĂNG 9
         AddHeading2(doc, "9. Chức năng Quản lý Nhân sự & Phân quyền Tài khoản Đăng nhập");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Phân hệ quản trị nhân sự cho phép Chủ cửa hàng (Manager) theo dõi hồ sơ nhân viên, ngày vào làm, chức vụ, bộ phận, mức lương cơ bản và tài khoản liên kết đăng nhập. Hệ thống triển khai cơ chế kiểm soát truy cập dựa trên vai trò (Role-Based Access Control - RBAC) nghiêm ngặt giữa Manager, Staff và Warehouse.");
+                          "Theo dõi hồ sơ nhân viên, ngày vào làm, chức vụ, bộ phận, lương cơ bản và tài khoản liên kết. Phân quyền vai trò chặt chẽ giữa Manager, Staff và Warehouse.");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• DataGridView danh sách nhân viên; Ô tìm kiếm theo Mã NV, Họ tên, SĐT, Email; ComboBox lọc theo chức vụ và trạng thái làm việc (Đang làm việc / Đã nghỉ việc).\n" +
-                          "• Form cập nhật thông tin nhân viên: Mã NV (tự sinh không trùng), Họ và tên, Ngày sinh (kiểm tra đủ tuổi lao động qua ThamSo 'TuoiToiThieuNhanVien'), Giới tính, Địa chỉ cư trú, Số điện thoại di động, Email, Lương cơ bản, ComboBox Vai trò và Nút cấp tài khoản hệ thống.");
+                          "• DataGridView danh sách nhân viên; Ô tìm kiếm đa năng; ComboBox lọc theo chức vụ và trạng thái làm việc.\n" +
+                          "• Form cập nhật nhân viên: Mã NV (tự sinh), Họ tên, Ngày sinh (kiểm tra đủ tuổi lao động qua ThamSo 'TuoiToiThieuNhanVien'), Giới tính, Địa chỉ, SĐT, Email, Lương cơ bản, ComboBox Vai trò và Nút cấp tài khoản.");
         AddParagraph(doc, "c. Thuyết minh công thức và Quy tắc nghiệp vụ:\n" +
-                          "• Kiểm tra tuổi hợp pháp:  TuoiNhanVien = Year(Today) - Year(NgaySinh) >= TuoiToiThieu (quy định trong dbo.ThamSo)\n" +
-                          "• Mã hóa bảo mật tài khoản: Mật khẩu người dùng được băm (hash) kết hợp mã muối ngẫu nhiên (salt) chuẩn PBKDF2 / SHA-256 trước khi lưu xuống CSDL, ngăn chặn hoàn toàn nguy cơ lộ lọt thông tin khi bị sao chép dữ liệu.");
+                          "• Kiểm tra tuổi hợp pháp: TuoiNhanVien = Year(Today) - Year(NgaySinh) >= TuoiToiThieu (quy định trong dbo.ThamSo)\n" +
+                          "• Bảo mật tài khoản: Mật khẩu được băm (hash) kết hợp muối ngẫu nhiên (salt) chuẩn PBKDF2 / SHA-256 trước khi lưu xuống CSDL.");
         AddParagraph(doc, "d. Đặc tả hàm thực thi:\n" +
-                          "• Tên hàm: EmployeeDao.Insert(ManagerEmployeeDto dto) và AccountDao.CreateAccount(...)\n" +
-                          "• Đầu vào: Thông tin hồ sơ nhân viên và DTO tài khoản.\n" +
-                          "• Xử lý: Kiểm tra trùng mã NV, trùng Email, trùng Số điện thoại; Mở giao dịch SqlTransaction; Thêm bản ghi TaiKhoan; Thêm bản ghi NV; Commit giao dịch.\n" +
-                          "• Đầu ra: Tạo mới nhân viên và cấp quyền truy cập phần mềm thành công.");
+                          "• Tên hàm: EmployeeDao.Insert và AccountDao.CreateAccount\n" +
+                          "• Xử lý: Kiểm tra trùng mã NV, Email, SĐT; Mở SqlTransaction; Thêm TaiKhoan; Thêm NV; Commit giao dịch.\n" +
+                          "• Đầu ra: Tạo mới nhân viên và cấp tài khoản thành công.");
 
         // CHỨC NĂNG 10
         AddHeading2(doc, "10. Chức năng Quản lý Khách hàng & Tích lũy Điểm thưởng Thành viên");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Quản lý hồ sơ khách hàng thân thiết, lịch sử giao dịch và tích điểm thưởng sau mỗi lần mua sắm. Cửa hàng có thể phân hạng khách hàng (Thường, Bạc, Vàng, Kim Cương) để áp dụng các chính sách chiết khấu chăm sóc khách hàng tốt hơn.");
+                          "Quản lý hồ sơ khách hàng thân thiết, lịch sử giao dịch và tích điểm thưởng sau mỗi lần mua sắm để tự động nâng hạng thành viên (Thường, Bạc, Vàng, Kim Cương).");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• DataGridView danh sách khách hàng (Mã KH, Tên KH, Số điện thoại, Địa chỉ, Điểm tích lũy, Tổng chi tiêu, Hạng thành viên); Ô tìm kiếm đa năng; Nút Thêm mới; Nút Sửa; Nút Xuất Excel; Nút Xem lịch sử đơn mua hàng.");
+                          "• DataGridView danh sách khách hàng (Mã KH, Tên KH, SĐT, Địa chỉ, Điểm tích lũy, Hạng thành viên); Ô tìm kiếm đa năng; Nút Thêm, Sửa, Xuất Excel, Xem lịch sử đơn.");
         AddParagraph(doc, "c. Công thức tính lũy điểm thưởng:\n" +
-                          "• Tỷ lệ quy đổi điểm (ThamSo):       1 Điểm = 10,000 VNĐ chi tiêu\n" +
-                          "• Điểm thưởng cộng thêm:            DiemMoi = TongTienThanhToan / HeSoQuyDoi\n" +
-                          "• Điểm tích lũy tổng cộng:          DiemHienTai = DiemCu + DiemMoi\n" +
-                          "• Nâng hạng thành viên tự động:     >= 1,000 điểm: Bạc | >= 3,000 điểm: Vàng | >= 5,000 điểm: Kim Cương.");
+                          "• Điểm thưởng cộng thêm: DiemMoi = TongTienThanhToan / 10,000\n" +
+                          "• Điểm tích lũy: DiemHienTai = DiemCu + DiemMoi\n" +
+                          "• Nâng hạng tự động: >= 1,000 điểm: Bạc | >= 3,000 điểm: Vàng | >= 5,000 điểm: Kim Cương.");
         AddParagraph(doc, "d. Đặc tả hàm thực thi:\n" +
                           "• Tên hàm: CustomerDao.UpdateLoyaltyPoints(string customerId, int addedPoints)\n" +
-                          "• Đầu vào: Mã khách hàng (customerId), Điểm số cộng thêm (addedPoints).\n" +
                           "• Xử lý: UPDATE KH SET DiemThuong = DiemThuong + @points WHERE MaKH = @id.\n" +
-                          "• Đầu ra: Điểm thưởng được cập nhật tức thời sau khi thanh toán hóa đơn.");
+                          "• Đầu ra: Điểm thưởng được cập nhật tức thời sau khi thanh toán.");
 
         // CHỨC NĂNG 11
         AddHeading2(doc, "11. Chức năng Quản lý Chương trình Khuyến mãi & Mã giảm giá Voucher");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Cho phép nhà quản lý tạo các mã voucher giảm giá theo phần trăm hoặc theo số tiền cố định, giới hạn thời gian áp dụng (Từ ngày -> Đến ngày), giới hạn số lượt sử dụng tối đa và điều kiện giá trị đơn hàng tối thiểu.");
+                          "Tạo các mã voucher giảm giá theo phần trăm hoặc số tiền, giới hạn thời gian áp dụng, số lượt dùng tối đa và điều kiện giá trị đơn hàng tối thiểu.");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• TextBox Mã Voucher, TextBox Tên chương trình, NumericUpDown Phần trăm giảm, NumericUpDown Giảm tối đa, NumericUpDown Đơn hàng tối thiểu, DateTimePicker Ngày bắt đầu, DateTimePicker Ngày kết thúc, NumericUpDown Số lượt phát hành, CheckBox Kích hoạt trạng thái.");
+                          "• TextBox Mã Voucher, Tên chương trình, NumericUpDown Phần trăm giảm, Giảm tối đa, Đơn hàng tối thiểu, DateTimePicker Ngày bắt đầu, Ngày kết thúc, Lượt dùng tối đa.");
         AddParagraph(doc, "c. Thuật toán kiểm tra hợp lệ của Voucher khi thanh toán:\n" +
-                          "• Bước 1: Kiểm tra mã voucher có tồn tại trong CSDL và Trạng thái == Đang áp dụng.\n" +
-                          "• Bước 2: Kiểm tra thời gian:  NgayBatDau <= DateTime.Now <= NgayKetThuc.\n" +
-                          "• Bước 3: Kiểm tra lượt dùng:   SoLuotDaDung < SoLuotToiDa.\n" +
-                          "• Bước 4: Kiểm tra điều kiện:   TongTienDonHang >= DonHangToiThieu.\n" +
-                          "• Bước 5: Nếu thỏa mãn, tính toán số tiền giảm: Giam = Min(TongTien * PhanTram / 100, GiamToiDa). Nếu không, thông báo lý do từ chối cụ thể.");
+                          "• Bước 1: Kiểm tra mã voucher tồn tại trong CSDL và trạng thái đang áp dụng.\n" +
+                          "• Bước 2: Kiểm tra thời gian hiệu lực: NgayBatDau <= DateTime.Now <= NgayKetThuc.\n" +
+                          "• Bước 3: Kiểm tra lượt dùng: SoLuotDaDung < SoLuotToiDa.\n" +
+                          "• Bước 4: Kiểm tra điều kiện: TongTienDonHang >= DonHangToiThieu.\n" +
+                          "• Bước 5: Tính số tiền giảm: Giam = Min(TongTien * PhanTram / 100, GiamToiDa).");
 
         // =========================================================================
         // PHẦN IV: HƯỚNG DẪN CÀI ĐẶT VÀ KIẾN TRÚC 3 LỚP

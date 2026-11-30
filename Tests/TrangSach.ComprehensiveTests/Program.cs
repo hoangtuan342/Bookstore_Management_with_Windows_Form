@@ -169,12 +169,9 @@ public class Program
                 Assert(report.ProductSalesByQuarter != null, "Dữ liệu tiêu thụ sản phẩm theo quý (5.d)");
             });
 
-            // 8. Phân hệ Dashboard & Nhật ký hệ thống
-            await RunTestCategoryAsync("8. Dashboard & Nhật ký hệ thống", () =>
+            // 8. Phân hệ Nhật ký kiểm toán & Tra cứu chung
+            await RunTestCategoryAsync("8. Nhật ký kiểm toán & Tra cứu chung", () =>
             {
-                var dashboard = facade.GetDashboard(true);
-                Assert(dashboard != null, "Lấy số liệu Dashboard tổng quan");
-
                 var logs = facade.GetAuditLogs(true);
                 Assert(logs != null, "Lấy nhật ký kiểm toán hệ thống (Audit Logs)");
 

@@ -6,7 +6,6 @@ namespace TrangSach.Management.BUS;
 public sealed class ManagementOperationsService(ManagementBusinessService dispatch)
 {
     // Synchronous operations forwarding
-    public ManagerDashboardDto GetDashboard() => dispatch.GetDashboard();
     public List<ManagerAuditLogDto> GetAuditLogs() => dispatch.GetAuditLogs();
     public List<BookItemDto> GetBooks() => dispatch.GetManagerBooks();
     public List<BookItemDto> GetBooksForPromotions() => GetBooks();

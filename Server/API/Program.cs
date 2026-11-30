@@ -35,7 +35,6 @@ builder.Services.AddScoped<AuditLogDao>();
 // Đăng ký các dịch vụ tầng nghiệp vụ BUS
 builder.Services.AddScoped<BookPricingService>();
 builder.Services.AddScoped<BookCatalogService>();
-builder.Services.AddScoped<AdminDashboardService>();
 builder.Services.AddScoped<AdminLogsService>();
 builder.Services.AddScoped<AdminReportsService>();
 builder.Services.AddScoped<AdminBookService>();

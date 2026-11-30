@@ -7,7 +7,6 @@ public partial class ManagementForm
     {
         if (_role is null || _role == StaffRoles.Customer) return;
         _reportView = null;
-        _dashboardView = null;
 
         // 1. NHÓM PHÁP LÝ & KẾ TOÁN (Chứng từ phát sinh doanh thu & chi phí: Hóa đơn bán, Phiếu nhập kho, Báo cáo tài chính)
         if (StaffPermissions.CanAccess(_role, "orders"))

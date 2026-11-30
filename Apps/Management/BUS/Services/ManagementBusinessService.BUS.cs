@@ -8,13 +8,6 @@ public sealed class ManagementBusinessService(ManagementSessionService session, 
     // -----------------------------------------------------------------------
     // Synchronous Methods (Phong cách thiết kế 3 lớp truyền thống)
     // -----------------------------------------------------------------------
-    public ManagerDashboardDto GetDashboard()
-    {
-        EnsureAccess("dashboard");
-        var dao = BookStoreDao.Create();
-        return new AdminDashboardService(dao).GetSummary();
-    }
-
     public List<ManagerAuditLogDto> GetAuditLogs()
     {
         EnsureAccess("logs");

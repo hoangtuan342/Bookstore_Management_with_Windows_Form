@@ -15,7 +15,6 @@ public sealed class ManagementWebApiClient(HttpClient http)
         SendAsync<StoreAuthResultDto>(HttpMethod.Post, "api/auth/setup-manager", new { userName, email, password, fullName, phoneNumber }, null, ct);
     public Task<AccountProfileDto?> GetProfileAsync(string token, CancellationToken ct = default) => GetAsync<AccountProfileDto>("api/auth/me", token, ct);
 
-    public Task<ManagerDashboardDto?> GetDashboardAsync(string token, CancellationToken ct = default) => GetAsync<ManagerDashboardDto>("api/admin/dashboard", token, ct);
     public Task<List<ManagerAuditLogDto>> GetAuditLogsAsync(string token, CancellationToken ct = default) => GetAsync<List<ManagerAuditLogDto>>("api/admin/logs", token, ct)!;
     public Task<List<BookItemDto>> GetBooksAsync(string token, CancellationToken ct = default) => GetAsync<List<BookItemDto>>("api/admin/books", token, ct)!;
     public Task<BookEditDetailsDto?> GetBookForEditAsync(string token, string id, CancellationToken ct = default) => GetAsync<BookEditDetailsDto>($"api/admin/books/{E(id)}/edit", token, ct);
