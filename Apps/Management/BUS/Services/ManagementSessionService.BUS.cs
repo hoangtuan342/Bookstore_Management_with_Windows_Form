@@ -17,7 +17,7 @@ public sealed class ManagementSessionService(IPasswordHashingService passwordHas
     {
         try
         {
-            var acc = new AuthenticationService(new UserDao(), passwordHasher).LoginCustomer(new LoginCommandDto(userNameOrEmail, password));
+            var acc = new AuthenticationService(new AccountDao(), new CustomerDao(), new EmployeeDao(), passwordHasher).LoginCustomer(new LoginCommandDto(userNameOrEmail, password));
             return SetSession(acc);
         }
         catch (Exception ex)
@@ -30,7 +30,7 @@ public sealed class ManagementSessionService(IPasswordHashingService passwordHas
     {
         try
         {
-            var acc = new AuthenticationService(new UserDao(), passwordHasher).LoginEmployee(new LoginCommandDto(userNameOrEmail, password));
+            var acc = new AuthenticationService(new AccountDao(), new CustomerDao(), new EmployeeDao(), passwordHasher).LoginEmployee(new LoginCommandDto(userNameOrEmail, password));
             return SetSession(acc);
         }
         catch (Exception ex)
@@ -41,14 +41,14 @@ public sealed class ManagementSessionService(IPasswordHashingService passwordHas
 
     public bool HasManagerAccount()
     {
-        return new AuthenticationService(new UserDao(), passwordHasher).HasManagerAccount();
+        return new AuthenticationService(new AccountDao(), new CustomerDao(), new EmployeeDao(), passwordHasher).HasManagerAccount();
     }
 
     public StoreApiResultDto SetupFirstManager(RegisterAccountCommandDto command)
     {
         try
         {
-            var acc = new AuthenticationService(new UserDao(), passwordHasher).SetupFirstManager(command);
+            var acc = new AuthenticationService(new AccountDao(), new CustomerDao(), new EmployeeDao(), passwordHasher).SetupFirstManager(command);
             return SetSession(acc);
         }
         catch (Exception ex)

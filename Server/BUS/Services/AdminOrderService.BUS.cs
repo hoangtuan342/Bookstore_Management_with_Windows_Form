@@ -9,26 +9,28 @@ namespace TrangSach.BUS
     public class AdminOrderService
     {
         private readonly OrderDao _orderDao;
-        private readonly CatalogDao _catalogDao;
-        private readonly UserDao _userDao;
+        private readonly BookDao _bookDao;
+        private readonly CustomerDao _customerDao;
+        private readonly EmployeeDao _employeeDao;
         private readonly BookPricingService _pricing;
 
         // Danh sách đơn hàng được load vào RAM
         private List<ManagerOrderRowDto> _orders = new();
 
-        public AdminOrderService() : this(new OrderDao(), new CatalogDao(), new UserDao(), new BookPricingService()) { }
+        public AdminOrderService() : this(new OrderDao(), new BookDao(), new CustomerDao(), new EmployeeDao(), new BookPricingService()) { }
 
-        public AdminOrderService(OrderDao orderDao, CatalogDao catalogDao, UserDao userDao, BookPricingService pricing)
+        public AdminOrderService(OrderDao orderDao, BookDao bookDao, CustomerDao customerDao, EmployeeDao employeeDao, BookPricingService pricing)
         {
             _orderDao = orderDao;
-            _catalogDao = catalogDao;
-            _userDao = userDao;
+            _bookDao = bookDao;
+            _customerDao = customerDao;
+            _employeeDao = employeeDao;
             _pricing = pricing;
         }
 
-        public AdminOrderService(OrderDao orderDao, BookPricingService pricing) : this(orderDao, new CatalogDao(), new UserDao(), pricing) { }
+        public AdminOrderService(OrderDao orderDao, BookPricingService pricing) : this(orderDao, new BookDao(), new CustomerDao(), new EmployeeDao(), pricing) { }
 
-        public AdminOrderService(BookStoreDao dao, BookPricingService pricing) : this(dao.Orders, dao.Catalog, dao.Users, pricing) { }
+        public AdminOrderService(BookStoreDao dao, BookPricingService pricing) : this(dao.Orders, dao.Books, dao.Customers, dao.Employees, pricing) { }
 
         // ---- READ ----
         public List<ManagerOrderRowDto> GetOrders() => _orders;
@@ -65,7 +67,7 @@ namespace TrangSach.BUS
             if (command.Lines.Select(x => x.BookId).Distinct().Count() != command.Lines.Count)
                 throw new ArgumentException("Mỗi đầu sách chỉ được xuất hiện một lần trong đơn.");
 
-            var books = _catalogDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
+            var books = _bookDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
             if (books.Count != command.Lines.Count)
                 throw new ArgumentException("Một hoặc nhiều đầu sách không tồn tại hoặc đang ẩn.");
 
@@ -123,7 +125,7 @@ namespace TrangSach.BUS
             var customerId = command.CustomerId;
             var customerName = !string.IsNullOrWhiteSpace(command.CustomerName) ? command.CustomerName.Trim() : command.CustomerId;
 
-            var existingCustomer = _userDao.GetAllCustomers().FirstOrDefault(c =>
+            var existingCustomer = _customerDao.GetAllCustomers().FirstOrDefault(c =>
                 c.Id.Equals(customerId, StringComparison.OrdinalIgnoreCase) ||
                 c.FullName.Equals(customerName, StringComparison.OrdinalIgnoreCase));
 
@@ -138,7 +140,7 @@ namespace TrangSach.BUS
                 var newCusId = $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
                 try
                 {
-                    _userDao.InsertCustomer(new SaveCustomerDto
+                    _customerDao.InsertCustomer(new SaveCustomerDto
                     {
                         Id = newCusId,
                         FullName = customerName,
@@ -150,7 +152,7 @@ namespace TrangSach.BUS
                 catch
                 {
                     // Dự phòng nếu không ghi được KH thì lấy KH đầu tiên
-                    customerId = _userDao.GetAllCustomers().FirstOrDefault()?.Id ?? "KH00000001";
+                    customerId = _customerDao.GetAllCustomers().FirstOrDefault()?.Id ?? "KH00000001";
                 }
             }
 
@@ -163,7 +165,7 @@ namespace TrangSach.BUS
             var employeeName = string.Empty;
             if (!string.IsNullOrWhiteSpace(employeeId))
             {
-                var emp = _userDao.GetAllEmployees().FirstOrDefault(e => e.Id == employeeId);
+                var emp = _employeeDao.GetAllEmployees().FirstOrDefault(e => e.Id == employeeId);
                 if (emp != null) employeeName = $"{emp.LastName} {emp.FirstName}".Trim();
             }
 
@@ -203,7 +205,7 @@ namespace TrangSach.BUS
                 if (command.Lines.Select(x => x.BookId).Distinct().Count() != command.Lines.Count)
                     throw new ArgumentException("Mỗi đầu sách chỉ được xuất hiện một lần trong đơn.");
 
-                var books = _catalogDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
+                var books = _bookDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
                 if (books.Count != command.Lines.Count)
                     throw new ArgumentException("Một hoặc nhiều đầu sách không tồn tại hoặc đang ẩn.");
 
@@ -252,7 +254,7 @@ namespace TrangSach.BUS
                 cached.PaymentStatus = paymentStatus;
                 if (!string.IsNullOrWhiteSpace(command.EmployeeId))
                 {
-                    var emp = _userDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
+                    var emp = _employeeDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
                     if (emp != null) cached.EmployeeName = $"{emp.LastName} {emp.FirstName}".Trim();
                 }
                 if (!string.IsNullOrWhiteSpace(command.CustomerName)) cached.CustomerName = command.CustomerName;
@@ -275,7 +277,7 @@ namespace TrangSach.BUS
                 cached.PaymentMethod = payment;
                 if (!string.IsNullOrWhiteSpace(command.EmployeeId))
                 {
-                    var emp = _userDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
+                    var emp = _employeeDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
                     if (emp != null) cached.EmployeeName = $"{emp.LastName} {emp.FirstName}".Trim();
                 }
                 if (!string.IsNullOrWhiteSpace(command.CustomerName)) cached.CustomerName = command.CustomerName;

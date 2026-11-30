@@ -13,17 +13,17 @@ namespace TrangSach.BUS
     /// </summary>
     public sealed class AdminBookService
     {
-        private readonly CatalogDao _catalogDao;
+        private readonly BookDao _bookDao;
         private List<BookItemDto> _books = new();
 
-        public AdminBookService() : this(new CatalogDao()) { }
+        public AdminBookService() : this(new BookDao()) { }
 
-        public AdminBookService(CatalogDao catalogDao)
+        public AdminBookService(BookDao bookDao)
         {
-            _catalogDao = catalogDao;
+            _bookDao = bookDao;
         }
 
-        public AdminBookService(BookStoreDao dao) : this(dao.Catalog) { }
+        public AdminBookService(BookStoreDao dao) : this(dao.Books) { }
 
         public List<BookItemDto> Books => _books;
 
@@ -32,7 +32,7 @@ namespace TrangSach.BUS
         // ----------------------------------------------------------------
         public List<BookItemDto> GetBooks()
         {
-            if (_books.Count == 0) _books = _catalogDao.GetAllBooks();
+            if (_books.Count == 0) _books = _bookDao.GetAllBooks();
             return _books;
         }
 
@@ -71,7 +71,7 @@ namespace TrangSach.BUS
 
         public BookEditDetailsDto? GetBookForEdit(string id)
         {
-            return _catalogDao.GetBookForEdit(id);
+            return _bookDao.GetBookForEdit(id);
         }
 
         public BookItemDto CreateBook(BookManagementCommandDto command)
@@ -80,9 +80,9 @@ namespace TrangSach.BUS
             if (err != null) throw new ArgumentException(err);
 
             var id = $"S{Convert.ToHexString(RandomNumberGenerator.GetBytes(6))}";
-            _catalogDao.InsertBook(id, command);
+            _bookDao.InsertBook(id, command);
 
-            _books = _catalogDao.GetAllBooks();
+            _books = _bookDao.GetAllBooks();
             var created = _books.FirstOrDefault(b => b.Id == id);
             if (created == null) throw new InvalidOperationException("Không thể tải sách vừa tạo.");
             return created;
@@ -97,8 +97,8 @@ namespace TrangSach.BUS
             var existing = _books.FirstOrDefault(b => b.Id == id);
             if (existing == null) throw new KeyNotFoundException("Không tìm thấy sách cần cập nhật.");
 
-            _catalogDao.UpdateBook(id, command);
-            _books = _catalogDao.GetAllBooks();
+            _bookDao.UpdateBook(id, command);
+            _books = _bookDao.GetAllBooks();
         }
 
         public void HideBook(string id)
@@ -107,8 +107,8 @@ namespace TrangSach.BUS
             var existing = _books.FirstOrDefault(b => b.Id == id);
             if (existing == null) throw new KeyNotFoundException("Không tìm thấy sách.");
 
-            _catalogDao.SetBookVisibility(id, false);
-            _books = _catalogDao.GetAllBooks();
+            _bookDao.SetBookVisibility(id, false);
+            _books = _bookDao.GetAllBooks();
         }
 
         public void DeleteBook(string id)
@@ -118,13 +118,13 @@ namespace TrangSach.BUS
             if (existing == null) throw new KeyNotFoundException("Không tìm thấy sách cần xóa.");
 
             // Kiểm tra ràng buộc toàn vẹn dữ liệu
-            if (_catalogDao.BookHasTransactions(id))
+            if (_bookDao.BookHasTransactions(id))
             {
                 throw new InvalidOperationException($"Sách '{existing.Title}' đã phát sinh hóa đơn bán hàng hoặc phiếu nhập kho; không thể xóa khỏi hệ thống. Vui lòng sử dụng tính năng 'Ẩn sách' để ngừng kinh doanh.");
             }
 
-            _catalogDao.DeleteBook(id);
-            _books = _catalogDao.GetAllBooks();
+            _bookDao.DeleteBook(id);
+            _books = _bookDao.GetAllBooks();
         }
 
         public void SetVisibility(string id, BookVisibilityCommandDto command)
@@ -133,8 +133,8 @@ namespace TrangSach.BUS
             var existing = _books.FirstOrDefault(b => b.Id == id);
             if (existing == null) throw new KeyNotFoundException("Không tìm thấy sách.");
 
-            _catalogDao.SetBookVisibility(id, command.IsActive);
-            _books = _catalogDao.GetAllBooks();
+            _bookDao.SetBookVisibility(id, command.IsActive);
+            _books = _bookDao.GetAllBooks();
         }
         private static string? Validate(BookManagementCommandDto c)
         {

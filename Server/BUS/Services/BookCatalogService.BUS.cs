@@ -9,26 +9,26 @@ namespace TrangSach.BUS
     /// </summary>
     public class BookCatalogService
     {
-        private readonly CatalogDao _catalogDao;
+        private readonly BookDao _bookDao;
         private readonly BookPricingService _pricing;
 
         private List<BookItemDto> _activeBooks = new();
 
-        public BookCatalogService() : this(new CatalogDao(), new BookPricingService()) { }
+        public BookCatalogService() : this(new BookDao(), new BookPricingService()) { }
 
-        public BookCatalogService(CatalogDao catalogDao, BookPricingService pricing)
+        public BookCatalogService(BookDao bookDao, BookPricingService pricing)
         {
-            _catalogDao = catalogDao;
+            _bookDao = bookDao;
             _pricing = pricing;
         }
 
-        public BookCatalogService(BookStoreDao dao, BookPricingService pricing) : this(dao.Catalog, pricing) { }
+        public BookCatalogService(BookStoreDao dao, BookPricingService pricing) : this(dao.Books, pricing) { }
 
         private void EnsureLoaded()
         {
             if (_activeBooks.Count == 0)
             {
-                var all = _catalogDao.GetAllBooks();
+                var all = _bookDao.GetAllBooks();
                 _activeBooks = all.Where(b => b.Label == "ĐANG BÁN").ToList();
             }
         }

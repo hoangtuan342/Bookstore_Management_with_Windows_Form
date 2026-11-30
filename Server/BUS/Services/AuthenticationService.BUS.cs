@@ -8,18 +8,26 @@ namespace TrangSach.BUS
 {
     public class AuthenticationService
     {
-        private readonly UserDao _userDao;
+        private readonly AccountDao _accountDao;
+        private readonly CustomerDao _customerDao;
+        private readonly EmployeeDao _employeeDao;
         private readonly IPasswordHashingService passwordHasher;
 
-        public AuthenticationService() : this(new UserDao(), new PasswordHashingService()) { }
+        public AuthenticationService() : this(new AccountDao(), new CustomerDao(), new EmployeeDao(), new PasswordHashingService()) { }
 
-        public AuthenticationService(UserDao userDao, IPasswordHashingService passwordHasher)
+        public AuthenticationService(AccountDao accountDao, CustomerDao customerDao, EmployeeDao employeeDao, IPasswordHashingService passwordHasher)
         {
-            _userDao = userDao;
+            _accountDao = accountDao;
+            _customerDao = customerDao;
+            _employeeDao = employeeDao;
             this.passwordHasher = passwordHasher;
         }
 
-        public AuthenticationService(BookStoreDao dao, IPasswordHashingService passwordHasher) : this(dao.Users, passwordHasher) { }
+        public AuthenticationService(UserDao userDao, IPasswordHashingService passwordHasher) 
+            : this(new AccountDao(), new CustomerDao(), new EmployeeDao(), passwordHasher) { }
+
+        public AuthenticationService(BookStoreDao dao, IPasswordHashingService passwordHasher) 
+            : this(dao.Accounts, dao.Customers, dao.Employees, passwordHasher) { }
 
         public AuthenticatedAccountDto Register(RegisterAccountCommandDto command)
         {
@@ -31,19 +39,19 @@ namespace TrangSach.BUS
                 throw new ArgumentException("Tên đăng nhập, email, họ tên hoặc mật khẩu không hợp lệ.");
             }
 
-            if (_userDao.ExistsUserNameOrEmail(userName, email, null))
+            if (_accountDao.ExistsUserNameOrEmail(userName, email, null))
             {
                 throw new InvalidOperationException("Tên đăng nhập hoặc email đã được sử dụng.");
             }
 
-            var roleId = _userDao.GetRoleIdByName("Customer");
+            var roleId = _accountDao.GetRoleIdByName("Customer");
             if (!roleId.HasValue) throw new InvalidOperationException("Vai trò người dùng không tồn tại.");
 
             var passwordHash = passwordHasher.Hash(userName, command.Password);
-            var accountId = _userDao.CreateAccount(userName, email, passwordHash, roleId.Value, "Active");
+            var accountId = _accountDao.CreateAccount(userName, email, passwordHash, roleId.Value, "Active");
 
             var customerId = $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
-            _userDao.InsertCustomer(new SaveCustomerDto
+            _customerDao.InsertCustomer(new SaveCustomerDto
             {
                 Id = customerId,
                 FullName = command.FullName.Trim(),
@@ -66,21 +74,21 @@ namespace TrangSach.BUS
                 throw new ArgumentException("Tên đăng nhập, email, họ tên hoặc mật khẩu không hợp lệ.");
             }
 
-            if (_userDao.CountAccountsByRole(StaffRoles.Manager) > 0)
+            if (_accountDao.CountAccountsByRole(StaffRoles.Manager) > 0)
             {
                 throw new InvalidOperationException("Tài khoản quản lý ban đầu đã được tạo.");
             }
 
-            if (_userDao.ExistsUserNameOrEmail(userName, email, null))
+            if (_accountDao.ExistsUserNameOrEmail(userName, email, null))
             {
                 throw new InvalidOperationException("Tên đăng nhập hoặc email đã được sử dụng.");
             }
 
-            var roleId = _userDao.GetRoleIdByName(StaffRoles.Manager);
+            var roleId = _accountDao.GetRoleIdByName(StaffRoles.Manager);
             if (!roleId.HasValue) throw new InvalidOperationException("Vai trò Quản lý không tồn tại.");
 
             var passwordHash = passwordHasher.Hash(userName, command.Password);
-            var accountId = _userDao.CreateAccount(userName, email, passwordHash, roleId.Value, "Active");
+            var accountId = _accountDao.CreateAccount(userName, email, passwordHash, roleId.Value, "Active");
 
             var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             string lastName = string.Empty;
@@ -92,7 +100,7 @@ namespace TrangSach.BUS
             }
 
             var employeeId = $"NV{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
-            _userDao.InsertEmployee(new SaveEmployeeDto
+            _employeeDao.InsertEmployee(new SaveEmployeeDto
             {
                 Id = employeeId,
                 LastName = lastName,
@@ -109,7 +117,7 @@ namespace TrangSach.BUS
 
         public bool HasManagerAccount()
         {
-            return _userDao.CountAccountsByRole(StaffRoles.Manager) > 0;
+            return _accountDao.CountAccountsByRole(StaffRoles.Manager) > 0;
         }
 
         public AuthenticatedAccountDto LoginCustomer(LoginCommandDto command)
@@ -119,7 +127,7 @@ namespace TrangSach.BUS
 
         public AuthenticatedAccountDto LoginEmployee(LoginCommandDto command)
         {
-            var acc = _userDao.FindAccountWithDetails(command.UserNameOrEmail.Trim());
+            var acc = _accountDao.FindAccountWithDetails(command.UserNameOrEmail.Trim());
             if (acc == null || acc.Value.Status != "Active"
                 || (acc.Value.EmployeeStatus != null && acc.Value.EmployeeStatus != "Active")
                 || !StaffPermissions.IsEmployeeRole(acc.Value.RoleName)
@@ -133,7 +141,7 @@ namespace TrangSach.BUS
 
         public AccountProfileDto GetCurrentUser(int accountId)
         {
-            var profile = _userDao.FindCurrentUserProfile(accountId);
+            var profile = _accountDao.FindCurrentUserProfile(accountId);
             if (profile == null)
             {
                 throw new UnauthorizedAccessException("Không tìm thấy thông tin tài khoản hiện tại.");
@@ -148,13 +156,13 @@ namespace TrangSach.BUS
                 throw new ArgumentException("Họ và tên không hợp lệ.");
             }
 
-            _userDao.UpdateCustomerProfile(accountId, fullName, phoneNumber, address);
+            _accountDao.UpdateCustomerProfile(accountId, fullName, phoneNumber, address);
             return GetCurrentUser(accountId);
         }
 
         public bool IsTokenValid(int accountId, string? tokenRole)
         {
-            var acc = _userDao.FindAccountForTokenValidation(accountId);
+            var acc = _accountDao.FindAccountForTokenValidation(accountId);
             return acc != null
                 && acc.Value.Status == "Active"
                 && (acc.Value.EmployeeStatus == null || acc.Value.EmployeeStatus == "Active")
@@ -163,7 +171,7 @@ namespace TrangSach.BUS
 
         private AuthenticatedAccountDto Login(LoginCommandDto command, string roleName)
         {
-            var acc = _userDao.FindAccountWithDetails(command.UserNameOrEmail.Trim());
+            var acc = _accountDao.FindAccountWithDetails(command.UserNameOrEmail.Trim());
             if (acc == null || acc.Value.Status != "Active"
                 || acc.Value.RoleName != roleName
                 || !passwordHasher.Verify(acc.Value.PasswordHash, command.Password))

@@ -10,8 +10,10 @@ namespace TrangSach.BUS
     public class AdminInventoryService
     {
         private readonly InventoryDao _inventoryDao;
-        private readonly CatalogDao _catalogDao;
-        private readonly UserDao _userDao;
+        private readonly CategoryDao _categoryDao;
+        private readonly AuthorDao _authorDao;
+        private readonly PublisherDao _publisherDao;
+        private readonly EmployeeDao _employeeDao;
 
         private List<SupplierOptionDto> _suppliers = new();
         private List<CategoryOptionDto> _categories = new();
@@ -19,18 +21,20 @@ namespace TrangSach.BUS
         private List<IdNameOptionDto> _publishers = new();
         private List<ManagerReceiptDto> _receipts = new();
 
-        public AdminInventoryService() : this(new InventoryDao(), new CatalogDao(), new UserDao()) { }
+        public AdminInventoryService() : this(new InventoryDao(), new CategoryDao(), new AuthorDao(), new PublisherDao(), new EmployeeDao()) { }
 
-        public AdminInventoryService(InventoryDao inventoryDao, CatalogDao catalogDao, UserDao userDao)
+        public AdminInventoryService(InventoryDao inventoryDao, CategoryDao categoryDao, AuthorDao authorDao, PublisherDao publisherDao, EmployeeDao employeeDao)
         {
             _inventoryDao = inventoryDao;
-            _catalogDao = catalogDao;
-            _userDao = userDao;
+            _categoryDao = categoryDao;
+            _authorDao = authorDao;
+            _publisherDao = publisherDao;
+            _employeeDao = employeeDao;
         }
 
-        public AdminInventoryService(InventoryDao inventoryDao, CatalogDao catalogDao) : this(inventoryDao, catalogDao, new UserDao()) { }
+        public AdminInventoryService(InventoryDao inventoryDao, CatalogDao catalogDao) : this(inventoryDao, new CategoryDao(), new AuthorDao(), new PublisherDao(), new EmployeeDao()) { }
 
-        public AdminInventoryService(BookStoreDao dao) : this(dao.Inventory, dao.Catalog, dao.Users) { }
+        public AdminInventoryService(BookStoreDao dao) : this(dao.Inventory, dao.Categories, dao.Authors, dao.Publishers, dao.Employees) { }
 
         public List<SupplierOptionDto> GetSuppliers() => _suppliers;
         public List<CategoryOptionDto> GetCategories() => _categories;
@@ -40,9 +44,9 @@ namespace TrangSach.BUS
 
         public ManagerLookupsDto GetLookups()
         {
-            if (_categories.Count == 0) _categories = _catalogDao.GetAllCategories();
-            if (_authors.Count == 0) _authors = _catalogDao.GetAllAuthors();
-            if (_publishers.Count == 0) _publishers = _catalogDao.GetAllPublishers();
+            if (_categories.Count == 0) _categories = _categoryDao.GetAllCategories();
+            if (_authors.Count == 0) _authors = _authorDao.GetAllAuthors();
+            if (_publishers.Count == 0) _publishers = _publisherDao.GetAllPublishers();
             if (_suppliers.Count == 0) _suppliers = _inventoryDao.GetAllSuppliers();
 
             return new ManagerLookupsDto(_categories, _authors, _publishers, _suppliers);
@@ -117,8 +121,9 @@ namespace TrangSach.BUS
             string? resolvedEmployeeId = command.EmployeeId;
             if (string.IsNullOrWhiteSpace(resolvedEmployeeId) && accountId.HasValue)
             {
-                var profile = _userDao.FindCurrentUserProfile(accountId.Value);
-                if (!string.IsNullOrWhiteSpace(profile?.ProfileId)) resolvedEmployeeId = profile.ProfileId;
+                var emps = _employeeDao.GetAllEmployees();
+                var empMatch = emps.FirstOrDefault(e => e.AccountId == accountId.Value);
+                if (empMatch != null) resolvedEmployeeId = empMatch.Id;
             }
 
             _inventoryDao.InsertReceipt(receiptId, now, resolvedEmployeeId, command.SupplierId, total, lines);
@@ -126,7 +131,7 @@ namespace TrangSach.BUS
             string employeeName = "";
             if (!string.IsNullOrWhiteSpace(resolvedEmployeeId))
             {
-                var emps = _userDao.GetAllEmployees();
+                var emps = _employeeDao.GetAllEmployees();
                 var emp = emps.FirstOrDefault(e => e.Id == resolvedEmployeeId);
                 if (emp != null) employeeName = $"{emp.LastName} {emp.FirstName}".Trim();
             }

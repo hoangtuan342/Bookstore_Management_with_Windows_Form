@@ -34,6 +34,9 @@ public class CartDao
         return list;
     }
 
+    public List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string? CoverImagePath)>
+        GetCustomerCart(string customerId) => GetCartItems(customerId);
+
     public void SetCartItem(string customerId, string bookId, int quantity)
     {
         using var conn = DbConnection.Open();
