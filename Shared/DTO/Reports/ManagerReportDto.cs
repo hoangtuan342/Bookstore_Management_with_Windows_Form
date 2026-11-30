@@ -32,6 +32,8 @@ namespace TrangSach.Shared.DTO
         public List<YearlyRevenueDto> RevenueByYear { get; set; } = new List<YearlyRevenueDto>();
         public List<EmployeeYearSalesDto> RevenueByEmployeeYear { get; set; } = new List<EmployeeYearSalesDto>();
         public List<CustomerYearSalesDto> RevenueByCustomerYear { get; set; } = new List<CustomerYearSalesDto>();
+        public List<EmployeeQuarterSalesDto> RevenueByEmployeeQuarter { get; set; } = new List<EmployeeQuarterSalesDto>();
+        public List<CustomerQuarterSalesDto> RevenueByCustomerQuarter { get; set; } = new List<CustomerQuarterSalesDto>();
         public List<ProductQuarterSalesDto> ProductSalesByQuarter { get; set; } = new List<ProductQuarterSalesDto>();
 
         public ManagerReportDto()

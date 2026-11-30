@@ -118,7 +118,49 @@ public sealed class OrderEditorForm : Form
                 if (!string.IsNullOrWhiteSpace(cus.Address)) _txtAddress.Text = cus.Address;
             }
         };
-        tblInfo.Controls.Add(_cboCustomer, 1, 0);
+
+        // Panel chứa Cbo Khách hàng và nút [...] tra cứu nhanh (Yêu cầu 4 Đề án)
+        var pnlCusLookup = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
+        pnlCusLookup.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        pnlCusLookup.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 38));
+        pnlCusLookup.Controls.Add(_cboCustomer, 0, 0);
+
+        var btnLookupCustomer = new Button
+        {
+            Text = "...",
+            Dock = DockStyle.Fill,
+            Height = 26,
+            Cursor = Cursors.Hand,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            BackColor = Color.FromArgb(235, 243, 238)
+        };
+        btnLookupCustomer.Click += (_, _) =>
+        {
+            var dt = new System.Data.DataTable();
+            dt.Columns.Add("Mã KH", typeof(string));
+            dt.Columns.Add("Họ tên", typeof(string));
+            dt.Columns.Add("SĐT", typeof(string));
+            dt.Columns.Add("Địa chỉ", typeof(string));
+            foreach (var c in _availableCustomers)
+            {
+                dt.Rows.Add(c.Id, c.FullName, c.PhoneNumber ?? "", c.Address ?? "");
+            }
+
+            using var dlg = new QuickLookupDialogForm("Khách hàng", dt, "Mã KH", "Họ tên", "SĐT");
+            if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(QuickLookupDialogForm.SelectedId))
+            {
+                // Điền thông tin qua biến static theo yêu cầu đồ án
+                _cboCustomer.SelectedValue = QuickLookupDialogForm.SelectedId;
+                var found = _availableCustomers.FirstOrDefault(x => x.Id == QuickLookupDialogForm.SelectedId);
+                if (found != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(found.PhoneNumber)) _txtPhone.Text = found.PhoneNumber;
+                    if (!string.IsNullOrWhiteSpace(found.Address)) _txtAddress.Text = found.Address;
+                }
+            }
+        };
+        pnlCusLookup.Controls.Add(btnLookupCustomer, 1, 0);
+        tblInfo.Controls.Add(pnlCusLookup, 1, 0);
 
         tblInfo.Controls.Add(new Label { Text = "Nhân viên lập đơn:", Anchor = AnchorStyles.Left, AutoSize = true }, 2, 0);
         _cboEmployee.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -175,12 +217,44 @@ public sealed class OrderEditorForm : Form
         _cboBook.DropDownStyle = ComboBoxStyle.DropDown;
         _cboBook.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
         _cboBook.AutoCompleteSource = AutoCompleteSource.ListItems;
-        _cboBook.Width = 360;
+        _cboBook.Width = 320;
         var bookList = _availableBooks.Select(b => new { b.Id, Display = $"{b.Title} - {b.Price:N0}₫ (Tồn: {b.AvailableStock})" }).ToList();
         _cboBook.DisplayMember = "Display";
         _cboBook.ValueMember = "Id";
         _cboBook.DataSource = bookList;
         pnlAddBook.Controls.Add(_cboBook);
+
+        // Nút [...] tra cứu nhanh sách (Yêu cầu 4 Đề án)
+        var btnLookupBook = new Button
+        {
+            Text = "...",
+            Width = 36,
+            Height = 28,
+            Cursor = Cursors.Hand,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            BackColor = Color.FromArgb(235, 243, 238),
+            Margin = new Padding(2, 1, 4, 0)
+        };
+        btnLookupBook.Click += (_, _) =>
+        {
+            var dt = new System.Data.DataTable();
+            dt.Columns.Add("Mã sách", typeof(string));
+            dt.Columns.Add("Tên sách", typeof(string));
+            dt.Columns.Add("Đơn giá", typeof(string));
+            dt.Columns.Add("Tồn kho", typeof(int));
+            foreach (var b in _availableBooks)
+            {
+                dt.Rows.Add(b.Id, b.Title, $"{b.Price:N0}₫", b.AvailableStock);
+            }
+
+            using var dlg = new QuickLookupDialogForm("Danh mục Sách", dt, "Mã sách", "Tên sách", "Đơn giá");
+            if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(QuickLookupDialogForm.SelectedId))
+            {
+                // Điền thông tin qua biến static theo yêu cầu đồ án
+                _cboBook.SelectedValue = QuickLookupDialogForm.SelectedId;
+            }
+        };
+        pnlAddBook.Controls.Add(btnLookupBook);
 
         pnlAddBook.Controls.Add(new Label { Text = "SL:", AutoSize = true, Margin = new Padding(10, 6, 4, 0), Font = new Font("Segoe UI", 9F, FontStyle.Bold) });
         _numQty.Minimum = 1;

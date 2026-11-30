@@ -16,6 +16,7 @@ public class BookStoreDao : IDisposable
     public AccountDao Accounts { get; } = new();
     public CartDao Carts { get; } = new();
     public AuditLogDao AuditLogs { get; } = new();
+    public ParameterDao Parameters { get; } = new();
 
     // Các DAO tổng hợp tương thích ngược
     public CatalogDao Catalog { get; } = new();

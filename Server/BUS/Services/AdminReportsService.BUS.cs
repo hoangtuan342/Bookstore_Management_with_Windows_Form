@@ -147,6 +147,30 @@ namespace TrangSach.BUS
                 .Select(group => new CustomerYearSalesDto(group.Key.CustomerId, group.Key.CustomerName,
                     group.Key.Year, group.Count(), group.Sum(order => order.Total))).ToList();
 
+            var revenueByEmployeeQuarter = orders.Where(o => !string.IsNullOrEmpty(o.EmployeeId))
+                .GroupBy(order => new
+                {
+                    EmployeeId = order.EmployeeId!,
+                    order.EmployeeName,
+                    Year = order.CreatedAt.ToLocalTime().Year,
+                    Quarter = (order.CreatedAt.ToLocalTime().Month - 1) / 3 + 1
+                })
+                .OrderBy(group => group.Key.Year).ThenBy(group => group.Key.Quarter).ThenBy(group => group.Key.EmployeeName)
+                .Select(group => new EmployeeQuarterSalesDto(group.Key.EmployeeId, group.Key.EmployeeName,
+                    group.Key.Year, group.Key.Quarter, group.Count(), group.Sum(order => order.Total))).ToList();
+
+            var revenueByCustomerQuarter = orders.Where(o => !string.IsNullOrEmpty(o.CustomerId))
+                .GroupBy(order => new
+                {
+                    CustomerId = order.CustomerId,
+                    order.CustomerName,
+                    Year = order.CreatedAt.ToLocalTime().Year,
+                    Quarter = (order.CreatedAt.ToLocalTime().Month - 1) / 3 + 1
+                })
+                .OrderBy(group => group.Key.Year).ThenBy(group => group.Key.Quarter).ThenBy(group => group.Key.CustomerName)
+                .Select(group => new CustomerQuarterSalesDto(group.Key.CustomerId, group.Key.CustomerName,
+                    group.Key.Year, group.Key.Quarter, group.Count(), group.Sum(order => order.Total))).ToList();
+
             var productSalesByQuarter = orderLines.GroupBy(row =>
                 {
                     var order = orders.FirstOrDefault(o => o.OrderId == row.OrderId);
@@ -176,7 +200,7 @@ namespace TrangSach.BUS
                 return previous == 0m ? null : decimal.Round((current - previous) * 100m / previous, 1);
             }
 
-            return new ManagerReportDto(
+            var res = new ManagerReportDto(
                 days,
                 allOrders.Count,
                 orders.Count,
@@ -207,6 +231,10 @@ namespace TrangSach.BUS
                 revenueByEmployeeYear,
                 productSalesByQuarter,
                 revenueByCustomerYear);
+
+            res.RevenueByEmployeeQuarter = revenueByEmployeeQuarter;
+            res.RevenueByCustomerQuarter = revenueByCustomerQuarter;
+            return res;
         }
 
         private static DateTime ToUtc(DateOnly date)

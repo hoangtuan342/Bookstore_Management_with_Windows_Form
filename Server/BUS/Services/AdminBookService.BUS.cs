@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -29,6 +30,39 @@ namespace TrangSach.BUS
         {
             if (_books.Count == 0) _books = _dao.Catalog.GetAllBooks();
             return _books;
+        }
+
+        /// <summary>
+        /// Tìm kiếm sách trên cấu trúc ArrayList theo đúng Yêu cầu 2 của Đề án:
+        /// "2. Tìm kiếm trên ArrayList -> viết trong BUS"
+        /// Chuyển đổi danh sách sách trong RAM sang ArrayList và lọc tuần tự theo từ khóa.
+        /// </summary>
+        public ArrayList SearchBooksByArrayList(string keyword)
+        {
+            if (_books.Count == 0) GetBooks();
+            var arrayList = new ArrayList(_books);
+            var results = new ArrayList();
+
+            if (string.IsNullOrWhiteSpace(keyword))
+            {
+                return arrayList;
+            }
+
+            var kw = keyword.Trim();
+            foreach (var item in arrayList)
+            {
+                if (item is BookItemDto b)
+                {
+                    if (b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        b.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrEmpty(b.Category) && b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase)) ||
+                        (!string.IsNullOrEmpty(b.Author) && b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        results.Add(b);
+                    }
+                }
+            }
+            return results;
         }
 
         public BookEditDetailsDto? GetBookForEdit(string id)

@@ -52,7 +52,7 @@ public static class DbConnection
     {
         try
         {
-            // Tự động kiểm tra và thêm cột NgaySinh vào bảng KH nếu chưa tồn tại
+            // 1. Tự động kiểm tra và thêm cột NgaySinh vào bảng KH nếu chưa tồn tại
             var checkKhSql = @"
                 IF NOT EXISTS (
                     SELECT 1 FROM sys.columns 
@@ -63,10 +63,31 @@ public static class DbConnection
                 END";
             using var cmdKh = new SqlCommand(checkKhSql, conn);
             cmdKh.ExecuteNonQuery();
+
+            // 2. Tự động kiểm tra và tạo bảng ThamSo (Table tham số - Yêu cầu 9 Đồ án)
+            var checkThamSoSql = @"
+                IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'ThamSo')
+                BEGIN
+                    CREATE TABLE dbo.ThamSo (
+                        TenThamSo NVARCHAR(50) NOT NULL PRIMARY KEY,
+                        GiaTri NVARCHAR(255) NOT NULL,
+                        MoTa NVARCHAR(255) NULL,
+                        NgayCapNhat DATETIME DEFAULT GETDATE()
+                    );
+
+                    INSERT INTO dbo.ThamSo (TenThamSo, GiaTri, MoTa) VALUES
+                    (N'TyLeVAT', N'10', N'Tỷ lệ thuế VAT (%)'),
+                    (N'SoLuongTonToiThieu', N'5', N'Số lượng tồn tối thiểu cảnh báo'),
+                    (N'TuoiToiThieuNhanVien', N'18', N'Tuổi tối thiểu của nhân viên'),
+                    (N'GiamGiaToiDa', N'50', N'Phần trăm giảm giá tối đa cho phép (%)'),
+                    (N'PhiVanChuyenMacDinh', N'30000', N'Phí vận chuyển mặc định (VNĐ)');
+                END";
+            using var cmdTs = new SqlCommand(checkThamSoSql, conn);
+            cmdTs.ExecuteNonQuery();
         }
         catch
         {
-            // Bỏ qua nếu không có quyền DDL hoặc cột đã có
+            // Bỏ qua nếu không có quyền DDL hoặc cột/bảng đã có
         }
     }
 

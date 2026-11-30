@@ -402,18 +402,26 @@ public sealed class ReportDashboardForm : Form
 
         var dt = new DataTable();
         dt.Columns.Add("NV", typeof(string));
-
-        var empData = h.RevenueByEmployeeYear;
-        var years = empData.Select(x => x.Year).Distinct().OrderBy(y => y).ToList();
-        if (years.Count == 0) years.Add(DateTime.Today.Year);
-
-        foreach (var y in years) dt.Columns.Add($"{y}", typeof(string));
+        dt.Columns.Add("Q1", typeof(string));
+        dt.Columns.Add("Q2", typeof(string));
+        dt.Columns.Add("Q3", typeof(string));
+        dt.Columns.Add("Q4", typeof(string));
         dt.Columns.Add("TC", typeof(string));
 
+        var selectedYear = (int)_numYear5b.Value;
+        var empData = h.RevenueByEmployeeQuarter.Where(x => x.Year == selectedYear).ToList();
         var employees = empData.GroupBy(x => new { x.EmployeeId, x.EmployeeName })
             .Select(g => g.Key).OrderBy(e => e.EmployeeName).ToList();
 
-        var yearTotals = new decimal[years.Count];
+        // Nếu năm chọn không có dữ liệu quý cụ thể, lấy từ RevenueByEmployeeYear làm fallback
+        if (employees.Count == 0)
+        {
+            var empYearData = h.RevenueByEmployeeYear.Where(x => x.Year == selectedYear).ToList();
+            employees = empYearData.GroupBy(x => new { x.EmployeeId, x.EmployeeName })
+                .Select(g => g.Key).OrderBy(e => e.EmployeeName).ToList();
+        }
+
+        var qTotals = new decimal[4];
 
         foreach (var emp in employees)
         {
@@ -421,23 +429,22 @@ public sealed class ReportDashboardForm : Form
             row[0] = string.IsNullOrWhiteSpace(emp.EmployeeName) ? emp.EmployeeId : $"{emp.EmployeeName} ({emp.EmployeeId})";
             decimal rowTotal = 0m;
 
-            for (int i = 0; i < years.Count; i++)
+            for (int q = 1; q <= 4; q++)
             {
-                var y = years[i];
-                var rev = empData.FirstOrDefault(x => x.EmployeeId == emp.EmployeeId && x.Year == y)?.Revenue ?? 0m;
-                row[i + 1] = $"{rev:N0}";
+                var rev = empData.FirstOrDefault(x => x.EmployeeId == emp.EmployeeId && x.Quarter == q)?.Revenue ?? 0m;
+                row[q] = $"{rev:N0}";
                 rowTotal += rev;
-                yearTotals[i] += rev;
+                qTotals[q - 1] += rev;
             }
 
-            row[years.Count + 1] = $"{rowTotal:N0}";
+            row[5] = $"{rowTotal:N0}";
             dt.Rows.Add(row);
         }
 
         var totalRow = dt.NewRow();
         totalRow[0] = "TC";
-        for (int i = 0; i < years.Count; i++) totalRow[i + 1] = $"{yearTotals[i]:N0}";
-        totalRow[years.Count + 1] = $"{yearTotals.Sum():N0}";
+        for (int q = 0; q < 4; q++) totalRow[q + 1] = $"{qTotals[q]:N0}";
+        totalRow[5] = $"{qTotals.Sum():N0}";
         dt.Rows.Add(totalRow);
 
         _grid5cEmp.DataSource = dt;
@@ -451,18 +458,25 @@ public sealed class ReportDashboardForm : Form
 
         var dt = new DataTable();
         dt.Columns.Add("KH", typeof(string));
-
-        var custData = h.RevenueByCustomerYear;
-        var years = custData.Select(x => x.Year).Distinct().OrderBy(y => y).ToList();
-        if (years.Count == 0) years.Add(DateTime.Today.Year);
-
-        foreach (var y in years) dt.Columns.Add($"{y}", typeof(string));
+        dt.Columns.Add("Q1", typeof(string));
+        dt.Columns.Add("Q2", typeof(string));
+        dt.Columns.Add("Q3", typeof(string));
+        dt.Columns.Add("Q4", typeof(string));
         dt.Columns.Add("TC", typeof(string));
 
+        var selectedYear = (int)_numYear5b.Value;
+        var custData = h.RevenueByCustomerQuarter.Where(x => x.Year == selectedYear).ToList();
         var customers = custData.GroupBy(x => new { x.CustomerId, x.CustomerName })
             .Select(g => g.Key).OrderBy(c => c.CustomerName).ToList();
 
-        var yearTotals = new decimal[years.Count];
+        if (customers.Count == 0)
+        {
+            var custYearData = h.RevenueByCustomerYear.Where(x => x.Year == selectedYear).ToList();
+            customers = custYearData.GroupBy(x => new { x.CustomerId, x.CustomerName })
+                .Select(g => g.Key).OrderBy(c => c.CustomerName).ToList();
+        }
+
+        var qTotals = new decimal[4];
 
         foreach (var cust in customers)
         {
@@ -471,23 +485,22 @@ public sealed class ReportDashboardForm : Form
             row[0] = $"{name} ({cust.CustomerId})";
             decimal rowTotal = 0m;
 
-            for (int i = 0; i < years.Count; i++)
+            for (int q = 1; q <= 4; q++)
             {
-                var y = years[i];
-                var rev = custData.FirstOrDefault(x => x.CustomerId == cust.CustomerId && x.Year == y)?.Revenue ?? 0m;
-                row[i + 1] = $"{rev:N0}";
+                var rev = custData.FirstOrDefault(x => x.CustomerId == cust.CustomerId && x.Quarter == q)?.Revenue ?? 0m;
+                row[q] = $"{rev:N0}";
                 rowTotal += rev;
-                yearTotals[i] += rev;
+                qTotals[q - 1] += rev;
             }
 
-            row[years.Count + 1] = $"{rowTotal:N0}";
+            row[5] = $"{rowTotal:N0}";
             dt.Rows.Add(row);
         }
 
         var totalRow = dt.NewRow();
         totalRow[0] = "TC";
-        for (int i = 0; i < years.Count; i++) totalRow[i + 1] = $"{yearTotals[i]:N0}";
-        totalRow[years.Count + 1] = $"{yearTotals.Sum():N0}";
+        for (int q = 0; q < 4; q++) totalRow[q + 1] = $"{qTotals[q]:N0}";
+        totalRow[5] = $"{qTotals.Sum():N0}";
         dt.Rows.Add(totalRow);
 
         _grid5cCust.DataSource = dt;
