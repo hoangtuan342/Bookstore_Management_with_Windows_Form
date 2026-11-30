@@ -217,31 +217,35 @@ public static class ReportDocxGenerator
                           "• Đầu ra: Cập nhật cấu hình tham số toàn hệ thống.");
 
         // CHỨC NĂNG 7
-        AddHeading2(doc, "7. Chức năng Thống kê Doanh thu & Báo cáo Ma trận 4 Quý (Yêu cầu 10)");
+        AddHeading2(doc, "7. Chức năng Thống kê Doanh thu & Báo cáo Ma trận Tài chính (Yêu cầu 10)");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Phân hệ báo cáo tài chính toàn diện đáp ứng trọn vẹn Yêu cầu 10 trong PDF với 3 bảng thống kê tiền tệ trực quan:\n" +
-                          "  - Thống kê Tổng thu (Hóa đơn), Tổng chi (Phiếu nhập) và Lợi nhuận (Thu - Chi) theo khoảng thời gian tùy chọn (Từ ngày -> Đến ngày) và theo Tháng / Quý / Năm.\n" +
-                          "  - Bảng thống kê Doanh thu Hóa đơn theo Nhân viên và 4 Quý (Q1..Q4, TC).\n" +
-                          "  - Bảng thống kê Doanh thu Hóa đơn theo Khách hàng và 4 Quý (Q1..Q4, TC).\n" +
-                          "  - Bảng thống kê Doanh thu Hóa đơn theo Sản phẩm và 4 Quý (Q1..Q4, TC).");
-        AddParagraph(doc, "b. Cấu trúc hiển thị Ma trận Quý theo đúng hình vẽ đề bài (Trang 4 - 5 PDF):");
+                          "Phân hệ báo cáo tài chính toàn diện đáp ứng trọn vẹn Yêu cầu 10 trong PDF với 4 cấu phần thống kê chuyên sâu:\n" +
+                          "  - Mục 5.a: Thống kê Tổng thu (Hóa đơn), Tổng chi (Phiếu nhập) và Lợi nhuận gộp (Thu - Chi) theo khoảng thời gian tùy chọn (Từ ngày -> Đến ngày).\n" +
+                          "  - Mục 5.b: Bảng thống kê Tổng tiền HĐ theo Tháng / Quý / Năm / Các năm (Ma trận Thu - Chi - Lợi nhuận).\n" +
+                          "  - Mục 5.c: Bảng ma trận thống kê doanh thu hóa đơn theo Nhân viên qua các năm (Ma trận NV x Năm) và theo Khách hàng qua các năm (Ma trận KH x Năm).\n" +
+                          "  - Mục 5.d: Bảng ma trận thống kê tổng tiền HĐ theo Sản phẩm: hỗ trợ linh hoạt cả theo 4 Quý trong năm (Q1..Q4, TC) và theo Các năm (Ma trận SP x Năm).");
+        AddParagraph(doc, "b. Cấu trúc hiển thị Ma trận theo chuẩn đề bài (Mục 5.c & 5.d):");
 
-        AddSubTitle(doc, "• Bảng 1: Tổng tiền hóa đơn theo Nhân viên và Quý (Ma trận chuẩn):");
-        AddQuarterMatrixSample(doc, "NV", "Nguyễn Văn An", "Trần Thị Bích", "Lê Hoàng Long");
+        AddSubTitle(doc, "• Bảng 1: Thống kê 5.c - Tổng tiền hóa đơn theo Nhân viên qua các năm (Ma trận NV x Năm):");
+        AddYearMatrixSample(doc, "NV (Nhân viên)", "Nguyễn Văn An", "Trần Thị Bích", "Lê Hoàng Long");
 
-        AddSubTitle(doc, "• Bảng 2: Tổng tiền hóa đơn theo Khách hàng và Quý (Ma trận chuẩn):");
-        AddQuarterMatrixSample(doc, "KH", "Công ty Fahasa", "Nguyễn Minh Tuấn", "Trần Thu Hà");
+        AddSubTitle(doc, "• Bảng 2: Thống kê 5.c - Tổng tiền hóa đơn theo Khách hàng qua các năm (Ma trận KH x Năm):");
+        AddYearMatrixSample(doc, "KH (Khách hàng)", "Công ty Fahasa", "Nguyễn Minh Tuấn", "Trần Thu Hà");
 
-        AddSubTitle(doc, "• Bảng 3: Tổng tiền hóa đơn theo Sản phẩm và Quý (Hóa đơn & CTHD):");
-        AddQuarterMatrixSample(doc, "Sản phẩm", "Lập trình C# từ cơ bản đến nâng cao", "Học sâu và Trí tuệ nhân tạo", "Thiết kế CSDL SQL Server");
+        AddSubTitle(doc, "• Bảng 3: Thống kê 5.d - Tổng tiền hóa đơn theo Sản phẩm & 4 Quý trong năm (Ma trận SP x Quý):");
+        AddQuarterMatrixSample(doc, "Sản phẩm (Quý)", "Lập trình C# cơ bản đến nâng cao", "Học sâu và Trí tuệ nhân tạo", "Thiết kế CSDL SQL Server");
+
+        AddSubTitle(doc, "• Bảng 4: Thống kê 5.d - Tổng tiền hóa đơn theo Sản phẩm qua các năm (Ma trận SP x Năm):");
+        AddYearMatrixSample(doc, "Sản phẩm (Năm)", "Lập trình C# cơ bản đến nâng cao", "Học sâu và Trí tuệ nhân tạo", "Thiết kế CSDL SQL Server");
 
         AddParagraph(doc, "c. Thuyết minh công thức tính toán tài chính:\n" +
                           "• Doanh thu Quý:                DoanhThu_Qk = ∑ TongTien_HD (với Tháng thuộc Quý k)\n" +
                           "   - Quý 1: Tháng 1, 2, 3        - Quý 2: Tháng 4, 5, 6\n" +
                           "   - Quý 3: Tháng 7, 8, 9        - Quý 4: Tháng 10, 11, 12\n" +
-                          "• Tổng cộng cả năm (TC):        TC_Dong = Q1 + Q2 + Q3 + Q4\n" +
-                          "• Tổng cộng theo từng Quý:      TC_Cot_Qk = ∑ DoanhThu_Qk (của tất cả các dòng)\n" +
-                          "• Lợi nhuận gộp ước tính:       LoiNhuan = TongThu (Doanh thu HD) - TongChi (Nhập hàng PNH)");
+                          "• Doanh thu Năm:                DoanhThu_Y = ∑ TongTien_HD (với Năm = Y)\n" +
+                          "• Tổng cộng cả năm (TC):        TC_Dong = Q1 + Q2 + Q3 + Q4 hoặc TC_Dong = ∑ DoanhThu_Y\n" +
+                          "• Tổng cộng theo từng Quý/Năm:  TC_Cot = ∑ DoanhThu (của tất cả các dòng đối tượng)\n" +
+                          "• Lợi nhuận gộp thực tế:        LoiNhuan = TongThu (Doanh thu HD) - TongChi (Nhập hàng PNH)");
 
         // CHỨC NĂNG 8
         AddHeading2(doc, "8. Chức năng Xuất - Nhập Excel và Xuất Báo cáo PDF (Yêu cầu 11 & 12)");
@@ -532,6 +536,48 @@ public static class ReportDocxGenerator
         SetCell(table, 4, 3, "40,600,000", true, "FEF3C7");
         SetCell(table, 4, 4, "58,200,000", true, "FEF3C7");
         SetCell(table, 4, 5, "172,600,000", true, "FDE68A");
+
+        AddParagraphSpacing(doc);
+    }
+
+    private static void AddYearMatrixSample(XWPFDocument doc, string targetCol, string row1, string row2, string row3)
+    {
+        var table = doc.CreateTable(5, 6);
+        table.Width = 5000;
+
+        string[] headers = [targetCol, "2023", "2024", "2025", "2026", "TC"];
+        for (int c = 0; c < 6; c++)
+        {
+            SetCell(table, 0, c, headers[c], true, "E2E8F0");
+        }
+
+        SetCell(table, 1, 0, row1, false, null);
+        SetCell(table, 1, 1, "48,500,000", false, null);
+        SetCell(table, 1, 2, "62,200,000", false, null);
+        SetCell(table, 1, 3, "75,800,000", false, null);
+        SetCell(table, 1, 4, "89,400,000", false, null);
+        SetCell(table, 1, 5, "275,900,000", true, "F8FAFC");
+
+        SetCell(table, 2, 0, row2, false, null);
+        SetCell(table, 2, 1, "36,400,000", false, null);
+        SetCell(table, 2, 2, "48,100,000", false, null);
+        SetCell(table, 2, 3, "55,600,000", false, null);
+        SetCell(table, 2, 4, "67,800,000", false, null);
+        SetCell(table, 2, 5, "207,900,000", true, "F8FAFC");
+
+        SetCell(table, 3, 0, row3, false, null);
+        SetCell(table, 3, 1, "31,100,000", false, null);
+        SetCell(table, 3, 2, "42,500,000", false, null);
+        SetCell(table, 3, 3, "51,200,000", false, null);
+        SetCell(table, 3, 4, "61,000,000", false, null);
+        SetCell(table, 3, 5, "185,800,000", true, "F8FAFC");
+
+        SetCell(table, 4, 0, "Tổng cộng (TC)", true, "FEF3C7");
+        SetCell(table, 4, 1, "116,000,000", true, "FEF3C7");
+        SetCell(table, 4, 2, "152,800,000", true, "FEF3C7");
+        SetCell(table, 4, 3, "182,600,000", true, "FEF3C7");
+        SetCell(table, 4, 4, "218,200,000", true, "FEF3C7");
+        SetCell(table, 4, 5, "669,600,000", true, "FDE68A");
 
         AddParagraphSpacing(doc);
     }
