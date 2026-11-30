@@ -54,7 +54,6 @@ public sealed class ReportDashboardForm : Form
 
     public event Action<int>? PeriodSelected;
     public event Action<DateOnly, DateOnly>? DateRangeSelected;
-    public event Action<ManagerReportDto>? FullDailyTrendRequested;
     public event Action<ManagerReportDto>? ExportExcelRequested;
     public event Action<ManagerReportDto>? ExportCsvRequested;
 

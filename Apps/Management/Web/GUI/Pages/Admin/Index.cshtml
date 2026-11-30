@@ -3,6 +3,6 @@
 <div class="welcome-row"><div><h2>Chào mừng trở lại, @User.Identity?.Name</h2><p>Theo dõi nhanh tình hình kinh doanh của cửa hàng.</p></div><span class="date-chip">@DateTime.Today.ToString("dd/MM/yyyy")</span></div>
 @if (Model.WeeklyTrend is { } trend)
 {
-    <section class="panel dashboard-trend"><div class="panel-head"><div><span class="eyebrow">7 NGÀY GẦN ĐÂY</span><h2>Doanh thu theo ngày</h2></div><a class="button light" asp-page="/Admin/Reports/Index" asp-route-days="7">Mở báo cáo</a></div><div class="trend-bars">@foreach(var day in trend.RevenueByDayDto){<div class="trend-day"><div class="trend-bar-area"><i style="height:@(Model.BarHeight(day.Revenue))%"></i></div><strong>@day.Revenue.ToString("N0") ₫</strong><span>@day.Date.ToString("dd/MM")</span></div>}</div></section>
+    <section class="panel dashboard-trend"><div class="panel-head"><div><span class="eyebrow">TỔNG QUAN</span><h2>Báo cáo cửa hàng</h2></div><a class="button light" asp-page="/Admin/Reports/Index" asp-route-days="30">Mở báo cáo</a></div><p>Tổng doanh thu: <strong>@trend.Revenue.ToString("N0") ₫</strong> | Tổng số đơn: <strong>@trend.TotalOrders</strong></p></section>
 }
 else { <div class="panel">Không có dữ liệu tổng quan.</div> }

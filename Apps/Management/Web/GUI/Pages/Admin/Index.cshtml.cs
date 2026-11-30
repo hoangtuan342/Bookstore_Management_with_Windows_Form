@@ -15,7 +15,5 @@ public sealed class IndexModel(ManagementWebApiClient api) : AdminPageModel
         WeeklyTrend = await trendTask;
         ViewData["Title"] = "Tổng quan";
     }
-    public int BarHeight(decimal value) => WeeklyTrend?.RevenueByDayDto.Count is > 0
-        ? Math.Max(5, (int)Math.Round(value * 100m / Math.Max(1m, WeeklyTrend.RevenueByDayDto.Max(row => row.Revenue))))
-        : 5;
+    public int BarHeight(decimal value) => 5;
 }

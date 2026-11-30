@@ -40,18 +40,15 @@ namespace TrangSach.BUS
 
             var fromUtc = ToUtc(fromDate);
             var untilUtc = ToUtc(toDate.AddDays(1));
-            var previousFromUtc = ToUtc(fromDate.AddDays(-days));
 
             // 1. Lấy dữ liệu nguồn từ DAO dưới dạng List
             var allOrders = _orderDao.GetAllOrdersInPeriod(fromUtc, untilUtc);
             var orders = _orderDao.GetCompletedOrdersInPeriod(fromUtc, untilUtc);
             var orderLines = _orderDao.GetOrderLinesForPeriod(fromUtc, untilUtc);
-            var previousRevenue = _orderDao.GetPreviousPeriodRevenue(previousFromUtc, fromUtc);
-            var previousCompletedCount = _orderDao.GetPreviousPeriodOrderCount(previousFromUtc, fromUtc);
             var purchaseSpend = _inventoryDao.GetPurchaseSpendInPeriod(fromUtc, untilUtc);
             var purchases = _inventoryDao.GetCompletedPurchasesInPeriod(fromUtc, untilUtc);
 
-            // 2. Thống kê tổng hợp số lượng đơn hàng theo trạng thái (Mục 5.a)
+            // 2. Thống kê 5.a: Tổng hợp số lượng đơn hàng theo trạng thái & Tổng thu
             int processingCount = 0;
             int pendingCount = 0;
             int cancelledCount = 0;
@@ -64,53 +61,13 @@ namespace TrangSach.BUS
             }
 
             decimal totalRevenue = 0m;
-            decimal totalDiscount = 0m;
             for (int i = 0; i < orders.Count; i++)
             {
                 totalRevenue += orders[i].Total;
-                totalDiscount += orders[i].Discount;
-            }
-            decimal avgOrderValue = orders.Count == 0 ? 0m : totalRevenue / orders.Count;
-
-            decimal? revChangePercent = previousRevenue == 0m ? null : decimal.Round((totalRevenue - previousRevenue) * 100m / previousRevenue, 1);
-            decimal? ordChangePercent = previousCompletedCount == 0 ? null : decimal.Round((decimal)(orders.Count - previousCompletedCount) * 100m / previousCompletedCount, 1);
-
-            // 3. Thống kê theo ngày (Dùng cho Biểu đồ xu hướng ngày)
-            var purchasesByDay = new Dictionary<DateTime, decimal>();
-            for (int i = 0; i < purchases.Count; i++)
-            {
-                var dayKey = purchases[i].CreatedAt.ToLocalTime().Date;
-                if (!purchasesByDay.ContainsKey(dayKey)) purchasesByDay[dayKey] = 0m;
-                purchasesByDay[dayKey] += purchases[i].Total;
             }
 
-            var ordersByDay = new Dictionary<DateTime, decimal>();
-            var allOrdersCountByDay = new Dictionary<DateTime, int>();
-            for (int i = 0; i < allOrders.Count; i++)
-            {
-                var dayKey = allOrders[i].CreatedAt.ToLocalTime().Date;
-                if (!allOrdersCountByDay.ContainsKey(dayKey)) allOrdersCountByDay[dayKey] = 0;
-                allOrdersCountByDay[dayKey]++;
-            }
-            for (int i = 0; i < orders.Count; i++)
-            {
-                var dayKey = orders[i].CreatedAt.ToLocalTime().Date;
-                if (!ordersByDay.ContainsKey(dayKey)) ordersByDay[dayKey] = 0m;
-                ordersByDay[dayKey] += orders[i].Total;
-            }
-
-            var revenueByDayList = new List<RevenueByDayDto>();
-            for (int offset = 0; offset < days; offset++)
-            {
-                var currentDay = fromDate.AddDays(offset).ToDateTime(TimeOnly.MinValue);
-                decimal dayRev = ordersByDay.ContainsKey(currentDay) ? ordersByDay[currentDay] : 0m;
-                decimal daySpend = purchasesByDay.ContainsKey(currentDay) ? purchasesByDay[currentDay] : 0m;
-                int dayOrderCount = allOrdersCountByDay.ContainsKey(currentDay) ? allOrdersCountByDay[currentDay] : 0;
-                revenueByDayList.Add(new RevenueByDayDto(currentDay, dayRev, daySpend, dayOrderCount));
-            }
-
-            // 4. Thống kê 5.b: Theo Tháng, Quý, Năm (Thu - Chi - Lợi nhuận)
-            // 4.1 Theo Tháng
+            // 3. Thống kê 5.b: Theo Tháng, Quý, Năm (Thu - Chi - Lợi nhuận)
+            // 3.1 Theo Tháng
             var monthlyPurchases = new Dictionary<(int Year, int Month), decimal>();
             for (int i = 0; i < purchases.Count; i++)
             {
@@ -149,7 +106,7 @@ namespace TrangSach.BUS
                 }
             }
 
-            // 4.2 Theo Quý
+            // 3.2 Theo Quý
             var quarterlyPurchases = new Dictionary<(int Year, int Quarter), decimal>();
             for (int i = 0; i < purchases.Count; i++)
             {
@@ -190,7 +147,7 @@ namespace TrangSach.BUS
                 }
             }
 
-            // 4.3 Theo Năm
+            // 3.3 Theo Năm
             var yearlyPurchases = new Dictionary<int, decimal>();
             for (int i = 0; i < purchases.Count; i++)
             {
@@ -208,24 +165,17 @@ namespace TrangSach.BUS
                 yearlySales[y] = (current.Revenue + orders[i].Total, current.Orders + 1);
             }
 
-            var yearList = new List<int>();
+            var revenueByYear = new List<YearlyRevenueDto>();
             for (int y = fromDate.Year; y <= toDate.Year; y++)
             {
-                yearList.Add(y);
-            }
-
-            var revenueByYear = new List<YearlyRevenueDto>();
-            for (int i = 0; i < yearList.Count; i++)
-            {
-                int y = yearList[i];
                 decimal rev = yearlySales.ContainsKey(y) ? yearlySales[y].Revenue : 0m;
                 int ordCount = yearlySales.ContainsKey(y) ? yearlySales[y].Orders : 0;
                 decimal spend = yearlyPurchases.ContainsKey(y) ? yearlyPurchases[y] : 0m;
                 revenueByYear.Add(new YearlyRevenueDto(y, rev, ordCount, spend, rev - spend));
             }
 
-            // 5. Thống kê 5.c: Ma trận Nhân viên & Khách hàng
-            // 5.c.1 Nhân viên theo Năm và Quý
+            // 4. Thống kê 5.c: Ma trận Nhân viên & Khách hàng
+            // 4.1 Nhân viên theo Năm và Quý
             var empYearDict = new Dictionary<(string Id, string Name, int Year), (int Orders, decimal Total)>();
             var empQuarterDict = new Dictionary<(string Id, string Name, int Year, int Quarter), (int Orders, decimal Total)>();
 
@@ -262,7 +212,7 @@ namespace TrangSach.BUS
             }
             revenueByEmployeeQuarter.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : string.Compare(a.EmployeeName, b.EmployeeName, StringComparison.Ordinal));
 
-            // 5.c.2 Khách hàng theo Năm và Quý
+            // 4.2 Khách hàng theo Năm và Quý
             var custYearDict = new Dictionary<(string Id, string Name, int Year), (int Orders, decimal Total)>();
             var custQuarterDict = new Dictionary<(string Id, string Name, int Year, int Quarter), (int Orders, decimal Total)>();
 
@@ -299,7 +249,7 @@ namespace TrangSach.BUS
             }
             revenueByCustomerQuarter.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : string.Compare(a.CustomerName, b.CustomerName, StringComparison.Ordinal));
 
-            // 6. Thống kê 5.d: Sản phẩm theo Quý và Năm
+            // 5. Thống kê 5.d: Sản phẩm theo Quý và Năm
             var orderDateDict = new Dictionary<string, DateTime>();
             for (int i = 0; i < orders.Count; i++)
             {
@@ -328,7 +278,7 @@ namespace TrangSach.BUS
             }
             productSalesByQuarter.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : b.Revenue.CompareTo(a.Revenue));
 
-            var res = new ManagerReportDto
+            return new ManagerReportDto
             {
                 Days = days,
                 TotalOrders = allOrders.Count,
@@ -337,21 +287,7 @@ namespace TrangSach.BUS
                 PendingOrders = pendingCount,
                 CancelledOrders = cancelledCount,
                 Revenue = totalRevenue,
-                AverageOrderValue = avgOrderValue,
-                Discounts = totalDiscount,
                 PurchaseSpend = purchaseSpend,
-                EstimatedCostOfGoods = purchaseSpend,
-                EstimatedGrossProfit = totalRevenue - purchaseSpend,
-                CostCoveragePercent = 100m,
-                PreviousPeriodRevenue = previousRevenue,
-                PreviousPeriodCompletedOrders = previousCompletedCount,
-                RevenueChangePercent = revChangePercent,
-                CompletedOrdersChangePercent = ordChangePercent,
-                RevenueByDayDto = revenueByDayList,
-                BestSellers = new List<BestSellerDto>(),
-                RevenueByCategory = new List<CategorySalesDto>(),
-                TopCustomers = new List<CustomerSalesDto>(),
-                InventoryByCategory = new List<CategoryInventorySummaryDto>(),
                 FromDate = fromDate.ToDateTime(TimeOnly.MinValue),
                 ToDate = toDate.ToDateTime(TimeOnly.MinValue),
                 RevenueByMonth = revenueByMonth,
@@ -363,8 +299,6 @@ namespace TrangSach.BUS
                 RevenueByCustomerQuarter = revenueByCustomerQuarter,
                 ProductSalesByQuarter = productSalesByQuarter
             };
-
-            return res;
         }
 
         private static DateTime ToUtc(DateOnly date)

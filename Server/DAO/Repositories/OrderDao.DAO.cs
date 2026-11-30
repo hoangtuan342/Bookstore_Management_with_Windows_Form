@@ -662,24 +662,4 @@ public class OrderDao
                 r.IsDBNull(3) ? null : r.GetString(3), r.GetInt32(4), r.GetDecimal(5), r.GetDecimal(6)));
         return list;
     }
-
-    public decimal GetPreviousPeriodRevenue(DateTime fromUtc, DateTime untilUtc)
-    {
-        using var conn = DbConnection.Open();
-        using var cmd = new SqlCommand(
-            "SELECT ISNULL(SUM(TongTien),0) FROM HD WHERE TrangThaiDonHang='Completed' AND NgayLapHD>=@from AND NgayLapHD<@until", conn);
-        cmd.Parameters.AddWithValue("@from", fromUtc);
-        cmd.Parameters.AddWithValue("@until", untilUtc);
-        return (decimal)(cmd.ExecuteScalar() ?? 0m);
-    }
-
-    public int GetPreviousPeriodOrderCount(DateTime fromUtc, DateTime untilUtc)
-    {
-        using var conn = DbConnection.Open();
-        using var cmd = new SqlCommand(
-            "SELECT COUNT(1) FROM HD WHERE TrangThaiDonHang='Completed' AND NgayLapHD>=@from AND NgayLapHD<@until", conn);
-        cmd.Parameters.AddWithValue("@from", fromUtc);
-        cmd.Parameters.AddWithValue("@until", untilUtc);
-        return (int)(cmd.ExecuteScalar() ?? 0);
-    }
 }

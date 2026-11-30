@@ -284,7 +284,7 @@ public sealed class FinanceChartsForm : Form
 
             decimal thu = report?.Revenue ?? 0;
             decimal chi = report?.PurchaseSpend ?? 0;
-            decimal lai = report?.EstimatedGrossProfit ?? (thu - chi);
+            decimal lai = thu - chi;
 
             // Tiêu đề
             using var fontTitle = new Font("Segoe UI", 13, FontStyle.Bold);

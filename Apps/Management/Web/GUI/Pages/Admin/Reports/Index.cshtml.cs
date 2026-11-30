@@ -49,9 +49,7 @@ public sealed class IndexModel(ManagementWebApiClient api, ManagementSpreadsheet
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"bao-cao-{report.FromDate:yyyyMMdd}-{report.ToDate:yyyyMMdd}.xlsx");
     }
 
-    public int BarHeight(decimal value) => Report?.RevenueByDayDto.Count is > 0
-        ? Math.Max(5, (int)Math.Round(value * 100m / Math.Max(1m, Report.RevenueByDayDto.Max(row => row.Revenue))))
-        : 5;
+    public int BarHeight(decimal value) => 5;
 
     private static List<ReportChartPanel> BuildCharts(ManagerReportDto report, ManagerReportDto history)
     {
@@ -62,12 +60,8 @@ public sealed class IndexModel(ManagementWebApiClient api, ManagementSpreadsheet
             new("Nhập hàng", "#d4a268", rows.Select(x => Money(label(x), purchases(x))).ToList())
         ];
 
-        var daily = report.RevenueByDayDto.OrderBy(x => x.Date).TakeLast(14).ToList();
         var charts = new List<ReportChartPanel>
         {
-            new("Doanh thu theo ngày · 14 ngày gần nhất", daily.Select(x => Money(x.Date.ToString("dd/MM"), x.Revenue)).ToList(), ReportChartType.Line,
-                [new("Doanh thu", "#456f55", daily.Select(x => Money(x.Date.ToString("dd/MM"), x.Revenue)).ToList()),
-                 new("Nhập hàng", "#d4a268", daily.Select(x => Money(x.Date.ToString("dd/MM"), x.PurchaseSpend)).ToList())], true, DateOnly.FromDateTime(report.FromDate), DateOnly.FromDateTime(report.ToDate)),
             new("Doanh thu theo tháng · 5 năm", history.RevenueByMonth.TakeLast(24).Select(x => Money($"{x.Month:00}/{x.Year}", x.Revenue)).ToList(), ReportChartType.Line,
                 [.. RevenueAndPurchases(history.RevenueByMonth.TakeLast(24), x => $"{x.Month:00}/{x.Year}", x => x.Revenue, x => x.PurchaseSpend)]),
             new("Doanh thu theo quý · 5 năm", history.RevenueByQuarter.Select(x => Money($"Q{x.Quarter}/{x.Year}", x.Revenue)).ToList(), ReportChartType.Line,
@@ -75,17 +69,13 @@ public sealed class IndexModel(ManagementWebApiClient api, ManagementSpreadsheet
             new("Doanh thu theo năm · 5 năm", history.RevenueByYear.Where(x => x.Revenue > 0 || x.PurchaseSpend > 0).Select(x => Money(x.Year.ToString(), x.Revenue)).ToList(), ReportChartType.Column),
             new("Doanh thu theo nhân viên / năm · 5 năm", history.RevenueByEmployeeYear.OrderByDescending(x => x.Revenue).Take(8).Select(x => Money($"{x.EmployeeName} · {x.Year}", x.Revenue)).ToList(), ReportChartType.HorizontalBar),
             new("Sản phẩm bán theo quý / năm · 5 năm", history.ProductSalesByQuarter.OrderByDescending(x => x.Revenue).Take(8).Select(x => Money($"{x.Title} · Q{x.Quarter}/{x.Year}", x.Revenue)).ToList(), ReportChartType.HorizontalBar),
-            new("Tồn kho theo thể loại", report.InventoryByCategory.Select(x => new ReportChartItem(x.Category, x.StockQuantity, $"{x.StockQuantity:N0} cuốn tồn · {x.LowStockBooks:N0} sắp hết")).ToList(), ReportChartType.HorizontalBar),
-            new("Sách bán chạy", report.BestSellers.OrderByDescending(x => x.Quantity).Take(8).Select(x => new ReportChartItem(x.Title, x.Quantity, $"{x.Quantity:N0} cuốn")).ToList(), ReportChartType.HorizontalBar),
             new("Tình trạng đơn hàng", new List<ReportChartItem>
             {
                 new ReportChartItem("Hoàn tất", report.CompletedOrders, $"{report.CompletedOrders:N0} đơn"),
                 new ReportChartItem("Đang xử lý", report.ProcessingOrders, $"{report.ProcessingOrders:N0} đơn"),
                 new ReportChartItem("Chờ xác nhận", report.PendingOrders, $"{report.PendingOrders:N0} đơn"),
                 new ReportChartItem("Đã hủy", report.CancelledOrders, $"{report.CancelledOrders:N0} đơn")
-            }, ReportChartType.Donut),
-            new("Tỷ trọng doanh thu theo thể loại", report.RevenueByCategory.OrderByDescending(x => x.Revenue).Select(x => Money(x.Category, x.Revenue)).ToList(), ReportChartType.Donut),
-            new("Khách hàng mua nhiều", report.TopCustomers.OrderByDescending(x => x.Revenue).Take(8).Select(x => Money(x.CustomerName, x.Revenue)).ToList(), ReportChartType.HorizontalBar)
+            }, ReportChartType.Donut)
         };
         return charts;
     }

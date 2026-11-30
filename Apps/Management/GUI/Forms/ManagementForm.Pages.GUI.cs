@@ -40,7 +40,6 @@ public partial class ManagementForm
             _reportView = new ReportDashboardForm { Dock = DockStyle.Fill };
             _reportView.PeriodSelected += days => SafeAction(() => LoadReport(days));
             _reportView.DateRangeSelected += (from, to) => SafeAction(() => LoadReport(from, to));
-            _reportView.FullDailyTrendRequested += report => { using var detail = new RevenueTrendDetailForm(report); detail.ShowDialog(this); };
             _reportView.ExportExcelRequested += report => SafeAction(() => ExportReportExcel(report));
             _reportView.ExportCsvRequested += report => SafeAction(() => ExportReportCsv(report));
             page.Controls.Add(_reportView);

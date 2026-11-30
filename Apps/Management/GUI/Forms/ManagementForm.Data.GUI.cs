@@ -265,17 +265,6 @@ public partial class ManagementForm
             .ToList();
         new ExcelWorkbookService().Write(path, sheets);
     }
-
-    private static List<object?[]> BuildSummary(ManagerReportDto report) =>
-    [
-        ["Chỉ tiêu", "Giá trị"],
-        ["Từ ngày", report.FromDate.ToString("dd/MM/yyyy")], ["Đến ngày", report.ToDate.ToString("dd/MM/yyyy")],
-        ["Doanh thu đơn hoàn tất", report.Revenue], ["Tổng đơn", report.TotalOrders],
-        ["Đơn hoàn tất", report.CompletedOrders], ["Đơn đang giao", report.ProcessingOrders],
-        ["Đơn chờ xác nhận", report.PendingOrders], ["Đơn đã hủy", report.CancelledOrders],
-        ["Giá trị đơn trung bình", report.AverageOrderValue], ["Giảm giá", report.Discounts],
-        ["Chi nhập hàng", report.PurchaseSpend], ["Lãi gộp ước tính", report.EstimatedGrossProfit]
-    ];
 }
 
 
