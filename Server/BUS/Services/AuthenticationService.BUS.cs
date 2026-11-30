@@ -23,9 +23,6 @@ namespace TrangSach.BUS
             this.passwordHasher = passwordHasher;
         }
 
-        public AuthenticationService(UserDao userDao, IPasswordHashingService passwordHasher) 
-            : this(new AccountDao(), new CustomerDao(), new EmployeeDao(), passwordHasher) { }
-
         public AuthenticationService(BookStoreDao dao, IPasswordHashingService passwordHasher) 
             : this(dao.Accounts, dao.Customers, dao.Employees, passwordHasher) { }
 

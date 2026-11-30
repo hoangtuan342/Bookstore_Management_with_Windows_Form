@@ -17,12 +17,8 @@ public class BookStoreDao : IDisposable
     public CartDao Carts { get; } = new();
     public AuditLogDao AuditLogs { get; } = new();
     public ParameterDao Parameters { get; } = new();
-
-    // Các DAO tổng hợp tương thích ngược
-    public CatalogDao Catalog { get; } = new();
     public InventoryDao Inventory { get; } = new();
     public OrderDao Orders { get; } = new();
-    public UserDao Users { get; } = new();
     public PromotionDao Promotions { get; } = new();
     public ReportDao Reports { get; } = new();
 

@@ -272,7 +272,7 @@ public sealed class ManagementBusinessService(ManagementSessionService session, 
     public List<ManagerAuthorDto> GetAuthorsByBookId(string bookId)
     {
         var dao = BookStoreDao.Create();
-        return dao.Catalog.GetAuthorsByBookId(bookId);
+        return dao.Authors.GetAuthorsByBookId(bookId);
     }
 
     public List<ManagerPublisherDto> GetManagerPublishers()

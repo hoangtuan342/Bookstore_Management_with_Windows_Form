@@ -32,8 +32,6 @@ namespace TrangSach.BUS
             _employeeDao = employeeDao;
         }
 
-        public AdminInventoryService(InventoryDao inventoryDao, CatalogDao catalogDao) : this(inventoryDao, new CategoryDao(), new AuthorDao(), new PublisherDao(), new EmployeeDao()) { }
-
         public AdminInventoryService(BookStoreDao dao) : this(dao.Inventory, dao.Categories, dao.Authors, dao.Publishers, dao.Employees) { }
 
         public List<SupplierOptionDto> GetSuppliers() => _suppliers;
