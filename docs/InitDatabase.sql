@@ -379,3 +379,17 @@ BEGIN
     CREATE NONCLUSTERED INDEX IX_SystemAuditLog_OccurredAt ON dbo.SystemAuditLog (OccurredAt);
 END
 GO
+
+-- 22. BẢNG THAM SỐ CẤU HÌNH HỆ THỐNG (ThamSo - Đáp ứng Yêu cầu 9 trong đồ án)
+IF OBJECT_ID(N'dbo.ThamSo', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ThamSo (
+        TenThamSo NVARCHAR(100) NOT NULL,
+        GiaTri NVARCHAR(500) NOT NULL,
+        MoTa NVARCHAR(500) NULL,
+        NgayCapNhat DATETIME NOT NULL DEFAULT (GETDATE()),
+        CONSTRAINT PK_ThamSo PRIMARY KEY CLUSTERED (TenThamSo)
+    );
+END
+GO
+GO

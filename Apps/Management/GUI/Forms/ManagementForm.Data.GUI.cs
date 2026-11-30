@@ -118,7 +118,7 @@ public partial class ManagementForm
             new object?[] { "Khoảng thời gian đối soát", $"{report.FromDate:dd/MM/yyyy} - {report.ToDate:dd/MM/yyyy}" },
             new object?[] { },
             new object?[] { "Chỉ số thống kê", "Giá trị", "Ghi chú đối soát" },
-            new object?[] { "Tổng số hóa đơn phát sinh", report.TotalOrders, $"{report.CompletedOrders} hoàn tất, {report.PendingOrders} chờ, {report.CancelledOrders} hủy" },
+            new object?[] { "Số lượng hóa đơn bán hàng", report.TotalOrders, "Số hóa đơn hoàn tất phát sinh trong kỳ đối soát" },
             new object?[] { "HĐ (Tổng thu bán hàng)", report.Revenue, "Tổng tiền bán hàng thực tế sau giảm giá" },
             new object?[] { "PNH (Tổng chi nhập hàng)", report.PurchaseSpend, "Tổng giá trị phiếu nhập kho trong cùng kỳ" },
             new object?[] { "Lợi nhuận (Thu - Chi)", report.Revenue - report.PurchaseSpend, "Chênh lệch dòng tiền trực tiếp giữa bán và nhập" }

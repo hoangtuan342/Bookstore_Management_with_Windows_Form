@@ -596,25 +596,6 @@ public class OrderDao
     // -----------------------------------------------------------------------
     // Truy vấn dữ liệu thô phục vụ Thống kê Báo cáo ở tầng BUS
     // -----------------------------------------------------------------------
-    public List<(string Id, DateTime CreatedAt, string OrderStatus, decimal Total, int ItemCount)>
-        GetAllOrdersInPeriod(DateTime fromUtc, DateTime untilUtc)
-    {
-        var list = new List<(string, DateTime, string, decimal, int)>();
-        using var conn = DbConnection.Open();
-        var sql = @"
-            SELECT h.MaHD, h.NgayLapHD, h.TrangThaiDonHang, h.TongTien,
-                   ISNULL((SELECT SUM(SL) FROM CTHD c WHERE c.MaHD = h.MaHD), 0)
-            FROM HD h
-            WHERE h.NgayLapHD >= @from AND h.NgayLapHD < @until";
-        using var cmd = new SqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@from", fromUtc);
-        cmd.Parameters.AddWithValue("@until", untilUtc);
-        using var r = cmd.ExecuteReader();
-        while (r.Read())
-            list.Add((r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetDecimal(3), r.GetInt32(4)));
-        return list;
-    }
-
     public List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName,
         string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)>
         GetCompletedOrdersInPeriod(DateTime fromUtc, DateTime untilUtc)

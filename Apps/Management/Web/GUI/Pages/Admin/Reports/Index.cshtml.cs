@@ -68,14 +68,7 @@ public sealed class IndexModel(ManagementWebApiClient api, ManagementSpreadsheet
                 [.. RevenueAndPurchases(history.RevenueByQuarter, x => $"Q{x.Quarter}/{x.Year}", x => x.Revenue, x => x.PurchaseSpend)]),
             new("Doanh thu theo năm · 5 năm", history.RevenueByYear.Where(x => x.Revenue > 0 || x.PurchaseSpend > 0).Select(x => Money(x.Year.ToString(), x.Revenue)).ToList(), ReportChartType.Column),
             new("Doanh thu theo nhân viên / năm · 5 năm", history.RevenueByEmployeeYear.OrderByDescending(x => x.Revenue).Take(8).Select(x => Money($"{x.EmployeeName} · {x.Year}", x.Revenue)).ToList(), ReportChartType.HorizontalBar),
-            new("Sản phẩm bán theo quý / năm · 5 năm", history.ProductSalesByQuarter.OrderByDescending(x => x.Revenue).Take(8).Select(x => Money($"{x.Title} · Q{x.Quarter}/{x.Year}", x.Revenue)).ToList(), ReportChartType.HorizontalBar),
-            new("Tình trạng đơn hàng", new List<ReportChartItem>
-            {
-                new ReportChartItem("Hoàn tất", report.CompletedOrders, $"{report.CompletedOrders:N0} đơn"),
-                new ReportChartItem("Đang xử lý", report.ProcessingOrders, $"{report.ProcessingOrders:N0} đơn"),
-                new ReportChartItem("Chờ xác nhận", report.PendingOrders, $"{report.PendingOrders:N0} đơn"),
-                new ReportChartItem("Đã hủy", report.CancelledOrders, $"{report.CancelledOrders:N0} đơn")
-            }, ReportChartType.Donut)
+            new("Sản phẩm bán theo quý / năm · 5 năm", history.ProductSalesByQuarter.OrderByDescending(x => x.Revenue).Take(8).Select(x => Money($"{x.Title} · Q{x.Quarter}/{x.Year}", x.Revenue)).ToList(), ReportChartType.HorizontalBar)
         };
         return charts;
     }

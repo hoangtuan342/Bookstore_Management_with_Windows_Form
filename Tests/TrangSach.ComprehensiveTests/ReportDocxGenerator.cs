@@ -128,7 +128,7 @@ public static class ReportDocxGenerator
                           "• Thành tiền từng cuốn sách: ThanhTien_dong = SoLuong × DonGiaBan\n" +
                           "• Tổng tiền hàng trước giảm: TongTienHang = ∑ (SoLuong_i × DonGiaBan_i)\n" +
                           "• Tiền chiết khấu Voucher: TienGiamGia = TongTienHang × (PhanTramGiam / 100)\n" +
-                          "• Tổng thanh toán cuối cùng: ThanhToan = TongTienHang - TienGiamGia + PhiVanChuyen\n" +
+                          "• Tổng thanh toán cuối cùng: ThanhToan = TongTienHang - TienGiamGia\n" +
                           "• Tự động trừ tồn kho (Yêu cầu 6.a): SoLuongTon_moi = SoLuongTon_cu - SoLuongBan (Khi tạo đơn)\n" +
                           "• Tự động hoàn kho (Rollback Stock): SoLuongTon_moi = SoLuongTon_cu + SoLuongBan (Khi hủy đơn)");
         AddParagraph(doc, "d. Đặc tả hàm nghiệp vụ nòng cốt (OrderDao.InsertOrder):\n" +
@@ -251,12 +251,12 @@ public static class ReportDocxGenerator
         // CHỨC NĂNG 9
         AddHeading2(doc, "9. Chức năng Quản lý Nhân sự & Phân quyền Tài khoản Đăng nhập");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Theo dõi hồ sơ nhân viên, ngày vào làm, chức vụ, bộ phận, lương cơ bản và tài khoản liên kết. Phân quyền vai trò chặt chẽ giữa Manager, Staff và Warehouse.");
+                          "Theo dõi hồ sơ nhân viên, ngày vào làm, chức vụ, bộ phận, mức lương cơ bản và tài khoản liên kết. Phân quyền vai trò truy cập giữa Manager (Quản lý toàn quyền) và Staff (Nhân viên bán hàng).");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
                           "• DataGridView danh sách nhân viên; Ô tìm kiếm đa năng; ComboBox lọc theo chức vụ và trạng thái làm việc.\n" +
-                          "• Form cập nhật nhân viên: Mã NV (tự sinh), Họ tên, Ngày sinh (kiểm tra đủ tuổi lao động qua ThamSo 'TuoiToiThieuNhanVien'), Giới tính, Địa chỉ, SĐT, Email, Lương cơ bản, ComboBox Vai trò và Nút cấp tài khoản.");
-        AddParagraph(doc, "c. Thuyết minh công thức và Quy tắc nghiệp vụ:\n" +
-                          "• Kiểm tra tuổi hợp pháp: TuoiNhanVien = Year(Today) - Year(NgaySinh) >= TuoiToiThieu (quy định trong dbo.ThamSo)\n" +
+                          "• Form cập nhật nhân viên: Mã NV (tự sinh), Họ lót, Tên, Ngày sinh, Giới tính, Địa chỉ, SĐT, Email, Lương cơ bản, ComboBox Vai trò và Nút cấp tài khoản.");
+        AddParagraph(doc, "c. Thuyết minh Quy tắc nghiệp vụ:\n" +
+                          "• Toàn vẹn dữ liệu: Ràng buộc tính duy nhất của Mã NV, Email và Số điện thoại nhân viên.\n" +
                           "• Bảo mật tài khoản: Mật khẩu được băm (hash) kết hợp muối ngẫu nhiên (salt) chuẩn PBKDF2 / SHA-256 trước khi lưu xuống CSDL.");
         AddParagraph(doc, "d. Đặc tả hàm thực thi:\n" +
                           "• Tên hàm: EmployeeDao.Insert và AccountDao.CreateAccount\n" +
@@ -264,19 +264,18 @@ public static class ReportDocxGenerator
                           "• Đầu ra: Tạo mới nhân viên và cấp tài khoản thành công.");
 
         // CHỨC NĂNG 10
-        AddHeading2(doc, "10. Chức năng Quản lý Khách hàng & Tích lũy Điểm thưởng Thành viên");
+        AddHeading2(doc, "10. Chức năng Quản lý Khách hàng & Tra cứu Lịch sử Giao dịch");
         AddParagraph(doc, "a. Giới thiệu chức năng:\n" +
-                          "Quản lý hồ sơ khách hàng thân thiết, lịch sử giao dịch và tích điểm thưởng sau mỗi lần mua sắm để tự động nâng hạng thành viên (Thường, Bạc, Vàng, Kim Cương).");
+                          "Quản lý hồ sơ khách hàng, thông tin liên lạc (Họ tên, Số điện thoại, Địa chỉ giao hàng), tra cứu lịch sử mua hàng và hỗ trợ chọn nhanh khi lập hóa đơn thanh toán.");
         AddParagraph(doc, "b. Các thành phần giao diện trên Form:\n" +
-                          "• DataGridView danh sách khách hàng (Mã KH, Tên KH, SĐT, Địa chỉ, Điểm tích lũy, Hạng thành viên); Ô tìm kiếm đa năng; Nút Thêm, Sửa, Xuất Excel, Xem lịch sử đơn.");
-        AddParagraph(doc, "c. Công thức tính lũy điểm thưởng:\n" +
-                          "• Điểm thưởng cộng thêm: DiemMoi = TongTienThanhToan / 10,000\n" +
-                          "• Điểm tích lũy: DiemHienTai = DiemCu + DiemMoi\n" +
-                          "• Nâng hạng tự động: >= 1,000 điểm: Bạc | >= 3,000 điểm: Vàng | >= 5,000 điểm: Kim Cương.");
+                          "• DataGridView danh sách khách hàng (Mã KH, Tên KH, SĐT, Địa chỉ nhận hàng, Ngày tạo); Ô tìm kiếm đa năng; Nút Thêm, Sửa, Xóa, Xuất Excel và Nút [...] tra cứu nhanh.");
+        AddParagraph(doc, "c. Thuyết minh Quy tắc nghiệp vụ & Ràng buộc xóa:\n" +
+                          "• Nếu khách hàng đã từng có đơn hàng trong hệ thống: Ngăn chặn xóa cứng để đảm bảo toàn vẹn dữ liệu kế toán và lịch sử doanh thu.\n" +
+                          "• Nếu khách hàng mới chưa phát sinh giao dịch: Cho phép xóa an toàn khỏi CSDL.");
         AddParagraph(doc, "d. Đặc tả hàm thực thi:\n" +
-                          "• Tên hàm: CustomerDao.UpdateLoyaltyPoints(string customerId, int addedPoints)\n" +
-                          "• Xử lý: UPDATE KH SET DiemThuong = DiemThuong + @points WHERE MaKH = @id.\n" +
-                          "• Đầu ra: Điểm thưởng được cập nhật tức thời sau khi thanh toán.");
+                          "• Tên hàm: CustomerDao.InsertCustomer và CustomerDao.DeleteCustomer\n" +
+                          "• Xử lý: Kiểm tra CustomerHasOrders; Nếu chưa có đơn thì tiến hành DELETE FROM KH WHERE MaKH = @id.\n" +
+                          "• Đầu ra: Cập nhật danh sách khách hàng an toàn và chính xác.");
 
         // CHỨC NĂNG 11
         AddHeading2(doc, "11. Chức năng Quản lý Chương trình Khuyến mãi & Mã giảm giá Voucher");
@@ -345,7 +344,7 @@ public static class ReportDocxGenerator
                           "• 7. Khóa các trường dữ liệu tính toán không cho nhập: ĐẠT 100% (ReadOnly / Enabled = false).\n" +
                           "• 8. Tìm kiếm nâng cao đa trường với biểu thức and, or, not, >, >=, <, <=, !=: ĐẠT 100%.\n" +
                           "• 9. Table tham số: ĐẠT 100% (Bảng ThamSo, ParameterDao, AdminParameterService).\n" +
-                          "• 10. Thống kê 3 bảng (tiền) ma trận Quý (Q1..Q4, TC): ĐẠT 100% (Bảng Thu-Chi, Bảng NV, Bảng KH, Bảng Sản phẩm).\n" +
+                          "• 10. Thống kê 3 bảng (tiền) ma trận Quý (Q1..Q4, TC): ĐẠT 100% (Bảng Thu-Chi, Bảng NV, Bảng KH, Bảng Sản phẩm linh hoạt theo Quý và theo Năm).\n" +
                           "• 11. (1đ) Export - Import file Excel: ĐẠT 100% (NPOI xuất nhập sách và báo cáo).\n" +
                           "• 12. (1đ) Report -> PDF: ĐẠT 100% (In hóa đơn, phiếu nhập và biểu đồ PDF).\n" +
                           "• 13. Mẫu màn hình Desktop MDI Menu Left + Form con: ĐẠT 100%.\n" +
@@ -353,10 +352,10 @@ public static class ReportDocxGenerator
                           "• 15. Lưu trữ tiếng Việt Unicode: ĐẠT 100% chuẩn NVARCHAR.");
 
         AddHeading2(doc, "3. Hướng phát triển trong tương lai");
-        AddParagraph(doc, "Trong thời gian tới, hệ thống có thể được mở rộng phát triển thêm các tính năng tiên tiến:\n" +
-                          "• Tích hợp Cổng thanh toán trực tuyến: Kết nối API VietQR, MoMo, VNPay để quét mã QR thanh toán tự động xác nhận đơn hàng theo thời gian thực.\n" +
-                          "• Mở rộng ứng dụng Web & Mobile: Tận dụng tầng nghiệp vụ BUS và tầng dữ liệu DAO đã được chuẩn hóa để cung cấp RESTful Web API cho ứng dụng bán sách trực tuyến trên Web (ASP.NET Core) và ứng dụng di động (Flutter/React Native).\n" +
-                          "• Trí tuệ nhân tạo (AI): Áp dụng thuật toán gợi ý sách (Recommendation System) dựa trên lịch sử mua hàng của khách hàng để tối ưu doanh số bán kèm.");
+        AddParagraph(doc, "Trong thời gian tới, hệ thống có thể được hoàn thiện và mở rộng thêm:\n" +
+                          "• Nâng cấp giao diện người dùng: Tối ưu hóa trải nghiệm thao tác phím tắt bán hàng tại quầy nhanh hơn.\n" +
+                          "• Mở rộng phân hệ kho: Hỗ trợ kiểm kê kho định kỳ, xuất biên bản chênh lệch thừa thiếu sách.\n" +
+                          "• Bổ sung các mẫu biểu báo cáo: Đa dạng hóa các biểu mẫu thống kê theo từng nhóm đầu mục ấn phẩm đặc thù.");
 
         // Lưu file Word
         try

@@ -42,24 +42,12 @@ namespace TrangSach.BUS
             var untilUtc = ToUtc(toDate.AddDays(1));
 
             // 1. Lấy dữ liệu nguồn từ DAO dưới dạng List
-            var allOrders = _orderDao.GetAllOrdersInPeriod(fromUtc, untilUtc);
             var orders = _orderDao.GetCompletedOrdersInPeriod(fromUtc, untilUtc);
             var orderLines = _orderDao.GetOrderLinesForPeriod(fromUtc, untilUtc);
             var purchaseSpend = _inventoryDao.GetPurchaseSpendInPeriod(fromUtc, untilUtc);
             var purchases = _inventoryDao.GetCompletedPurchasesInPeriod(fromUtc, untilUtc);
 
-            // 2. Thống kê 5.a: Tổng hợp số lượng đơn hàng theo trạng thái & Tổng thu
-            int processingCount = 0;
-            int pendingCount = 0;
-            int cancelledCount = 0;
-            for (int i = 0; i < allOrders.Count; i++)
-            {
-                var status = allOrders[i].OrderStatus;
-                if (status == "Confirmed" || status == "Shipping") processingCount++;
-                else if (status == "Pending") pendingCount++;
-                else if (status == "Cancelled") cancelledCount++;
-            }
-
+            // 2. Thống kê 5.a: Tổng thu thực tế từ hóa đơn bán hàng
             decimal totalRevenue = 0m;
             for (int i = 0; i < orders.Count; i++)
             {
@@ -281,11 +269,7 @@ namespace TrangSach.BUS
             return new ManagerReportDto
             {
                 Days = days,
-                TotalOrders = allOrders.Count,
-                CompletedOrders = orders.Count,
-                ProcessingOrders = processingCount,
-                PendingOrders = pendingCount,
-                CancelledOrders = cancelledCount,
+                TotalOrders = orders.Count,
                 Revenue = totalRevenue,
                 PurchaseSpend = purchaseSpend,
                 FromDate = fromDate.ToDateTime(TimeOnly.MinValue),

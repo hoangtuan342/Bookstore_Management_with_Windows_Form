@@ -7,10 +7,6 @@ namespace TrangSach.Shared.DTO
     {
         public int Days { get; set; }
         public int TotalOrders { get; set; }
-        public int CompletedOrders { get; set; }
-        public int ProcessingOrders { get; set; }
-        public int PendingOrders { get; set; }
-        public int CancelledOrders { get; set; }
         public decimal Revenue { get; set; }
         public decimal PurchaseSpend { get; set; }
 
