@@ -632,7 +632,7 @@ public static class ReportDocxGenerator
         string[][] rows = [
             ["GUI (Presentation)", "Apps/Management/GUI", "Form giao diện WinForms: ManagementForm, OrderEditorForm, QuickLookupDialogForm, ReportDashboardForm, FinanceChartsForm."],
             ["BUS (Business)", "Server/BUS/Services", "Xử lý nghiệp vụ: AdminBookService, AdminOrderService, AdminCustomerService, AdminEmployeeService, AdminMetadataService, AdminReportsService, AdminParameterService."],
-            ["DAO (Data Access)", "Server/DAO/Repositories", "Truy vấn CSDL: BookDao, OrderDao, CustomerDao, EmployeeDao, AccountDao, ParameterDao, ReportDao, InventoryDao."],
+            ["DAO (Data Access)", "Server/DAO/Repositories", "Truy vấn CSDL: BookDao, OrderDao, CustomerDao, EmployeeDao, AccountDao, ParameterDao, InventoryDao, PromotionDao."],
             ["DAO (Infrastructure)", "Server/DAO/Infrastructure", "Kết nối CSDL: MyConnection (Yêu cầu 1 đồ án) và DbConnection quản lý chuỗi kết nối và SqlTransaction."],
             ["DTO (Transfer Object)", "Shared/DTO", "Các thực thể POCO trung gian: BookItemDto, ManagerOrderDto, ManagerCustomerDto, SystemParameterDto, EmployeeQuarterSalesDto..."],
             ["Testing Suite", "Tests/TrangSach.ComprehensiveTests", "Hệ thống kiểm thử tự động, kiểm tra sức tải và công cụ kết xuất tài liệu báo cáo."],

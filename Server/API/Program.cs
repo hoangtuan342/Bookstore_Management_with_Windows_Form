@@ -28,7 +28,6 @@ builder.Services.AddScoped<CartDao>();
 builder.Services.AddScoped<OrderDao>();
 builder.Services.AddScoped<InventoryDao>();
 builder.Services.AddScoped<PromotionDao>();
-builder.Services.AddScoped<ReportDao>();
 builder.Services.AddScoped<ParameterDao>();
 builder.Services.AddScoped<AuditLogDao>();
 

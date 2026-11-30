@@ -20,7 +20,6 @@ public class BookStoreDao : IDisposable
     public InventoryDao Inventory { get; } = new();
     public OrderDao Orders { get; } = new();
     public PromotionDao Promotions { get; } = new();
-    public ReportDao Reports { get; } = new();
 
     public static string ConnectionCaption => DbConnection.ConnectionCaption;
 

@@ -6,16 +6,18 @@ namespace TrangSach.BUS
 {
     public class AdminReportsService
     {
-        private readonly ReportDao _reportDao;
+        private readonly OrderDao _orderDao;
+        private readonly InventoryDao _inventoryDao;
 
-        public AdminReportsService() : this(new ReportDao()) { }
+        public AdminReportsService() : this(new OrderDao(), new InventoryDao()) { }
 
-        public AdminReportsService(ReportDao reportDao)
+        public AdminReportsService(OrderDao orderDao, InventoryDao inventoryDao)
         {
-            _reportDao = reportDao;
+            _orderDao = orderDao;
+            _inventoryDao = inventoryDao;
         }
 
-        public AdminReportsService(BookStoreDao dao) : this(dao.Reports) { }
+        public AdminReportsService(BookStoreDao dao) : this(dao.Orders, dao.Inventory) { }
 
         public ManagerReportDto Get(int days = 30)
         {
@@ -41,13 +43,13 @@ namespace TrangSach.BUS
             var previousFromUtc = ToUtc(fromDate.AddDays(-days));
 
             // 1. Lấy dữ liệu nguồn từ DAO dưới dạng List
-            var allOrders = _reportDao.GetAllOrdersInPeriod(fromUtc, untilUtc);
-            var orders = _reportDao.GetCompletedOrdersInPeriod(fromUtc, untilUtc);
-            var orderLines = _reportDao.GetOrderLinesForPeriod(fromUtc, untilUtc);
-            var previousRevenue = _reportDao.GetPreviousPeriodRevenue(previousFromUtc, fromUtc);
-            var previousCompletedCount = _reportDao.GetPreviousPeriodOrderCount(previousFromUtc, fromUtc);
-            var purchaseSpend = _reportDao.GetPurchaseSpendInPeriod(fromUtc, untilUtc);
-            var purchases = _reportDao.GetCompletedPurchasesInPeriod(fromUtc, untilUtc);
+            var allOrders = _orderDao.GetAllOrdersInPeriod(fromUtc, untilUtc);
+            var orders = _orderDao.GetCompletedOrdersInPeriod(fromUtc, untilUtc);
+            var orderLines = _orderDao.GetOrderLinesForPeriod(fromUtc, untilUtc);
+            var previousRevenue = _orderDao.GetPreviousPeriodRevenue(previousFromUtc, fromUtc);
+            var previousCompletedCount = _orderDao.GetPreviousPeriodOrderCount(previousFromUtc, fromUtc);
+            var purchaseSpend = _inventoryDao.GetPurchaseSpendInPeriod(fromUtc, untilUtc);
+            var purchases = _inventoryDao.GetCompletedPurchasesInPeriod(fromUtc, untilUtc);
 
             // 2. Thống kê tổng hợp số lượng đơn hàng theo trạng thái (Mục 5.a)
             int processingCount = 0;

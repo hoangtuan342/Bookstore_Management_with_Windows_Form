@@ -592,4 +592,94 @@ public class OrderDao
 
         return string.Join("; ", parts);
     }
+
+    // -----------------------------------------------------------------------
+    // Truy vấn dữ liệu thô phục vụ Thống kê Báo cáo ở tầng BUS
+    // -----------------------------------------------------------------------
+    public List<(string Id, DateTime CreatedAt, string OrderStatus, decimal Total, int ItemCount)>
+        GetAllOrdersInPeriod(DateTime fromUtc, DateTime untilUtc)
+    {
+        var list = new List<(string, DateTime, string, decimal, int)>();
+        using var conn = DbConnection.Open();
+        var sql = @"
+            SELECT h.MaHD, h.NgayLapHD, h.TrangThaiDonHang, h.TongTien,
+                   ISNULL((SELECT SUM(SL) FROM CTHD c WHERE c.MaHD = h.MaHD), 0)
+            FROM HD h
+            WHERE h.NgayLapHD >= @from AND h.NgayLapHD < @until";
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@from", fromUtc);
+        cmd.Parameters.AddWithValue("@until", untilUtc);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            list.Add((r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetDecimal(3), r.GetInt32(4)));
+        return list;
+    }
+
+    public List<(string OrderId, DateTime CreatedAt, string CustomerId, string CustomerName,
+        string? EmployeeId, string EmployeeName, decimal Total, decimal Discount)>
+        GetCompletedOrdersInPeriod(DateTime fromUtc, DateTime untilUtc)
+    {
+        var list = new List<(string, DateTime, string, string, string?, string, decimal, decimal)>();
+        using var conn = DbConnection.Open();
+        var sql = @"
+            SELECT h.MaHD, h.NgayLapHD, ISNULL(h.MaKH,''), ISNULL(kh.HoTen,N'Khách vãng lai'),
+                   h.MaNV, ISNULL(nv.HoLot+' '+nv.Ten,N''), h.TongTien, h.TongGiamGia
+            FROM HD h
+            LEFT JOIN KH kh ON h.MaKH = kh.MaKH
+            LEFT JOIN NV nv ON h.MaNV = nv.MaNV
+            WHERE h.TrangThaiDonHang = 'Completed'
+              AND h.NgayLapHD >= @from AND h.NgayLapHD < @until";
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@from", fromUtc);
+        cmd.Parameters.AddWithValue("@until", untilUtc);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            list.Add((r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetString(4), r.GetString(5), r.GetDecimal(6), r.GetDecimal(7)));
+        return list;
+    }
+
+    public List<(string OrderId, string BookId, string BookTitle, string? CategoryName, int Qty, decimal UnitPrice, decimal LineTotal)>
+        GetOrderLinesForPeriod(DateTime fromUtc, DateTime untilUtc)
+    {
+        var list = new List<(string, string, string, string?, int, decimal, decimal)>();
+        using var conn = DbConnection.Open();
+        var sql = @"
+            SELECT c.MaHD, c.MaSach, ISNULL(s.TenSach, c.MaSach),
+                   ISNULL(ls.TenLoai, N'Chưa phân loại'), c.SL, c.DG, c.ThanhTien
+            FROM CTHD c
+            JOIN HD h ON c.MaHD = h.MaHD
+            LEFT JOIN Sach s ON c.MaSach = s.MaSach
+            LEFT JOIN LoaiSach ls ON s.MaLoai = ls.MaLoai
+            WHERE h.TrangThaiDonHang = 'Completed'
+              AND h.NgayLapHD >= @from AND h.NgayLapHD < @until";
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@from", fromUtc);
+        cmd.Parameters.AddWithValue("@until", untilUtc);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            list.Add((r.GetString(0), r.GetString(1), r.GetString(2),
+                r.IsDBNull(3) ? null : r.GetString(3), r.GetInt32(4), r.GetDecimal(5), r.GetDecimal(6)));
+        return list;
+    }
+
+    public decimal GetPreviousPeriodRevenue(DateTime fromUtc, DateTime untilUtc)
+    {
+        using var conn = DbConnection.Open();
+        using var cmd = new SqlCommand(
+            "SELECT ISNULL(SUM(TongTien),0) FROM HD WHERE TrangThaiDonHang='Completed' AND NgayLapHD>=@from AND NgayLapHD<@until", conn);
+        cmd.Parameters.AddWithValue("@from", fromUtc);
+        cmd.Parameters.AddWithValue("@until", untilUtc);
+        return (decimal)(cmd.ExecuteScalar() ?? 0m);
+    }
+
+    public int GetPreviousPeriodOrderCount(DateTime fromUtc, DateTime untilUtc)
+    {
+        using var conn = DbConnection.Open();
+        using var cmd = new SqlCommand(
+            "SELECT COUNT(1) FROM HD WHERE TrangThaiDonHang='Completed' AND NgayLapHD>=@from AND NgayLapHD<@until", conn);
+        cmd.Parameters.AddWithValue("@from", fromUtc);
+        cmd.Parameters.AddWithValue("@until", untilUtc);
+        return (int)(cmd.ExecuteScalar() ?? 0);
+    }
 }
