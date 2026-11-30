@@ -73,6 +73,22 @@ namespace TrangSach.BUS
             _books = _dao.Catalog.GetAllBooks();
         }
 
+        public void DeleteBook(string id)
+        {
+            if (_books.Count == 0) GetBooks();
+            var existing = _books.FirstOrDefault(b => b.Id == id);
+            if (existing == null) throw new KeyNotFoundException("Không tìm thấy sách cần xóa.");
+
+            // Kiểm tra ràng buộc toàn vẹn dữ liệu
+            if (_dao.Catalog.BookHasTransactions(id))
+            {
+                throw new InvalidOperationException($"Sách '{existing.Title}' đã phát sinh hóa đơn bán hàng hoặc phiếu nhập kho; không thể xóa khỏi hệ thống. Vui lòng sử dụng tính năng 'Ẩn sách' để ngừng kinh doanh.");
+            }
+
+            _dao.Catalog.DeleteBook(id);
+            _books = _dao.Catalog.GetAllBooks();
+        }
+
         public void SetVisibility(string id, BookVisibilityCommandDto command)
         {
             if (_books.Count == 0) GetBooks();

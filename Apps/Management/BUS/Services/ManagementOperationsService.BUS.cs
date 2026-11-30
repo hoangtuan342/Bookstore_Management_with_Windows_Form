@@ -72,6 +72,7 @@ public sealed class ManagementOperationsService(ManagementBusinessService dispat
     }
     public void UpdateBook(string id, CreateManagerBookDto book) => dispatch.UpdateManagerBook(id, ToBookCommand(book));
     public void HideBook(string id) => dispatch.HideManagerBook(id);
+    public void DeleteBook(string id) => dispatch.DeleteManagerBook(id);
     public void SetBookVisibility(string id, bool isActive) => dispatch.SetManagerBookVisibility(id, isActive);
 
     public void CreateSupplier(CreateSupplierDto supplier) => dispatch.CreateManagerSupplier(new SupplierCommandDto(supplier.Name, supplier.PhoneNumber));

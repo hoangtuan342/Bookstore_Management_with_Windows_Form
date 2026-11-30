@@ -214,6 +214,62 @@ public class CatalogDao
         cmd.ExecuteNonQuery();
     }
 
+    public bool BookHasTransactions(string bookId)
+    {
+        using var conn = DbConnection.Open();
+        using var cmd = new SqlCommand(@"
+            SELECT CASE 
+                WHEN EXISTS (SELECT 1 FROM CTHD WHERE MaSach = @id) THEN 1
+                WHEN EXISTS (SELECT 1 FROM CTPNH WHERE MaSach = @id) THEN 1
+                ELSE 0 
+            END", conn);
+        cmd.Parameters.AddWithValue("@id", bookId);
+        return (int)cmd.ExecuteScalar() == 1;
+    }
+
+    public void DeleteBook(string id)
+    {
+        using var conn = DbConnection.Open();
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            // 1. Xóa các liên kết giỏ hàng nếu có
+            using (var cmdCart = new SqlCommand("DELETE FROM GioHang WHERE MaSach = @id", conn, tx))
+            {
+                cmdCart.Parameters.AddWithValue("@id", id);
+                cmdCart.ExecuteNonQuery();
+            }
+
+            // 2. Xóa các liên kết khuyến mãi theo sách nếu có
+            using (var cmdKm = new SqlCommand("DELETE FROM KMTheoSach WHERE MaSach = @id", conn, tx))
+            {
+                cmdKm.Parameters.AddWithValue("@id", id);
+                cmdKm.ExecuteNonQuery();
+            }
+
+            // 3. Xóa các liên kết tác giả - sách
+            using (var cmdAuthors = new SqlCommand("DELETE FROM TacGiaSach WHERE MaSach = @id", conn, tx))
+            {
+                cmdAuthors.Parameters.AddWithValue("@id", id);
+                cmdAuthors.ExecuteNonQuery();
+            }
+
+            // 4. Xóa cuốn sách khỏi bảng Sach
+            using (var cmdBook = new SqlCommand("DELETE FROM Sach WHERE MaSach = @id", conn, tx))
+            {
+                cmdBook.Parameters.AddWithValue("@id", id);
+                cmdBook.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
+    }
+
     public List<ManagerCategoryDto> GetAllCategoryDetails()
     {
         var list = new List<ManagerCategoryDto>();

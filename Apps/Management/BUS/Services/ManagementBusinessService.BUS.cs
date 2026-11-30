@@ -73,6 +73,13 @@ public sealed class ManagementBusinessService(ManagementSessionService session, 
         new AdminBookService(dao).HideBook(id);
     }
 
+    public void DeleteManagerBook(string id)
+    {
+        EnsureAccess("books");
+        var dao = BookStoreDao.Create();
+        new AdminBookService(dao).DeleteBook(id);
+    }
+
     public void SetManagerBookVisibility(string id, bool isActive)
     {
         EnsureAccess("books");

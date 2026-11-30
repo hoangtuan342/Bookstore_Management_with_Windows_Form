@@ -58,6 +58,7 @@ public partial class ManagementForm
                 ["load"] = () => LoadBooks(true),
                 ["add"] = () => EditBook(null),
                 ["edit"] = EditSelectedBook,
+                ["delete"] = DeleteSelectedBook,
                 ["hide"] = HideSelectedBook,
                 ["import"] = ImportBooks,
                 ["export"] = () => ExportBooks(_booksGrid)

@@ -56,6 +56,7 @@ internal sealed class BooksPageForm : ManagementGridPageForm
         AddAction("Tải", "load");
         AddAction("Thêm", "add");
         AddAction("Sửa", "edit");
+        AddAction("Xóa", "delete");
         AddAction("Ẩn sách", "hide");
         AddAction("Nhập sách (CSV/Excel)", "import");
         AddAction("Xuất sách (Excel/CSV)", "export");

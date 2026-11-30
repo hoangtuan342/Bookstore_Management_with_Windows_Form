@@ -77,9 +77,9 @@ public static class DocxGenerator
         AddExplanation(doc, "File toàn bộ logic nghiệp vụ quản lý sách: Kiểm tra dữ liệu đầu vào (Validate: tên sách, giá bán, trùng tác giả...), sinh mã ngẫu nhiên, gọi DAO và cập nhật bộ nhớ RAM:");
         AddSourceCodeFromFile(doc, Path.Combine(rootDir, "Server", "BUS", "Services", "AdminBookService.BUS.cs"));
 
-        AddHeading2(doc, "1.3. Mã Nguồn Tầng Truy Xuất Dữ Liệu (DAO) - Server/DAO/Repositories/CatalogDao.DAO.cs (Các hàm CRUD Sách)");
-        AddExplanation(doc, "Mã nguồn các hàm thao tác bảng Sach, TacGiaSach trong SQL Server (GetAllBooks, GetBookForEdit, InsertBook, UpdateBook, SetBookVisibility):");
-        AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "CatalogDao.DAO.cs"), 42, 225));
+        AddHeading2(doc, "1.3. Mã Nguồn Tầng Truy Xuất Dữ Liệu (DAO) - Server/DAO/Repositories/CatalogDao.DAO.cs (Các hàm CRUD Sách & Ràng buộc giao dịch)");
+        AddExplanation(doc, "Mã nguồn các hàm thao tác bảng Sach, TacGiaSach trong SQL Server (GetAllBooks, GetBookForEdit, InsertBook, UpdateBook, SetBookVisibility, BookHasTransactions, DeleteBook):");
+        AddSourceCodeSnippet(doc, ExtractCodeSnippet(Path.Combine(rootDir, "Server", "DAO", "Repositories", "CatalogDao.DAO.cs"), 42, 280));
 
         AddDivider(doc);
 
@@ -158,6 +158,13 @@ public static class DocxGenerator
             "Tại BUS (AdminRecordsService), hệ thống gọi 'passwordHasher.Hash(username, password)' (sử dụng chuẩn băm SHA-256 kèm Salt). " +
             "Chuỗi băm an toàn sau đó mới được chuyển xuống DAO (UserDao) để lưu vào cột PasswordHash; CSDL tuyệt đối không lưu mật khẩu dạng thô.");
 
+        AddQA(doc, 
+            "Câu hỏi 5: Chức năng Xóa sách được hiện thực như thế nào và có những ràng buộc nghiệp vụ gì?", 
+            "Trả lời: Chức năng Xóa sách được thực hiện trọn vẹn qua 3 tầng:\n" +
+            "- GUI (ManagementForm.Books.GUI.cs): Người dùng chọn sách, bấm nút [Xóa], hiển thị hộp thoại xác nhận cảnh báo.\n" +
+            "- BUS (AdminBookService.BUS.cs): Gọi 'AdminBookService.DeleteBook(id)'. BUS kiểm tra '_dao.Catalog.BookHasTransactions(id)'. Nếu sách đã phát sinh Hóa đơn bán (CTHD) hoặc Phiếu nhập (CTPNH), hệ thống chặn xóa và thông báo người dùng chuyển sang 'Ẩn sách' để bảo toàn lịch sử kế toán.\n" +
+            "- DAO (CatalogDao.DAO.cs): 'CatalogDao.DeleteBook(id)' chạy trong 1 SqlTransaction, tự động dọn dẹp các bảng liên kết giỏ hàng (GioHang), khuyến mãi (KMTheoSach), tác giả (TacGiaSach) rồi mới DELETE sách khỏi bảng Sach.");
+
         // Đảm bảo thư mục cha tồn tại
         var dir = Path.GetDirectoryName(outputPath);
         if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
@@ -165,9 +172,27 @@ public static class DocxGenerator
             Directory.CreateDirectory(dir);
         }
 
-        // Lưu file
-        using var fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
-        doc.Write(fs);
+        // Lưu file với cơ chế thử lại nếu đang mở
+        bool saved = false;
+        string targetPath = outputPath;
+        for (int retry = 0; retry < 5; retry++)
+        {
+            try
+            {
+                using var fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write);
+                doc.Write(fs);
+                saved = true;
+                break;
+            }
+            catch (IOException)
+            {
+                // Nếu file đang bị khóa (ví dụ Word đang mở), đổi tên file với hậu tố mới
+                string dirName = Path.GetDirectoryName(targetPath)!;
+                string baseName = Path.GetFileNameWithoutExtension(outputPath);
+                targetPath = Path.Combine(dirName, $"{baseName}_v{retry + 2}.docx");
+            }
+        }
+        if (!saved) throw new IOException("Không thể ghi file docx.");
     }
 
     private static void AddHeading1(XWPFDocument doc, string text)

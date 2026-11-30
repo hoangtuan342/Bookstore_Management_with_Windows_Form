@@ -96,6 +96,15 @@ public partial class ManagementForm
         _services.Manager.HideBook(item.Id); LoadBooks(true);
     }
 
+    private void DeleteSelectedBook()
+    {
+        var item = Selected<BookItemDto>(_booksGrid) ?? throw new InvalidOperationException("Chọn sách cần xóa.");
+        if (MessageBox.Show(this, $"Bạn có chắc chắn muốn xóa vĩnh viễn sách ‘{item.Title}’ ({item.Id}) khỏi hệ thống?\n\nLưu ý: Sách đã phát sinh giao dịch bán hàng hoặc nhập kho sẽ không được phép xóa.", "Xác nhận xóa sách", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+        _services.Manager.DeleteBook(item.Id);
+        LoadBooks(true);
+        MessageBox.Show(this, $"Đã xóa thành công sách ‘{item.Title}’.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
     private void ExportBooks(DataGridView grid)
     {
         var books = grid.DataSource as IEnumerable<BookItemDto>;
