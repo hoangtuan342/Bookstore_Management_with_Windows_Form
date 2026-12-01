@@ -7,7 +7,7 @@ namespace TrangSach.DAO;
 public class PromotionDao
 {
     // -----------------------------------------------------------------------
-    // Synchronous Methods (Phong cÃ¡ch thiáº¿t káº¿ 3 lá»›p truyá»n thá»‘ng)
+    // Synchronous Methods (Phong cách thiết kế 3 lớp truyền thống)
     // -----------------------------------------------------------------------
     public List<ManagerPromotionDto> GetAllPromotions()
     {
@@ -50,7 +50,7 @@ public class PromotionDao
                     var minAmount = rOrder.GetDecimal(0);
                     var pct = rOrder.GetDecimal(1);
                     orderRules.Add(new PromotionOrderRuleDto(minAmount, pct));
-                    orderOffers.Add($"Tá»« {minAmount:N0}â‚«: {pct:0.#}%");
+                    orderOffers.Add($"Từ {minAmount:N0}₫: {pct:0.#}%");
                 }
             }
 
@@ -123,7 +123,7 @@ public class PromotionDao
                 {
                     cmdV.Parameters.AddWithValue("@code", code);
                     cmdV.Parameters.AddWithValue("@exp", endsAt);
-                    cmdV.Parameters.AddWithValue("@max", (object)voucherRule.Value.MaxUses ?? DBNull.Value);
+                    cmdV.Parameters.AddWithValue("@max", (object?)voucherRule.Value.MaxUses ?? DBNull.Value);
                     cmdV.ExecuteNonQuery();
                 }
 
@@ -268,7 +268,7 @@ public class PromotionDao
         return list;
     }
 
-    public VoucherSummaryDto FindVoucher(string code)
+    public VoucherSummaryDto? FindVoucher(string code)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -307,7 +307,7 @@ public class PromotionDao
         return new VoucherSummaryDto(v.Id, v.Status, v.Exp, v.Max, v.Used, promos, v.Orders);
     }
 
-    public void InsertVoucher(string code, string status, DateTime? expiresAt, int? maxUsageCount, string promotionId = null, decimal? discountPercent = null)
+    public void InsertVoucher(string code, string status, DateTime? expiresAt, int? maxUsageCount, string? promotionId = null, decimal? discountPercent = null)
     {
         using var conn = DbConnection.Open();
         using var tx = conn.BeginTransaction();
@@ -320,8 +320,8 @@ public class PromotionDao
             {
                 cmd.Parameters.AddWithValue("@code", code.ToUpperInvariant());
                 cmd.Parameters.AddWithValue("@status", status);
-                cmd.Parameters.AddWithValue("@exp", (object)expiresAt ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@max", (object)maxUsageCount ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@exp", (object?)expiresAt ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@max", (object?)maxUsageCount ?? DBNull.Value);
                 cmd.ExecuteNonQuery();
             }
 
@@ -351,8 +351,8 @@ public class PromotionDao
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@code", code.ToUpperInvariant());
         cmd.Parameters.AddWithValue("@s", status);
-        cmd.Parameters.AddWithValue("@e", (object)expiresAt ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@m", (object)maxUsageCount ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@e", (object?)expiresAt ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@m", (object?)maxUsageCount ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 

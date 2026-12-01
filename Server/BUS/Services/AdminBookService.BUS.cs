@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -62,7 +62,7 @@ namespace TrangSach.BUS
             return results;
         }
 
-        public BookEditDetailsDto GetBookForEdit(string id)
+        public BookEditDetailsDto? GetBookForEdit(string id)
         {
             return _bookDao.GetBookForEdit(id);
         }
@@ -135,10 +135,10 @@ namespace TrangSach.BUS
         /// </summary>
         public static List<BookItemDto> SearchBooksAdvanced(
             List<BookItemDto> source,
-            string keyword = null,
-            string category = null,
-            string publisher = null,
-            string stockStatus = null,
+            string? keyword = null,
+            string? category = null,
+            string? publisher = null,
+            string? stockStatus = null,
             decimal? minPrice = null,
             decimal? maxPrice = null)
         {
@@ -179,7 +179,7 @@ namespace TrangSach.BUS
             return result;
         }
 
-        private static string Validate(BookManagementCommandDto c)
+        private static string? Validate(BookManagementCommandDto c)
         {
             if (string.IsNullOrWhiteSpace(c.Title) || c.Title.Trim().Length > 250)
                 return "Tên sách phải có từ 1 đến 250 ký tự.";

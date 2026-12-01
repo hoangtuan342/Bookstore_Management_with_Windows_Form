@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using TrangSach.Shared.DTO;
@@ -146,7 +146,7 @@ namespace TrangSach.BUS
             return profile;
         }
 
-        public AccountProfileDto UpdateCustomerProfile(int accountId, string fullName, string phoneNumber, string address)
+        public AccountProfileDto UpdateCustomerProfile(int accountId, string fullName, string? phoneNumber, string? address)
         {
             if (string.IsNullOrWhiteSpace(fullName) || fullName.Trim().Length < 2)
             {
@@ -157,7 +157,7 @@ namespace TrangSach.BUS
             return GetCurrentUser(accountId);
         }
 
-        public bool IsTokenValid(int accountId, string tokenRole)
+        public bool IsTokenValid(int accountId, string? tokenRole)
         {
             var acc = _accountDao.FindAccountForTokenValidation(accountId);
             return acc != null

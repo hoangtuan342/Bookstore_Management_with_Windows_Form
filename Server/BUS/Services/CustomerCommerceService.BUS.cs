@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -80,7 +80,7 @@ namespace TrangSach.BUS
             return _orderDao.GetCustomerOrders(customerId);
         }
 
-        public StoreOrderDto GetOrder(string orderId, string customerId)
+        public StoreOrderDto? GetOrder(string orderId, string customerId)
         {
             return _orderDao.FindCustomerOrder(orderId, customerId);
         }
@@ -104,7 +104,7 @@ namespace TrangSach.BUS
             _customerDao.EnsureCustomerRecord(customerId, customerName, command.ReceiverPhone.Trim(), command.ShippingAddress.Trim());
 
             bool isDirectBuy = !string.IsNullOrWhiteSpace(command.DirectBookId);
-            List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string CoverImagePath)> checkoutItems;
+            List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string? CoverImagePath)> checkoutItems;
 
             if (isDirectBuy)
             {
@@ -177,7 +177,7 @@ namespace TrangSach.BUS
 
             decimal voucherRate = 0;
             string voucherPromoName = "";
-            string voucherCode = command.VoucherCode?.Trim();
+            string? voucherCode = command.VoucherCode?.Trim();
             if (!string.IsNullOrWhiteSpace(voucherCode))
             {
                 var v = _promotionDao.FindVoucher(voucherCode);
@@ -219,7 +219,7 @@ namespace TrangSach.BUS
 
             var discountDescription = string.Join("; ", discountDescriptions);
 
-            string finalVoucherId = (voucherRate >= orderRate && voucherRate > 0) ? voucherCode : null;
+            string? finalVoucherId = (voucherRate >= orderRate && voucherRate > 0) ? voucherCode : null;
             var orderId = $"HD{now:yyyyMMddHHmmss}{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}";
             var totalAmount = subtotal - orderDiscount;
             var totalDiscount = itemDiscount + orderDiscount;

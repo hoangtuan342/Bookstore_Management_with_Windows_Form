@@ -42,22 +42,22 @@ public class AuthorDao
         return list;
     }
 
-    public int InsertAuthor(string name, string biography)
+    public int InsertAuthor(string name, string? biography)
     {
         using var conn = DbConnection.Open();
         using var cmd = new SqlCommand("INSERT INTO TacGia (TenTacGia, TieuSu) OUTPUT INSERTED.IDTacGia VALUES (@name, @bio)", conn);
         cmd.Parameters.AddWithValue("@name", name.Trim());
-        cmd.Parameters.AddWithValue("@bio", (object)biography?.Trim() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@bio", (object?)biography?.Trim() ?? DBNull.Value);
         return (int)cmd.ExecuteScalar();
     }
 
-    public void UpdateAuthor(int id, string name, string biography)
+    public void UpdateAuthor(int id, string name, string? biography)
     {
         using var conn = DbConnection.Open();
         using var cmd = new SqlCommand("UPDATE TacGia SET TenTacGia = @name, TieuSu = @bio WHERE IDTacGia = @id", conn);
         cmd.Parameters.AddWithValue("@id", id);
         cmd.Parameters.AddWithValue("@name", name.Trim());
-        cmd.Parameters.AddWithValue("@bio", (object)biography?.Trim() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@bio", (object?)biography?.Trim() ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 

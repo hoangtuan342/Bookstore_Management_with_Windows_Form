@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using TrangSach.Shared.DTO;
@@ -106,9 +106,9 @@ namespace TrangSach.BUS
         /// </summary>
         public static List<ManagerVoucherDto> SearchVouchersAdvanced(
             List<ManagerVoucherDto> source,
-            string keyword = null,
-            string status = null,
-            string validity = null)
+            string? keyword = null,
+            string? status = null,
+            string? validity = null)
         {
             var result = new List<ManagerVoucherDto>();
             var kw = keyword?.Trim();

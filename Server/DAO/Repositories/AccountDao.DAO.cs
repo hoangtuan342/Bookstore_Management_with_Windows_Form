@@ -5,7 +5,7 @@ namespace TrangSach.DAO;
 
 public class AccountDao
 {
-    public AuthenticatedAccountDto FindAccount(string usernameOrEmail)
+    public AuthenticatedAccountDto? FindAccount(string usernameOrEmail)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -25,7 +25,7 @@ public class AccountDao
             r.IsDBNull(4) ? null : r.GetString(4));
     }
 
-    public (int Id, string UserName, string Email, string PasswordHash, string Status, string RoleName, string CustomerId, string EmployeeId, string EmployeeStatus)?
+    public (int Id, string UserName, string Email, string PasswordHash, string Status, string RoleName, string? CustomerId, string? EmployeeId, string? EmployeeStatus)?
         FindFullAccount(string usernameOrEmail)
     {
         using var conn = DbConnection.Open();
@@ -55,19 +55,19 @@ public class AccountDao
         );
     }
 
-    public (int Id, string UserName, string Email, string PasswordHash, string Status, string RoleName, string CustomerId, string EmployeeId, string EmployeeStatus)?
+    public (int Id, string UserName, string Email, string PasswordHash, string Status, string RoleName, string? CustomerId, string? EmployeeId, string? EmployeeStatus)?
         FindAccountWithDetails(string usernameOrEmail)
     {
         return FindFullAccount(usernameOrEmail);
     }
 
-    public (int Id, string UserName, string Email, string Status, string RoleName, string EmployeeStatus)?
+    public (int Id, string UserName, string Email, string Status, string RoleName, string? EmployeeStatus)?
         FindAccountForTokenValidation(int accountId)
     {
         return FindAccountById(accountId);
     }
 
-    public (int Id, string UserName, string Email, string Status, string RoleName, string EmployeeStatus)?
+    public (int Id, string UserName, string Email, string Status, string RoleName, string? EmployeeStatus)?
         FindAccountById(int accountId)
     {
         using var conn = DbConnection.Open();
@@ -92,7 +92,7 @@ public class AccountDao
         );
     }
 
-    public AccountProfileDto FindCurrentUserProfile(int accountId)
+    public AccountProfileDto? FindCurrentUserProfile(int accountId)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -117,7 +117,7 @@ public class AccountDao
             r.IsDBNull(6) ? null : r.GetString(6));
     }
 
-    public void UpdateCustomerProfile(int accountId, string fullName, string phoneNumber, string address)
+    public void UpdateCustomerProfile(int accountId, string fullName, string? phoneNumber, string? address)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -126,8 +126,8 @@ public class AccountDao
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@accId", accountId);
         cmd.Parameters.AddWithValue("@name", fullName.Trim());
-        cmd.Parameters.AddWithValue("@phone", (object)phoneNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@addr", (object)address ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@phone", (object?)phoneNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object?)address ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
@@ -141,7 +141,7 @@ public class AccountDao
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@u", userName.Trim());
         cmd.Parameters.AddWithValue("@e", email.Trim());
-        cmd.Parameters.AddWithValue("@ex", (object)excludeId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@ex", (object?)excludeId ?? DBNull.Value);
         return cmd.ExecuteScalar() != null;
     }
 
@@ -184,7 +184,7 @@ public class AccountDao
         return (int)(cmd.ExecuteScalar() ?? 0);
     }
 
-    public void UpdateAccount(int accountId, string userName, string email, string passwordHash, string status, int? roleId)
+    public void UpdateAccount(int accountId, string userName, string email, string? passwordHash, string? status, int? roleId)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -199,9 +199,9 @@ public class AccountDao
         cmd.Parameters.AddWithValue("@id", accountId);
         cmd.Parameters.AddWithValue("@u", userName.Trim());
         cmd.Parameters.AddWithValue("@e", email.Trim());
-        cmd.Parameters.AddWithValue("@p", (object)passwordHash ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@s", (object)status ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@r", (object)roleId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@p", (object?)passwordHash ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@s", (object?)status ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@r", (object?)roleId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 

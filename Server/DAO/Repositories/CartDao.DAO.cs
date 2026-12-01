@@ -4,14 +4,14 @@ namespace TrangSach.DAO;
 
 public class CartDao
 {
-    public List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string CoverImagePath)>
+    public List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string? CoverImagePath)>
         GetCartItems(string customerId)
     {
-        var list = new List<(string, string, string, decimal, int, int, string)>();
+        var list = new List<(string, string, string, decimal, int, int, string?)>();
         using var conn = DbConnection.Open();
         var sql = @"
             SELECT gh.MaSach, s.TenSach,
-                   ISNULL((SELECT TOP 1 tg.TenTacGia FROM TacGiaSach tgs JOIN TacGia tg ON tgs.IDTacGia = tg.IDTacGia WHERE tgs.MaSach = s.MaSach ORDER BY tg.TenTacGia), N'ChÆ°a cáº­p nháº­t'),
+                   ISNULL((SELECT TOP 1 tg.TenTacGia FROM TacGiaSach tgs JOIN TacGia tg ON tgs.IDTacGia = tg.IDTacGia WHERE tgs.MaSach = s.MaSach ORDER BY tg.TenTacGia), N'Chưa cập nhật'),
                    s.DGBan, s.SLCo, gh.SoLuong, s.CoverImagePath
             FROM GioHang gh
             JOIN Sach s ON gh.MaSach = s.MaSach
@@ -34,7 +34,7 @@ public class CartDao
         return list;
     }
 
-    public List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string CoverImagePath)>
+    public List<(string BookId, string Title, string Author, decimal SalePrice, int AvailableStock, int Quantity, string? CoverImagePath)>
         GetCustomerCart(string customerId) => GetCartItems(customerId);
 
     public void SetCartItem(string customerId, string bookId, int quantity)

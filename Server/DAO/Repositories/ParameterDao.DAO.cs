@@ -4,7 +4,7 @@ using TrangSach.Shared.DTO;
 namespace TrangSach.DAO;
 
 /// <summary>
-/// Quáº£n lÃ½ báº£ng ThamSo (ÄÃ¡p á»©ng YÃªu cáº§u 9 trong Ä‘á»“ Ã¡n: Table tham sá»‘)
+/// Quản lý bảng ThamSo (Đáp ứng Yêu cầu 9 trong đồ án: Table tham số)
 /// </summary>
 public class ParameterDao
 {
@@ -26,7 +26,7 @@ public class ParameterDao
         return list;
     }
 
-    public string GetValue(string name)
+    public string? GetValue(string name)
     {
         using var conn = DbConnection.Open();
         var sql = "SELECT GiaTri FROM ThamSo WHERE TenThamSo = @name";
@@ -36,7 +36,7 @@ public class ParameterDao
         return res != null ? res.ToString() : null;
     }
 
-    public void SetValue(string name, string value, string description = null)
+    public void SetValue(string name, string value, string? description = null)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -47,7 +47,7 @@ public class ParameterDao
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@name", name);
         cmd.Parameters.AddWithValue("@val", value);
-        cmd.Parameters.AddWithValue("@desc", (object)description ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@desc", (object?)description ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 }

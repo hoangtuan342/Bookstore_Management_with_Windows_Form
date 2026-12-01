@@ -4,7 +4,7 @@ using TrangSach.Shared.DTO;
 namespace TrangSach.BUS;
 
 /// <summary>
-/// Dá»‹ch vá»¥ quáº£n lÃ½ tham sá»‘ há»‡ thá»‘ng (báº£ng ThamSo) - YÃªu cáº§u 9 Äá»“ Ã¡n.
+/// Dịch vụ quản lý tham số hệ thống (bảng ThamSo) - Yêu cầu 9 Đồ án.
 /// </summary>
 public class AdminParameterService
 {
@@ -21,12 +21,12 @@ public class AdminParameterService
 
     public List<SystemParameterDto> GetAllParameters() => _parameterDao.GetAllParameters();
 
-    public string GetParameter(string name) => _parameterDao.GetValue(name);
+    public string? GetParameter(string name) => _parameterDao.GetValue(name);
 
-    public void SaveParameter(string name, string value, string description = null)
+    public void SaveParameter(string name, string value, string? description = null)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("TÃªn tham sá»‘ khÃ´ng Ä‘Æ°á»£c rá»—ng.", nameof(name));
+            throw new ArgumentException("Tên tham số không được rỗng.", nameof(name));
 
         _parameterDao.SetValue(name.Trim(), value.Trim(), description);
     }

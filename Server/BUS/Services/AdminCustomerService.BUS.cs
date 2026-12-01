@@ -43,7 +43,7 @@ public class AdminCustomerService
             if (accountError != null) throw new InvalidOperationException(accountError);
 
             var roleId = _accountDao.GetRoleIdByName("Customer");
-            if (!roleId.HasValue) throw new InvalidOperationException("KhÃ´ng tÃ¬m tháº¥y vai trÃ² KhÃ¡ch hÃ ng.");
+            if (!roleId.HasValue) throw new InvalidOperationException("Không tìm thấy vai trò Khách hàng.");
 
             var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
             accountId = _accountDao.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId.Value, command.AccountStatus ?? "Active");
@@ -67,15 +67,15 @@ public class AdminCustomerService
 
         if (_customers.Count == 0) GetAllCustomersList();
         var cached = _customers.FirstOrDefault(x => x.Id == id);
-        if (cached == null) throw new KeyNotFoundException("KhÃ´ng tÃ¬m tháº¥y khÃ¡ch hÃ ng.");
+        if (cached == null) throw new KeyNotFoundException("Không tìm thấy khách hàng.");
 
         int? accountId = cached.AccountId;
         if (accountId.HasValue)
         {
             if (_accountDao.ExistsUserNameOrEmail(command.UserName ?? cached.UserName, command.Email ?? cached.Email, accountId.Value))
-                throw new InvalidOperationException("TÃªn Ä‘Äƒng nháº­p hoáº·c email Ä‘Ã£ Ä‘Æ°á»£c sá»­ dá»¥ng.");
+                throw new InvalidOperationException("Tên đăng nhập hoặc email đã được sử dụng.");
 
-            string newHash = !string.IsNullOrWhiteSpace(command.Password)
+            string? newHash = !string.IsNullOrWhiteSpace(command.Password)
                 ? passwordHasher.Hash(command.UserName ?? cached.UserName, command.Password)
                 : null;
 
@@ -107,23 +107,23 @@ public class AdminCustomerService
     {
         if (_customers.Count == 0) GetAllCustomersList();
         var cached = _customers.FirstOrDefault(x => x.Id == id);
-        if (cached == null) throw new KeyNotFoundException("KhÃ´ng tÃ¬m tháº¥y khÃ¡ch hÃ ng.");
+        if (cached == null) throw new KeyNotFoundException("Không tìm thấy khách hàng.");
 
         if (_customerDao.CustomerHasOrders(id))
-            throw new InvalidOperationException("KhÃ¡ch hÃ ng Ä‘Ã£ cÃ³ giao dá»‹ch mua sÃ¡ch; khÃ´ng thá»ƒ xÃ³a há»“ sÆ¡.");
+            throw new InvalidOperationException("Khách hàng đã có giao dịch mua sách; không thể xóa hồ sơ.");
 
         _customerDao.DeleteCustomer(id, cached.AccountId);
         _customers.RemoveAll(x => x.Id == id);
     }
 
     /// <summary>
-    /// TÃ¬m kiáº¿m nÃ¢ng cao danh sÃ¡ch khÃ¡ch hÃ ng trÃªn List trong RAM theo tá»« khÃ³a, tráº¡ng thÃ¡i tÃ i khoáº£n vÃ  tÃ¬nh tráº¡ng cÃ³ tÃ i khoáº£n.
+    /// Tìm kiếm nâng cao danh sách khách hàng trên List trong RAM theo từ khóa, trạng thái tài khoản và tình trạng có tài khoản.
     /// </summary>
     public static List<ManagerCustomerDto> SearchCustomersAdvanced(
         List<ManagerCustomerDto> source,
-        string keyword = null,
-        string accountStatus = null,
-        string hasAccountFilter = null)
+        string? keyword = null,
+        string? accountStatus = null,
+        string? hasAccountFilter = null)
     {
         var result = new List<ManagerCustomerDto>();
         var kw = keyword?.Trim();
@@ -155,30 +155,30 @@ public class AdminCustomerService
         return result;
     }
 
-    private static string ValidateCustomer(SaveCustomerDto c)
+    private static string? ValidateCustomer(SaveCustomerDto c)
     {
         if (string.IsNullOrWhiteSpace(c.FullName) || c.FullName.Trim().Length < 2 || c.FullName.Trim().Length > 150)
-            return "Há» tÃªn khÃ¡ch hÃ ng cáº§n tá»« 2 Ä‘áº¿n 150 kÃ½ tá»±.";
+            return "Họ tên khách hàng cần từ 2 đến 150 ký tự.";
         if (c.PhoneNumber != null && c.PhoneNumber.Trim().Length > 20)
-            return "Sá»‘ Ä‘iá»‡n thoáº¡i khÃ´ng há»£p lá»‡.";
+            return "Số điện thoại không hợp lệ.";
         if (c.Address != null && c.Address.Trim().Length > 255)
-            return "Äá»‹a chá»‰ khÃ´ng vÆ°á»£t quÃ¡ 255 kÃ½ tá»±.";
+            return "Địa chỉ không vượt quá 255 ký tự.";
         return null;
     }
 
-    private static bool HasAccount(string u, string e, string p) =>
+    private static bool HasAccount(string? u, string? e, string? p) =>
         !string.IsNullOrWhiteSpace(u) || !string.IsNullOrWhiteSpace(e) || !string.IsNullOrWhiteSpace(p);
 
-    private string ValidateNewAccount(string u, string e, string p)
+    private string? ValidateNewAccount(string? u, string? e, string? p)
     {
         if (string.IsNullOrWhiteSpace(u) || u.Trim().Length < 3 || u.Trim().Length > 50)
-            return "TÃªn Ä‘Äƒng nháº­p cáº§n tá»« 3 Ä‘áº¿n 50 kÃ½ tá»±.";
+            return "Tên đăng nhập cần từ 3 đến 50 ký tự.";
         if (string.IsNullOrWhiteSpace(e) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(e.Trim()))
-            return "Email khÃ´ng há»£p lá»‡.";
+            return "Email không hợp lệ.";
         if (string.IsNullOrWhiteSpace(p) || p.Length < 6)
-            return "Máº­t kháº©u tá»‘i thiá»ƒu 6 kÃ½ tá»±.";
+            return "Mật khẩu tối thiểu 6 ký tự.";
         if (_accountDao.ExistsUserNameOrEmail(u.Trim(), e.Trim()))
-            return "TÃªn Ä‘Äƒng nháº­p hoáº·c email Ä‘Ã£ Ä‘Æ°á»£c sá»­ dá»¥ng.";
+            return "Tên đăng nhập hoặc email đã được sử dụng.";
         return null;
     }
 }

@@ -7,7 +7,7 @@ namespace TrangSach.DAO;
 public class OrderDao
 {
     // -----------------------------------------------------------------------
-    // Synchronous Methods (Phong cÃ¡ch thiáº¿t káº¿ 3 lá»›p truyá»n thá»‘ng)
+    // Synchronous Methods (Phong cách thiết kế 3 lớp truyền thống)
     // -----------------------------------------------------------------------
     public List<ManagerOrderRowDto> GetAllOrders()
     {
@@ -15,7 +15,7 @@ public class OrderDao
         using var conn = DbConnection.Open();
         var sql = @"
             SELECT h.MaHD, h.NgayLapHD, h.TrangThaiDonHang, h.TrangThaiThanhToan, h.PhuongThucThanhToan, h.TongTien,
-                   ISNULL(kh.HoTen, N'KhÃ¡ch vÃ£ng lai'),
+                   ISNULL(kh.HoTen, N'Khách vãng lai'),
                    ISNULL(nv.HoLot + ' ' + nv.Ten, N''),
                    ISNULL(h.SDTNhanHang, N''),
                    ISNULL(h.DiaChiGiaoHang, N''),
@@ -77,7 +77,7 @@ public class OrderDao
         public string ShippingAddress { get; set; } = string.Empty;
         public int ItemCount { get; set; }
         public decimal DiscountAmount { get; set; }
-        public string VoucherCode { get; set; }
+        public string? VoucherCode { get; set; }
     }
 
     public List<ManagerOrderLineDto> GetOrderLines(string orderId)
@@ -90,7 +90,7 @@ public class OrderDao
     {
         var list = new List<ManagerOrderLineDto>();
         var sql = @"
-            SELECT c.MaSach, ISNULL(s.TenSach, N'ChÆ°a rÃµ'), c.SL, c.DG, c.ThanhTien,
+            SELECT c.MaSach, ISNULL(s.TenSach, N'Chưa rõ'), c.SL, c.DG, c.ThanhTien,
                    ISNULL(s.DGBan, c.DG) AS GiaGoc,
                    ISNULL((
                        SELECT TOP 1 ctk.TenCTKM
@@ -124,7 +124,7 @@ public class OrderDao
         return list;
     }
 
-    private static string BuildDiscountDescription(decimal totalDiscount, string voucherCode, IEnumerable<ManagerOrderLineDto> lines, SqlConnection conn = null)
+    private static string BuildDiscountDescription(decimal totalDiscount, string? voucherCode, IEnumerable<ManagerOrderLineDto> lines, SqlConnection? conn = null)
     {
         if (totalDiscount <= 0) return string.Empty;
         var parts = new List<string>();
@@ -136,7 +136,7 @@ public class OrderDao
             if (line.DiscountPercent > 0)
             {
                 itemDiscAmount += (line.OriginalPrice - line.UnitPrice) * line.Quantity;
-                var name = !string.IsNullOrWhiteSpace(line.PromotionName) ? line.PromotionName : "Giáº£m giÃ¡ sáº£n pháº©m";
+                var name = !string.IsNullOrWhiteSpace(line.PromotionName) ? line.PromotionName : "Giảm giá sản phẩm";
                 if (!promoNames.Contains(name))
                 {
                     promoNames.Add(name);
@@ -146,7 +146,7 @@ public class OrderDao
 
         if (promoNames.Count > 0)
         {
-            parts.Add($"Giáº£m theo sÃ¡ch: {string.Join(", ", promoNames)} (-{itemDiscAmount:N0} â‚«)");
+            parts.Add($"Giảm theo sách: {string.Join(", ", promoNames)} (-{itemDiscAmount:N0} ₫)");
         }
 
         var orderDiscAmount = totalDiscount - itemDiscAmount;
@@ -178,9 +178,9 @@ public class OrderDao
                 }
                 var promoSuffix = !string.IsNullOrWhiteSpace(vPromo) ? $" ({vPromo})" : "";
                 if (vPct > 0)
-                    parts.Add($"Voucher {voucherCode}: giáº£m {vPct:0.#}% (-{orderDiscAmount:N0} â‚«){promoSuffix}");
+                    parts.Add($"Voucher {voucherCode}: giảm {vPct:0.#}% (-{orderDiscAmount:N0} ₫){promoSuffix}");
                 else
-                    parts.Add($"Voucher {voucherCode} (-{orderDiscAmount:N0} â‚«)");
+                    parts.Add($"Voucher {voucherCode} (-{orderDiscAmount:N0} ₫)");
             }
             else
             {
@@ -208,9 +208,9 @@ public class OrderDao
                 }
                 var promoSuffix = !string.IsNullOrWhiteSpace(oPromo) ? $" ({oPromo})" : "";
                 if (oMin > 0 && oPct > 0)
-                    parts.Add($"Giáº£m {oPct:0.#}% cho Ä‘Æ¡n tá»« {oMin:N0} â‚« (-{orderDiscAmount:N0} â‚«){promoSuffix}");
+                    parts.Add($"Giảm {oPct:0.#}% cho đơn từ {oMin:N0} ₫ (-{orderDiscAmount:N0} ₫){promoSuffix}");
                 else
-                    parts.Add($"Æ¯u Ä‘Ã£i hÃ³a Ä‘Æ¡n (-{orderDiscAmount:N0} â‚«)");
+                    parts.Add($"Ưu đãi hóa đơn (-{orderDiscAmount:N0} ₫)");
             }
         }
         else if (!string.IsNullOrWhiteSpace(voucherCode))
@@ -221,7 +221,7 @@ public class OrderDao
         return string.Join("; ", parts);
     }
 
-    public void InsertOrder(string orderId, DateTime createdAt, string customerId, string employeeId, string voucherId,
+    public void InsertOrder(string orderId, DateTime createdAt, string? customerId, string? employeeId, string? voucherId,
         decimal total, decimal discount, string orderStatus, string paymentStatus, string paymentMethod, string shippingAddress, string receiverPhone,
         List<(string BookId, int Qty, decimal Price, decimal LineTotal)> lines, string discountDescription = "")
     {
@@ -235,8 +235,8 @@ public class OrderDao
             {
                 cmd.Parameters.AddWithValue("@id", orderId);
                 cmd.Parameters.AddWithValue("@date", createdAt);
-                cmd.Parameters.AddWithValue("@emp", (object)employeeId ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@cus", (object)customerId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@emp", (object?)employeeId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@cus", (object?)customerId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@tot", total);
                 cmd.Parameters.AddWithValue("@disc", discount);
                 cmd.Parameters.AddWithValue("@os", orderStatus);
@@ -244,7 +244,7 @@ public class OrderDao
                 cmd.Parameters.AddWithValue("@pm", paymentMethod);
                 cmd.Parameters.AddWithValue("@addr", shippingAddress);
                 cmd.Parameters.AddWithValue("@phone", receiverPhone);
-                cmd.Parameters.AddWithValue("@vch", (object)voucherId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@vch", (object?)voucherId ?? DBNull.Value);
                 cmd.ExecuteNonQuery();
             }
 
@@ -280,7 +280,7 @@ public class OrderDao
         catch { tx.Rollback(); throw; }
     }
 
-    public void UpdateOrderStatus(string orderId, string orderStatus, string paymentStatus)
+    public void UpdateOrderStatus(string orderId, string orderStatus, string? paymentStatus)
     {
         using var conn = DbConnection.Open();
         var sql = paymentStatus != null
@@ -293,7 +293,7 @@ public class OrderDao
         cmd.ExecuteNonQuery();
     }
 
-    public void UpdateOrderInfo(string orderId, string shippingAddress, string receiverPhone, string paymentMethod, string employeeId = null)
+    public void UpdateOrderInfo(string orderId, string shippingAddress, string receiverPhone, string paymentMethod, string? employeeId = null)
     {
         using var conn = DbConnection.Open();
         var sql = "UPDATE HD SET DiaChiGiaoHang = @addr, SDTNhanHang = @phone, PhuongThucThanhToan = @pm, MaNV = ISNULL(@emp, MaNV) WHERE MaHD = @id";
@@ -302,18 +302,18 @@ public class OrderDao
         cmd.Parameters.AddWithValue("@addr", shippingAddress);
         cmd.Parameters.AddWithValue("@phone", receiverPhone);
         cmd.Parameters.AddWithValue("@pm", paymentMethod);
-        cmd.Parameters.AddWithValue("@emp", (object)employeeId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@emp", (object?)employeeId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
     public void UpdateOrderFull(string orderId, string shippingAddress, string receiverPhone, string paymentMethod, string paymentStatus,
-        decimal total, decimal discount, List<(string BookId, int Qty, decimal Price, decimal LineTotal)> lines, string employeeId = null, string discountDescription = "")
+        decimal total, decimal discount, List<(string BookId, int Qty, decimal Price, decimal LineTotal)> lines, string? employeeId = null, string discountDescription = "")
     {
         using var conn = DbConnection.Open();
         using var tx = conn.BeginTransaction();
         try
         {
-            // 1. Phá»¥c há»“i sá»‘ lÆ°á»£ng tá»“n kho cá»§a cÃ¡c sÃ¡ch cÅ© trong CTHD
+            // 1. Phục hồi số lượng tồn kho của các sách cũ trong CTHD
             using (var cmdRestore = new SqlCommand(@"
                 UPDATE s
                 SET s.SLCo = s.SLCo + c.SL
@@ -325,14 +325,14 @@ public class OrderDao
                 cmdRestore.ExecuteNonQuery();
             }
 
-            // 2. XÃ³a cÃ¡c dÃ²ng CTHD cÅ©
+            // 2. Xóa các dòng CTHD cũ
             using (var cmdDelLines = new SqlCommand("DELETE FROM CTHD WHERE MaHD = @id", conn, tx))
             {
                 cmdDelLines.Parameters.AddWithValue("@id", orderId);
                 cmdDelLines.ExecuteNonQuery();
             }
 
-            // 3. Cáº­p nháº­t thÃ´ng tin Ä‘Æ¡n hÃ ng
+            // 3. Cập nhật thông tin đơn hàng
             using (var cmdUpdateOrder = new SqlCommand(@"
                 UPDATE HD
                 SET DiaChiGiaoHang = @addr,
@@ -351,11 +351,11 @@ public class OrderDao
                 cmdUpdateOrder.Parameters.AddWithValue("@ps", paymentStatus);
                 cmdUpdateOrder.Parameters.AddWithValue("@tot", total);
                 cmdUpdateOrder.Parameters.AddWithValue("@disc", discount);
-                cmdUpdateOrder.Parameters.AddWithValue("@emp", (object)employeeId ?? DBNull.Value);
+                cmdUpdateOrder.Parameters.AddWithValue("@emp", (object?)employeeId ?? DBNull.Value);
                 cmdUpdateOrder.ExecuteNonQuery();
             }
 
-            // 4. ThÃªm cÃ¡c dÃ²ng CTHD má»›i vÃ  trá»« kho tÆ°Æ¡ng á»©ng
+            // 4. Thêm các dòng CTHD mới và trừ kho tương ứng
             foreach (var line in lines)
             {
                 using (var cmdLine = new SqlCommand("INSERT INTO CTHD (MaHD, MaSach, SL, DG, ThanhTien) VALUES (@id, @bookId, @qty, @dg, @tt)", conn, tx))
@@ -427,7 +427,7 @@ public class OrderDao
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@cusId", customerId);
         using var r = cmd.ExecuteReader();
-        var headers = new List<(string Id, DateTime Date, string OS, string PS, string PM, string Addr, string Phone, decimal Total, decimal Disc, string Vch)>();
+        var headers = new List<(string Id, DateTime Date, string OS, string PS, string PM, string Addr, string Phone, decimal Total, decimal Disc, string? Vch)>();
         while (r.Read())
         {
             headers.Add((
@@ -443,7 +443,7 @@ public class OrderDao
         {
             var lines = new List<StoreOrderLineDto>();
             using var cmdLines = new SqlCommand(@"
-                SELECT c.MaSach, ISNULL(s.TenSach, N'ChÆ°a rÃµ'), c.SL, c.DG, c.ThanhTien, s.CoverImagePath,
+                SELECT c.MaSach, ISNULL(s.TenSach, N'Chưa rõ'), c.SL, c.DG, c.ThanhTien, s.CoverImagePath,
                        ISNULL(s.DGBan, c.DG) AS GiaGoc,
                        ISNULL((
                            SELECT TOP 1 ctk.TenCTKM
@@ -486,7 +486,7 @@ public class OrderDao
         return list;
     }
 
-    public StoreOrderDto FindCustomerOrder(string orderId, string customerId)
+    public StoreOrderDto? FindCustomerOrder(string orderId, string customerId)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -510,7 +510,7 @@ public class OrderDao
 
         var lines = new List<StoreOrderLineDto>();
         using var cmdLines = new SqlCommand(@"
-            SELECT c.MaSach, ISNULL(s.TenSach, N'ChÆ°a rÃµ'), c.SL, c.DG, c.ThanhTien, s.CoverImagePath,
+            SELECT c.MaSach, ISNULL(s.TenSach, N'Chưa rõ'), c.SL, c.DG, c.ThanhTien, s.CoverImagePath,
                    ISNULL(s.DGBan, c.DG) AS GiaGoc,
                    ISNULL((
                        SELECT TOP 1 ctk.TenCTKM
@@ -549,7 +549,7 @@ public class OrderDao
             discountDescription: note, voucherCode: header.Vch);
     }
 
-    private static string BuildCustomerDiscountDescription(decimal totalDiscount, string voucherCode, IEnumerable<StoreOrderLineDto> lines, SqlConnection conn = null)
+    private static string BuildCustomerDiscountDescription(decimal totalDiscount, string? voucherCode, IEnumerable<StoreOrderLineDto> lines, SqlConnection? conn = null)
     {
         if (totalDiscount <= 0) return string.Empty;
         var parts = new List<string>();
@@ -561,7 +561,7 @@ public class OrderDao
             if (line.DiscountPercent > 0)
             {
                 itemDiscAmount += (line.OriginalPrice - line.UnitPrice) * line.Quantity;
-                var name = !string.IsNullOrWhiteSpace(line.PromotionName) ? line.PromotionName : "Giáº£m giÃ¡ sáº£n pháº©m";
+                var name = !string.IsNullOrWhiteSpace(line.PromotionName) ? line.PromotionName : "Giảm giá sản phẩm";
                 if (!promoNames.Contains(name))
                 {
                     promoNames.Add(name);
@@ -571,7 +571,7 @@ public class OrderDao
 
         if (promoNames.Count > 0)
         {
-            parts.Add($"Giáº£m theo sÃ¡ch: {string.Join(", ", promoNames)} (-{itemDiscAmount:N0} â‚«)");
+            parts.Add($"Giảm theo sách: {string.Join(", ", promoNames)} (-{itemDiscAmount:N0} ₫)");
         }
 
         var orderDiscAmount = totalDiscount - itemDiscAmount;
@@ -603,9 +603,9 @@ public class OrderDao
                 }
                 var promoSuffix = !string.IsNullOrWhiteSpace(vPromo) ? $" ({vPromo})" : "";
                 if (vPct > 0)
-                    parts.Add($"Voucher {voucherCode}: giáº£m {vPct:0.#}% (-{orderDiscAmount:N0} â‚«){promoSuffix}");
+                    parts.Add($"Voucher {voucherCode}: giảm {vPct:0.#}% (-{orderDiscAmount:N0} ₫){promoSuffix}");
                 else
-                    parts.Add($"Voucher {voucherCode} (-{orderDiscAmount:N0} â‚«)");
+                    parts.Add($"Voucher {voucherCode} (-{orderDiscAmount:N0} ₫)");
             }
             else
             {
@@ -633,9 +633,9 @@ public class OrderDao
                 }
                 var promoSuffix = !string.IsNullOrWhiteSpace(oPromo) ? $" ({oPromo})" : "";
                 if (oMin > 0 && oPct > 0)
-                    parts.Add($"Giáº£m {oPct:0.#}% cho Ä‘Æ¡n tá»« {oMin:N0} â‚« (-{orderDiscAmount:N0} â‚«){promoSuffix}");
+                    parts.Add($"Giảm {oPct:0.#}% cho đơn từ {oMin:N0} ₫ (-{orderDiscAmount:N0} ₫){promoSuffix}");
                 else
-                    parts.Add($"Æ¯u Ä‘Ã£i hÃ³a Ä‘Æ¡n (-{orderDiscAmount:N0} â‚«)");
+                    parts.Add($"Ưu đãi hóa đơn (-{orderDiscAmount:N0} ₫)");
             }
         }
         else if (!string.IsNullOrWhiteSpace(voucherCode))
@@ -647,14 +647,14 @@ public class OrderDao
     }
 
     // -----------------------------------------------------------------------
-    // Truy váº¥n dá»¯ liá»‡u thÃ´ phá»¥c vá»¥ Thá»‘ng kÃª BÃ¡o cÃ¡o á»Ÿ táº§ng BUS
+    // Truy vấn dữ liệu thô phục vụ Thống kê Báo cáo ở tầng BUS
     // -----------------------------------------------------------------------
     public List<OrderReportItemDto> GetCompletedOrdersInPeriod(DateTime fromUtc, DateTime untilUtc)
     {
         var list = new List<OrderReportItemDto>();
         using var conn = DbConnection.Open();
         var sql = @"
-            SELECT h.MaHD, h.NgayLapHD, ISNULL(h.MaKH,''), ISNULL(kh.HoTen,N'KhÃ¡ch vÃ£ng lai'),
+            SELECT h.MaHD, h.NgayLapHD, ISNULL(h.MaKH,''), ISNULL(kh.HoTen,N'Khách vãng lai'),
                    h.MaNV, ISNULL(nv.HoLot+' '+nv.Ten,N''), h.TongTien, h.TongGiamGia
             FROM HD h
             LEFT JOIN KH kh ON h.MaKH = kh.MaKH
@@ -684,7 +684,7 @@ public class OrderDao
         using var conn = DbConnection.Open();
         var sql = @"
             SELECT c.MaHD, c.MaSach, ISNULL(s.TenSach, c.MaSach),
-                   ISNULL(ls.TenLoai, N'ChÆ°a phÃ¢n loáº¡i'), c.SL, c.DG, c.ThanhTien
+                   ISNULL(ls.TenLoai, N'Chưa phân loại'), c.SL, c.DG, c.ThanhTien
             FROM CTHD c
             JOIN HD h ON c.MaHD = h.MaHD
             LEFT JOIN Sach s ON c.MaSach = s.MaSach

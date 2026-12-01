@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using TrangSach.Shared.DTO;
 
@@ -27,8 +27,8 @@ namespace TrangSach.BUS
         /// </summary>
         public static List<ManagerAuditLogDto> SearchAuditLogsAdvanced(
             List<ManagerAuditLogDto> source,
-            string keyword = null,
-            string area = null,
+            string? keyword = null,
+            string? area = null,
             DateTime? fromDate = null,
             DateTime? toDate = null)
         {
