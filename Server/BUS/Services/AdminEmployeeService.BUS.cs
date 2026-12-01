@@ -37,8 +37,19 @@ public class AdminEmployeeService
     {
         if (_roles.Count == 0)
         {
-            var roleNames = _accountDao.GetAllRoles().Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
-            _roles = StaffPermissions.EmployeeRoles.Where(x => roleNames.Contains(x.Name)).Select(x => new StaffRoleOptionDto(x.Name, x.Label)).ToList();
+            var dbRoles = _accountDao.GetAllRoles();
+            var roleNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var r in dbRoles) roleNames.Add(r.Name);
+
+            var result = new List<StaffRoleOptionDto>();
+            foreach (var role in StaffPermissions.EmployeeRoles)
+            {
+                if (roleNames.Contains(role.Name))
+                {
+                    result.Add(new StaffRoleOptionDto(role.Name, role.Label));
+                }
+            }
+            _roles = result;
         }
         return _roles;
     }

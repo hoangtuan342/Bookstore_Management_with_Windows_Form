@@ -237,7 +237,9 @@ public class BookDao
         var list = new List<(string, string, decimal, int)>();
         if (bookIds.Length == 0) return list;
         using var conn = DbConnection.Open();
-        var ids = string.Join(",", bookIds.Select((_, i) => $"@id{i}"));
+        var paramNames = new List<string>();
+        for (int i = 0; i < bookIds.Length; i++) paramNames.Add($"@id{i}");
+        var ids = string.Join(",", paramNames);
         var sql = $"SELECT MaSach, TenSach, DGBan, SLCo FROM Sach WHERE TrangThai = 1 AND MaSach IN ({ids})";
         using var cmd = new SqlCommand(sql, conn);
         for (int i = 0; i < bookIds.Length; i++) cmd.Parameters.AddWithValue($"@id{i}", bookIds[i]);

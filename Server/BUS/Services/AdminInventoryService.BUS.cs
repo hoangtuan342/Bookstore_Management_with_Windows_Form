@@ -112,16 +112,31 @@ namespace TrangSach.BUS
 
             var receiptId = $"PNH{DateTime.UtcNow:yyyyMMddHHmmss}{Convert.ToHexString(RandomNumberGenerator.GetBytes(2))}";
             var now = DateTime.UtcNow;
-            var lines = command.Lines.Select(l =>
-                (l.BookId, l.Quantity, l.UnitCost, l.UnitCost * l.Quantity)).ToList();
-            var total = lines.Sum(l => l.Item4);
+
+            var lines = new List<(string BookId, int Quantity, decimal UnitCost, decimal LineTotal)>();
+            var linesDtos = new List<ManagerReceiptLineDto>();
+            decimal total = 0m;
+
+            foreach (var l in command.Lines)
+            {
+                decimal lineTotal = l.UnitCost * l.Quantity;
+                total += lineTotal;
+                lines.Add((l.BookId, l.Quantity, l.UnitCost, lineTotal));
+                linesDtos.Add(new ManagerReceiptLineDto(l.BookId, l.BookId, l.Quantity, l.UnitCost, lineTotal));
+            }
 
             string? resolvedEmployeeId = command.EmployeeId;
             if (string.IsNullOrWhiteSpace(resolvedEmployeeId) && accountId.HasValue)
             {
                 var emps = _employeeDao.GetAllEmployees();
-                var empMatch = emps.FirstOrDefault(e => e.AccountId == accountId.Value);
-                if (empMatch != null) resolvedEmployeeId = empMatch.Id;
+                foreach (var e in emps)
+                {
+                    if (e.AccountId == accountId.Value)
+                    {
+                        resolvedEmployeeId = e.Id;
+                        break;
+                    }
+                }
             }
 
             _inventoryDao.InsertReceipt(receiptId, now, resolvedEmployeeId, command.SupplierId, total, lines);
@@ -130,12 +145,16 @@ namespace TrangSach.BUS
             if (!string.IsNullOrWhiteSpace(resolvedEmployeeId))
             {
                 var emps = _employeeDao.GetAllEmployees();
-                var emp = emps.FirstOrDefault(e => e.Id == resolvedEmployeeId);
-                if (emp != null) employeeName = $"{emp.LastName} {emp.FirstName}".Trim();
+                foreach (var emp in emps)
+                {
+                    if (emp.Id == resolvedEmployeeId)
+                    {
+                        employeeName = $"{emp.LastName} {emp.FirstName}".Trim();
+                        break;
+                    }
+                }
             }
 
-            var linesDtos = command.Lines.Select(l =>
-                new ManagerReceiptLineDto(l.BookId, l.BookId, l.Quantity, l.UnitCost, l.UnitCost * l.Quantity)).ToList();
             var dto = new ManagerReceiptDto(receiptId, now, "Completed", command.SupplierId, supplier.Name, total, linesDtos, resolvedEmployeeId, employeeName);
             _receipts.Insert(0, dto);
 

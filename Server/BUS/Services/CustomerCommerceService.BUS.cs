@@ -34,13 +34,20 @@ namespace TrangSach.BUS
         public List<StoreCartLineDto> GetCart(string customerId)
         {
             var cart = _cartDao.GetCustomerCart(customerId);
-            var discounts = pricing.GetActiveDiscounts(cart.Select(x => x.BookId).ToList(), DateTime.UtcNow);
-            return cart.Select(x =>
+            var bookIds = new List<string>();
+            foreach (var item in cart) bookIds.Add(item.BookId);
+
+            var discounts = pricing.GetActiveDiscounts(bookIds, DateTime.UtcNow);
+            var result = new List<StoreCartLineDto>();
+            foreach (var item in cart)
             {
-                decimal discount = discounts.ContainsKey(x.BookId) ? discounts[x.BookId] : 0;
-                var unit = BookPricingService.ApplyDiscount(x.SalePrice, discount);
-                return new StoreCartLineDto(x.BookId, x.Title, x.Author, unit, x.Quantity, x.AvailableStock, unit * x.Quantity, x.CoverImagePath);
-            }).ToList();
+                decimal discount = discounts.ContainsKey(item.BookId) ? discounts[item.BookId] : 0;
+                decimal unitPrice = BookPricingService.ApplyDiscount(item.SalePrice, discount);
+                result.Add(new StoreCartLineDto(
+                    item.BookId, item.Title, item.Author, unitPrice,
+                    item.Quantity, item.AvailableStock, unitPrice * item.Quantity, item.CoverImagePath));
+            }
+            return result;
         }
 
         public void SetCartQuantity(string customerId, string bookId, int quantity)
@@ -129,16 +136,43 @@ namespace TrangSach.BUS
             }
 
             var now = DateTime.UtcNow;
-            var promoDetails = pricing.GetActivePromotionDetails(checkoutItems.Select(x => x.BookId).ToList(), now);
+            var bookIds = new List<string>();
+            foreach (var item in checkoutItems) bookIds.Add(item.BookId);
 
-            var lines = checkoutItems.Select(x =>
+            var promoDetails = pricing.GetActivePromotionDetails(bookIds, now);
+
+            var lines = new List<(string BookId, int Quantity, decimal UnitPrice, decimal LineTotal)>();
+            var storeLines = new List<StoreOrderLineDto>();
+            var itemPromoNames = new List<string>();
+            decimal subtotal = 0m;
+            decimal itemDiscount = 0m;
+
+            foreach (var item in checkoutItems)
             {
-                decimal discount = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
-                var unit = BookPricingService.ApplyDiscount(x.SalePrice, discount);
-                return (x.BookId, x.Quantity, unit, unit * x.Quantity);
-            }).ToList();
+                decimal discountPct = 0m;
+                string promoName = string.Empty;
+                if (promoDetails.TryGetValue(item.BookId, out var pInfo))
+                {
+                    discountPct = pInfo.DiscountPercent;
+                    promoName = pInfo.PromoName;
+                    if (discountPct > 0 && !string.IsNullOrWhiteSpace(promoName) && !itemPromoNames.Contains(promoName))
+                    {
+                        itemPromoNames.Add(promoName);
+                    }
+                }
 
-            var subtotal = lines.Sum(x => x.Item4);
+                decimal unitPrice = BookPricingService.ApplyDiscount(item.SalePrice, discountPct);
+                decimal lineTotal = unitPrice * item.Quantity;
+
+                subtotal += lineTotal;
+                itemDiscount += (item.SalePrice - unitPrice) * item.Quantity;
+
+                lines.Add((item.BookId, item.Quantity, unitPrice, lineTotal));
+                storeLines.Add(new StoreOrderLineDto(
+                    item.BookId, item.Title, item.Quantity, unitPrice, lineTotal, item.CoverImagePath,
+                    originalPrice: item.SalePrice, discountPercent: discountPct, promotionName: promoName));
+            }
+
             var (orderRate, orderPromoName, orderMinAmount) = pricing.GetOrderDiscountDetails(subtotal, now);
 
             decimal voucherRate = 0;
@@ -163,19 +197,9 @@ namespace TrangSach.BUS
 
             var appliedRate = Math.Max(orderRate, voucherRate);
             var orderDiscount = decimal.Round(subtotal * appliedRate / 100m, 2, MidpointRounding.AwayFromZero);
-            var itemDiscount = checkoutItems.Sum(x =>
-            {
-                decimal discount = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
-                return (x.SalePrice - BookPricingService.ApplyDiscount(x.SalePrice, discount)) * x.Quantity;
-            });
 
             // Tổng hợp mô tả khuyến mãi
             var discountDescriptions = new List<string>();
-            var itemPromoNames = promoDetails.Values
-                .Where(v => v.DiscountPercent > 0 && !string.IsNullOrWhiteSpace(v.PromoName))
-                .Select(v => v.PromoName)
-                .Distinct()
-                .ToList();
             if (itemPromoNames.Count > 0)
             {
                 discountDescriptions.Add($"Giảm theo sách: {string.Join(", ", itemPromoNames)} (-{itemDiscount:N0} ₫)");
@@ -209,15 +233,6 @@ namespace TrangSach.BUS
             {
                 _cartDao.ClearCart(customerId);
             }
-
-            var storeLines = checkoutItems.Select(x =>
-            {
-                decimal discount = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
-                string promoName = promoDetails.TryGetValue(x.BookId, out var pInfo2) ? pInfo2.PromoName : "";
-                var unit = BookPricingService.ApplyDiscount(x.SalePrice, discount);
-                return new StoreOrderLineDto(x.BookId, x.Title, x.Quantity, unit, unit * x.Quantity, x.CoverImagePath,
-                    originalPrice: x.SalePrice, discountPercent: discount, promotionName: promoName);
-            }).ToList();
 
             var orderDto = new StoreOrderDto(
                 orderId, now, "Pending", payStatus, payment,
