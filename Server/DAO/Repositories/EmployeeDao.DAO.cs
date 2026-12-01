@@ -50,12 +50,12 @@ public class EmployeeDao
         cmd.Parameters.AddWithValue("@id", dto.Id);
         cmd.Parameters.AddWithValue("@ho", dto.LastName.Trim());
         cmd.Parameters.AddWithValue("@ten", dto.FirstName.Trim());
-        cmd.Parameters.AddWithValue("@ns", (object?)dto.BirthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@dc", (object?)dto.Address ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@ns", (object)dto.BirthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@dc", (object)dto.Address ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@st", dto.AccountStatus);
         cmd.Parameters.AddWithValue("@luong", dto.BaseSalary);
-        cmd.Parameters.AddWithValue("@acc", (object?)accountId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@av", (object?)dto.AvatarPath ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@acc", (object)accountId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@av", (object)dto.AvatarPath ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
@@ -73,12 +73,12 @@ public class EmployeeDao
         cmd.Parameters.AddWithValue("@id", id);
         cmd.Parameters.AddWithValue("@ho", dto.LastName.Trim());
         cmd.Parameters.AddWithValue("@ten", dto.FirstName.Trim());
-        cmd.Parameters.AddWithValue("@ns", (object?)dto.BirthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@dc", (object?)dto.Address ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@ns", (object)dto.BirthDate?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@dc", (object)dto.Address ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@st", dto.AccountStatus);
         cmd.Parameters.AddWithValue("@luong", dto.BaseSalary);
-        cmd.Parameters.AddWithValue("@acc", (object?)accountId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@av", (object?)dto.AvatarPath ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@acc", (object)accountId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@av", (object)dto.AvatarPath ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 

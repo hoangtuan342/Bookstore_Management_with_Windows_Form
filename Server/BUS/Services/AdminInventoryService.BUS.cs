@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -125,7 +125,7 @@ namespace TrangSach.BUS
                 linesDtos.Add(new ManagerReceiptLineDto(l.BookId, l.BookId, l.Quantity, l.UnitCost, lineTotal));
             }
 
-            string? resolvedEmployeeId = command.EmployeeId;
+            string resolvedEmployeeId = command.EmployeeId;
             if (string.IsNullOrWhiteSpace(resolvedEmployeeId) && accountId.HasValue)
             {
                 var emps = _employeeDao.GetAllEmployees();
@@ -181,9 +181,9 @@ namespace TrangSach.BUS
         /// </summary>
         public static List<ManagerReceiptDto> SearchReceiptsAdvanced(
             List<ManagerReceiptDto> source,
-            string? keyword = null,
-            string? status = null,
-            string? supplierId = null,
+            string keyword = null,
+            string status = null,
+            string supplierId = null,
             DateTime? fromDate = null,
             DateTime? toDate = null)
         {
@@ -236,7 +236,7 @@ namespace TrangSach.BUS
             return result;
         }
 
-                private static string? ValidateSupplier(SupplierCommandDto command)
+                private static string ValidateSupplier(SupplierCommandDto command)
         {
             if (string.IsNullOrWhiteSpace(command.Name) || command.Name.Trim().Length < 2 || command.Name.Trim().Length > 180)
                 return "Tên nhà cung cấp cần từ 2 đến 180 ký tự.";
@@ -246,7 +246,7 @@ namespace TrangSach.BUS
             return null;
         }
 
-        private static string? ValidateReceipt(ReceiptCommandDto command)
+        private static string ValidateReceipt(ReceiptCommandDto command)
         {
             if (string.IsNullOrWhiteSpace(command.SupplierId)) return "Cần chọn nhà cung cấp.";
             if (command.Lines.Count < 1 || command.Lines.Count > 1000) return "Phiếu nhập cần có từ 1 đến 1000 dòng sách.";

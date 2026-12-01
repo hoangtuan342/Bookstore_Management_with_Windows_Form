@@ -7,7 +7,7 @@ namespace TrangSach.DAO;
 public class InventoryDao
 {
     // -----------------------------------------------------------------------
-    // Synchronous Methods (Phong cách thiết kế 3 lớp truyền thống)
+    // Synchronous Methods (Phong cÃ¡ch thiáº¿t káº¿ 3 lá»›p truyá»n thá»‘ng)
     // -----------------------------------------------------------------------
     public List<SupplierOptionDto> GetAllSuppliers()
     {
@@ -25,7 +25,7 @@ public class InventoryDao
         using var cmd = new SqlCommand("INSERT INTO NCC (MaNCC, TenNCC, SoDienThoai) VALUES (@id, @name, @phone)", conn);
         cmd.Parameters.AddWithValue("@id", s.Id);
         cmd.Parameters.AddWithValue("@name", s.Name);
-        cmd.Parameters.AddWithValue("@phone", (object?)s.PhoneNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@phone", (object)s.PhoneNumber ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
@@ -35,7 +35,7 @@ public class InventoryDao
         using var cmd = new SqlCommand("UPDATE NCC SET TenNCC = @name, SoDienThoai = @phone WHERE MaNCC = @id", conn);
         cmd.Parameters.AddWithValue("@id", id);
         cmd.Parameters.AddWithValue("@name", cmdDto.Name.Trim());
-        cmd.Parameters.AddWithValue("@phone", (object?)cmdDto.PhoneNumber?.Trim() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@phone", (object)cmdDto.PhoneNumber?.Trim() ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
@@ -60,7 +60,7 @@ public class InventoryDao
         var list = new List<ManagerReceiptDto>();
         using var conn = DbConnection.Open();
         var sql = @"
-            SELECT TOP (@take) p.MaPNH, p.NgayLap, p.TrangThai, p.MaNCC, ISNULL(ncc.TenNCC, N'Chưa có'), p.TongTien,
+            SELECT TOP (@take) p.MaPNH, p.NgayLap, p.TrangThai, p.MaNCC, ISNULL(ncc.TenNCC, N'ChÆ°a cÃ³'), p.TongTien,
                    p.MaNV, ISNULL(nv.HoLot + ' ' + nv.Ten, N'')
             FROM PNH p
             LEFT JOIN NCC ncc ON p.MaNCC = ncc.MaNCC
@@ -69,7 +69,7 @@ public class InventoryDao
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@take", take);
         using var r = cmd.ExecuteReader();
-        var receipts = new List<(string Id, DateTime CreatedAt, string Status, string SupplierId, string SupplierName, decimal Total, string? EmployeeId, string EmployeeName)>();
+        var receipts = new List<(string Id, DateTime CreatedAt, string Status, string SupplierId, string SupplierName, decimal Total, string EmployeeId, string EmployeeName)>();
         while (r.Read())
             receipts.Add((r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetDecimal(5),
                 r.IsDBNull(6) ? null : r.GetString(6), r.IsDBNull(7) ? "" : r.GetString(7).Trim()));
@@ -79,7 +79,7 @@ public class InventoryDao
         {
             var lines = new List<ManagerReceiptLineDto>();
             using var cmdLines = new SqlCommand(@"
-                SELECT c.MaSach, ISNULL(s.TenSach, N'Chưa rõ'), c.SL, c.DG, c.ThanhTien
+                SELECT c.MaSach, ISNULL(s.TenSach, N'ChÆ°a rÃµ'), c.SL, c.DG, c.ThanhTien
                 FROM CTPNH c
                 LEFT JOIN Sach s ON c.MaSach = s.MaSach
                 WHERE c.MaPNH = @id", conn);
@@ -94,11 +94,11 @@ public class InventoryDao
         return list;
     }
 
-    public void InsertReceipt(string receiptId, DateTime createdAt, string? employeeId, string supplierId, decimal total, List<(string BookId, int Qty, decimal Cost, decimal LineTotal)> lines)
+    public void InsertReceipt(string receiptId, DateTime createdAt, string employeeId, string supplierId, decimal total, List<(string BookId, int Qty, decimal Cost, decimal LineTotal)> lines)
     {
         using var conn = DbConnection.Open();
 
-        // Nếu employeeId chưa có, tự động lấy nhân viên đầu tiên trong hệ thống
+        // Náº¿u employeeId chÆ°a cÃ³, tá»± Ä‘á»™ng láº¥y nhÃ¢n viÃªn Ä‘áº§u tiÃªn trong há»‡ thá»‘ng
         if (string.IsNullOrWhiteSpace(employeeId))
         {
             using var cmdFindEmp = new SqlCommand("SELECT TOP 1 MaNV FROM NV ORDER BY MaNV", conn);
@@ -113,7 +113,7 @@ public class InventoryDao
             {
                 cmd.Parameters.AddWithValue("@id", receiptId);
                 cmd.Parameters.AddWithValue("@date", createdAt);
-                cmd.Parameters.AddWithValue("@emp", (object?)employeeId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@emp", (object)employeeId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@sup", supplierId);
                 cmd.Parameters.AddWithValue("@tot", total);
                 cmd.ExecuteNonQuery();
@@ -145,7 +145,7 @@ public class InventoryDao
     }
 
     // -----------------------------------------------------------------------
-    // Truy vấn dữ liệu thô phục vụ Thống kê Báo cáo ở tầng BUS
+    // Truy váº¥n dá»¯ liá»‡u thÃ´ phá»¥c vá»¥ Thá»‘ng kÃª BÃ¡o cÃ¡o á»Ÿ táº§ng BUS
     // -----------------------------------------------------------------------
     public decimal GetPurchaseSpendInPeriod(DateTime fromUtc, DateTime untilUtc)
     {

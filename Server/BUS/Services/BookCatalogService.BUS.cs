@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using TrangSach.Shared.DTO;
 
@@ -41,7 +41,7 @@ namespace TrangSach.BUS
             }
         }
 
-        public List<BookItemDto> GetBooks(string? search = null, string? category = null)
+        public List<BookItemDto> GetBooks(string search = null, string category = null)
         {
             EnsureLoaded();
 
@@ -54,7 +54,7 @@ namespace TrangSach.BUS
             return result;
         }
 
-        public BookItemDto? GetBook(string id)
+        public BookItemDto GetBook(string id)
         {
             EnsureLoaded();
 

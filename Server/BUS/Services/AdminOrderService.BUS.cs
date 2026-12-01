@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -38,7 +38,7 @@ namespace TrangSach.BUS
         // ----------------------------------------------------------------
         // Synchronous Methods (Phong cách thiết kế 3 lớp truyền thống)
         // ----------------------------------------------------------------
-        public List<ManagerOrderRowDto> GetOrdersList(string? status = null)
+        public List<ManagerOrderRowDto> GetOrdersList(string status = null)
         {
             if (_orders.Count == 0) _orders = _orderDao.GetAllOrders();
             if (string.IsNullOrWhiteSpace(status)) return _orders;
@@ -187,7 +187,7 @@ namespace TrangSach.BUS
             if (!IsStatusTransitionAllowed(cached.OrderStatus, next))
                 throw new InvalidOperationException($"Không thể chuyển đơn từ {cached.OrderStatus} sang {next}.");
 
-            string? newPayStatus = null;
+            string newPayStatus = null;
             if (next == "Cancelled")
             {
                 _orderDao.RestoreStock(id);
@@ -228,7 +228,7 @@ namespace TrangSach.BUS
         }
 
         #region Các hàm hỗ trợ nội bộ (Tách nhỏ để dễ đọc và bảo trì)
-        private ManagerOrderRowDto? FindOrderById(string id)
+        private ManagerOrderRowDto FindOrderById(string id)
         {
             foreach (var order in _orders)
             {
@@ -281,7 +281,7 @@ namespace TrangSach.BUS
             return default;
         }
 
-        private string GetEmployeeNameById(string? employeeId)
+        private string GetEmployeeNameById(string employeeId)
         {
             if (string.IsNullOrWhiteSpace(employeeId)) return string.Empty;
             var employees = _employeeDao.GetAllEmployees();
@@ -418,8 +418,8 @@ namespace TrangSach.BUS
         /// </summary>
         public static List<ManagerOrderRowDto> SearchOrdersAdvanced(
             List<ManagerOrderRowDto> source,
-            string? keyword = null,
-            string? orderStatus = null,
+            string keyword = null,
+            string orderStatus = null,
             DateTime? fromDate = null,
             DateTime? toDate = null)
         {

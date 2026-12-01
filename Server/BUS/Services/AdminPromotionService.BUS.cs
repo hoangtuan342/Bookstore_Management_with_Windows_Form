@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -131,8 +131,8 @@ namespace TrangSach.BUS
         /// </summary>
         public static List<ManagerPromotionDto> SearchPromotionsAdvanced(
             List<ManagerPromotionDto> source,
-            string? keyword = null,
-            string? period = null)
+            string keyword = null,
+            string period = null)
         {
             var result = new List<ManagerPromotionDto>();
             var kw = keyword?.Trim();

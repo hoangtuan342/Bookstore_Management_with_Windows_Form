@@ -66,7 +66,7 @@ public class AdminEmployeeService
             if (accountError != null) throw new InvalidOperationException(accountError);
 
             var roleId = _accountDao.GetRoleIdByName(command.RoleName);
-            if (!roleId.HasValue) throw new ArgumentException("Vai trò nhân viên không hợp lệ.");
+            if (!roleId.HasValue) throw new ArgumentException("Vai trÃ² nhÃ¢n viÃªn khÃ´ng há»£p lá»‡.");
 
             var hash = passwordHasher.Hash(command.UserName!.Trim(), command.Password!);
             accountId = _accountDao.CreateAccount(command.UserName.Trim(), command.Email!.Trim(), hash, roleId.Value, command.AccountLoginStatus ?? "Active");
@@ -91,15 +91,15 @@ public class AdminEmployeeService
 
         if (_employees.Count == 0) GetAllEmployeesList();
         var cached = _employees.FirstOrDefault(x => x.Id == id);
-        if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhân viên.");
+        if (cached == null) throw new KeyNotFoundException("KhÃ´ng tÃ¬m tháº¥y nhÃ¢n viÃªn.");
 
         int? accountId = cached.AccountId;
         if (accountId.HasValue)
         {
             if (_accountDao.ExistsUserNameOrEmail(command.UserName ?? cached.UserName, command.Email ?? cached.Email, accountId.Value))
-                throw new InvalidOperationException("Tên đăng nhập hoặc email đã được sử dụng.");
+                throw new InvalidOperationException("TÃªn Ä‘Äƒng nháº­p hoáº·c email Ä‘Ã£ Ä‘Æ°á»£c sá»­ dá»¥ng.");
 
-            string? newHash = !string.IsNullOrWhiteSpace(command.Password)
+            string newHash = !string.IsNullOrWhiteSpace(command.Password)
                 ? passwordHasher.Hash(command.UserName ?? cached.UserName, command.Password)
                 : null;
 
@@ -136,27 +136,27 @@ public class AdminEmployeeService
     {
         if (_employees.Count == 0) GetAllEmployeesList();
         var cached = _employees.FirstOrDefault(x => x.Id == id);
-        if (cached == null) throw new KeyNotFoundException("Không tìm thấy nhân viên.");
+        if (cached == null) throw new KeyNotFoundException("KhÃ´ng tÃ¬m tháº¥y nhÃ¢n viÃªn.");
 
         if (cached.AccountId.HasValue && cached.AccountId == currentAccountId)
-            throw new InvalidOperationException("Không thể tự xóa tài khoản của chính mình.");
+            throw new InvalidOperationException("KhÃ´ng thá»ƒ tá»± xÃ³a tÃ i khoáº£n cá»§a chÃ­nh mÃ¬nh.");
 
         if (_employeeDao.EmployeeHasTransactions(id))
-            throw new InvalidOperationException("Nhân viên đã từng lập hóa đơn bán hàng; không thể xóa hồ sơ.");
+            throw new InvalidOperationException("NhÃ¢n viÃªn Ä‘Ã£ tá»«ng láº­p hÃ³a Ä‘Æ¡n bÃ¡n hÃ ng; khÃ´ng thá»ƒ xÃ³a há»“ sÆ¡.");
 
         _employeeDao.DeleteEmployee(id, cached.AccountId);
         _employees.RemoveAll(x => x.Id == id);
     }
 
     /// <summary>
-    /// Tìm kiếm nâng cao danh sách nhân viên trên List trong RAM theo từ khóa, trạng thái nhân sự, vai trò và quyền đăng nhập.
+    /// TÃ¬m kiáº¿m nÃ¢ng cao danh sÃ¡ch nhÃ¢n viÃªn trÃªn List trong RAM theo tá»« khÃ³a, tráº¡ng thÃ¡i nhÃ¢n sá»±, vai trÃ² vÃ  quyá»n Ä‘Äƒng nháº­p.
     /// </summary>
     public static List<ManagerEmployeeDto> SearchEmployeesAdvanced(
         List<ManagerEmployeeDto> source,
-        string? keyword = null,
-        string? employmentStatus = null,
-        string? roleName = null,
-        string? loginStatus = null)
+        string keyword = null,
+        string employmentStatus = null,
+        string roleName = null,
+        string loginStatus = null)
     {
         var result = new List<ManagerEmployeeDto>();
         var kw = keyword?.Trim();
@@ -195,34 +195,34 @@ public class AdminEmployeeService
         return result;
     }
 
-    private static string? ValidateEmployee(SaveEmployeeDto e)
+    private static string ValidateEmployee(SaveEmployeeDto e)
     {
         if (string.IsNullOrWhiteSpace(e.LastName) || e.LastName.Trim().Length > 60)
-            return "Họ đệm không được để trống hoặc vượt quá 60 ký tự.";
+            return "Há» Ä‘á»‡m khÃ´ng Ä‘Æ°á»£c Ä‘á»ƒ trá»‘ng hoáº·c vÆ°á»£t quÃ¡ 60 kÃ½ tá»±.";
         if (string.IsNullOrWhiteSpace(e.FirstName) || e.FirstName.Trim().Length > 40)
-            return "Tên nhân viên không được để trống hoặc vượt quá 40 ký tự.";
+            return "TÃªn nhÃ¢n viÃªn khÃ´ng Ä‘Æ°á»£c Ä‘á»ƒ trá»‘ng hoáº·c vÆ°á»£t quÃ¡ 40 kÃ½ tá»±.";
         if (e.BaseSalary < 0 || e.BaseSalary > 999_999_999)
-            return "Lương cơ bản không hợp lệ.";
+            return "LÆ°Æ¡ng cÆ¡ báº£n khÃ´ng há»£p lá»‡.";
         if (string.IsNullOrWhiteSpace(e.AccountStatus))
-            return "Trạng thái nhân sự không hợp lệ.";
+            return "Tráº¡ng thÃ¡i nhÃ¢n sá»± khÃ´ng há»£p lá»‡.";
         if (string.IsNullOrWhiteSpace(e.RoleName))
-            return "Cần chọn vai trò nhân viên.";
+            return "Cáº§n chá»n vai trÃ² nhÃ¢n viÃªn.";
         return null;
     }
 
-    private static bool HasAccount(string? u, string? e, string? p) =>
+    private static bool HasAccount(string u, string e, string p) =>
         !string.IsNullOrWhiteSpace(u) || !string.IsNullOrWhiteSpace(e) || !string.IsNullOrWhiteSpace(p);
 
-    private string? ValidateNewAccount(string? u, string? e, string? p)
+    private string ValidateNewAccount(string u, string e, string p)
     {
         if (string.IsNullOrWhiteSpace(u) || u.Trim().Length < 3 || u.Trim().Length > 50)
-            return "Tên đăng nhập cần từ 3 đến 50 ký tự.";
+            return "TÃªn Ä‘Äƒng nháº­p cáº§n tá»« 3 Ä‘áº¿n 50 kÃ½ tá»±.";
         if (string.IsNullOrWhiteSpace(e) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(e.Trim()))
-            return "Email không hợp lệ.";
+            return "Email khÃ´ng há»£p lá»‡.";
         if (string.IsNullOrWhiteSpace(p) || p.Length < 6)
-            return "Mật khẩu tối thiểu 6 ký tự.";
+            return "Máº­t kháº©u tá»‘i thiá»ƒu 6 kÃ½ tá»±.";
         if (_accountDao.ExistsUserNameOrEmail(u.Trim(), e.Trim()))
-            return "Tên đăng nhập hoặc email đã được sử dụng.";
+            return "TÃªn Ä‘Äƒng nháº­p hoáº·c email Ä‘Ã£ Ä‘Æ°á»£c sá»­ dá»¥ng.";
         return null;
     }
 }

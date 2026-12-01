@@ -16,17 +16,17 @@ public class BookDao
                         FROM TacGiaSach tgs
                         JOIN TacGia tg ON tgs.IDTacGia = tg.IDTacGia
                         WHERE tgs.MaSach = s.MaSach),
-                       N'Chưa cập nhật'
+                       N'ChÆ°a cáº­p nháº­t'
                    ) AS TacGia,
-                   ISNULL(ls.TenLoai, N'Chưa phân loại') AS TheLoai,
+                   ISNULL(ls.TenLoai, N'ChÆ°a phÃ¢n loáº¡i') AS TheLoai,
                    ISNULL(s.DGBan, 0) AS DGBan,
                    ISNULL(s.TrangThai, 1) AS TrangThai,
                    ISNULL(s.MoTa, N'') AS MoTa,
                    ISNULL(s.SLCo, 0) AS SLCo,
-                   ISNULL(nxb.TenNhaXuatBan, N'Chưa cập nhật') AS NXB,
+                   ISNULL(nxb.TenNhaXuatBan, N'ChÆ°a cáº­p nháº­t') AS NXB,
                    ISNULL(s.CoverImagePath, N'') AS CoverImagePath,
                    ISNULL(s.ISBN, N'') AS ISBN,
-                   ISNULL(s.DVTinh, N'Cuốn') AS DVTinh
+                   ISNULL(s.DVTinh, N'Cuá»‘n') AS DVTinh
             FROM Sach s
             LEFT JOIN LoaiSach ls ON s.MaLoai = ls.MaLoai
             LEFT JOIN NhaXuatBan nxb ON s.IDNhaXuatBan = nxb.IDNhaXuatBan
@@ -37,21 +37,21 @@ public class BookDao
         {
             var id = r.IsDBNull(0) ? "" : r.GetString(0);
             var title = r.IsDBNull(1) ? "" : r.GetString(1);
-            var author = r.IsDBNull(2) ? "Chưa cập nhật" : r.GetString(2);
-            var category = r.IsDBNull(3) ? "Chưa phân loại" : r.GetString(3);
+            var author = r.IsDBNull(2) ? "ChÆ°a cáº­p nháº­t" : r.GetString(2);
+            var category = r.IsDBNull(3) ? "ChÆ°a phÃ¢n loáº¡i" : r.GetString(3);
             var price = r.IsDBNull(4) ? 0m : r.GetDecimal(4);
             var isActive = !r.IsDBNull(5) && r.GetBoolean(5);
             var desc = r.IsDBNull(6) ? "" : r.GetString(6);
             var stock = r.IsDBNull(7) ? 0 : r.GetInt32(7);
-            var pub = r.IsDBNull(8) ? "Chưa cập nhật" : r.GetString(8);
+            var pub = r.IsDBNull(8) ? "ChÆ°a cáº­p nháº­t" : r.GetString(8);
             var cover = r.IsDBNull(9) ? "" : r.GetString(9);
             var isbn = r.IsDBNull(10) ? "" : r.GetString(10);
-            var unit = r.IsDBNull(11) ? "Cuốn" : r.GetString(11);
+            var unit = r.IsDBNull(11) ? "Cuá»‘n" : r.GetString(11);
 
             list.Add(new BookItemDto(
                 id, title, author, category,
                 price, unit,
-                isActive ? "ĐANG BÁN" : "ĐÃ ẨN",
+                isActive ? "ÄANG BÃN" : "ÄÃƒ áº¨N",
                 desc,
                 stock,
                 pub,
@@ -61,7 +61,7 @@ public class BookDao
         return list;
     }
 
-    public BookEditDetailsDto? GetBookForEdit(string id)
+    public BookEditDetailsDto GetBookForEdit(string id)
     {
         using var conn = DbConnection.Open();
         var sql = "SELECT MaSach, TenSach, DGBan, DVTinh, MaLoai, IDNhaXuatBan, TrangThai, MoTa, CoverImagePath, ISBN, SLCo FROM Sach WHERE MaSach = @id";
@@ -73,7 +73,7 @@ public class BookDao
         var bookId = r.IsDBNull(0) ? "" : r.GetString(0);
         var title = r.IsDBNull(1) ? "" : r.GetString(1);
         var price = r.IsDBNull(2) ? 0m : r.GetDecimal(2);
-        var unit = r.IsDBNull(3) ? "Cuốn" : r.GetString(3);
+        var unit = r.IsDBNull(3) ? "Cuá»‘n" : r.GetString(3);
         var categoryId = r.IsDBNull(4) ? "" : r.GetString(4);
         var publisherId = r.IsDBNull(5) ? (int?)null : r.GetInt32(5);
         var isActive = !r.IsDBNull(6) && r.GetBoolean(6);
@@ -104,14 +104,14 @@ public class BookDao
             {
                 cmd.Parameters.AddWithValue("@id", id);
                 cmd.Parameters.AddWithValue("@title", cmdDto.Title.Trim());
-                cmd.Parameters.AddWithValue("@desc", (object?)cmdDto.Description?.Trim() ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@isbn", (object?)cmdDto.Isbn?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@desc", (object)cmdDto.Description?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@isbn", (object)cmdDto.Isbn?.Trim() ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@price", cmdDto.SalePrice);
                 cmd.Parameters.AddWithValue("@status", cmdDto.IsActive);
-                cmd.Parameters.AddWithValue("@unit", string.IsNullOrWhiteSpace(cmdDto.Unit) ? "Cuốn" : cmdDto.Unit.Trim());
+                cmd.Parameters.AddWithValue("@unit", string.IsNullOrWhiteSpace(cmdDto.Unit) ? "Cuá»‘n" : cmdDto.Unit.Trim());
                 cmd.Parameters.AddWithValue("@catId", cmdDto.CategoryId);
-                cmd.Parameters.AddWithValue("@pubId", (object?)cmdDto.PublisherId ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@cover", (object?)cmdDto.CoverImagePath?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@pubId", (object)cmdDto.PublisherId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@cover", (object)cmdDto.CoverImagePath?.Trim() ?? DBNull.Value);
                 cmd.ExecuteNonQuery();
             }
 
@@ -141,13 +141,13 @@ public class BookDao
             {
                 cmd.Parameters.AddWithValue("@id", id);
                 cmd.Parameters.AddWithValue("@title", cmdDto.Title.Trim());
-                cmd.Parameters.AddWithValue("@desc", (object?)cmdDto.Description?.Trim() ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@isbn", (object?)cmdDto.Isbn?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@desc", (object)cmdDto.Description?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@isbn", (object)cmdDto.Isbn?.Trim() ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@price", cmdDto.SalePrice);
-                cmd.Parameters.AddWithValue("@unit", string.IsNullOrWhiteSpace(cmdDto.Unit) ? "Cuốn" : cmdDto.Unit.Trim());
+                cmd.Parameters.AddWithValue("@unit", string.IsNullOrWhiteSpace(cmdDto.Unit) ? "Cuá»‘n" : cmdDto.Unit.Trim());
                 cmd.Parameters.AddWithValue("@catId", cmdDto.CategoryId);
-                cmd.Parameters.AddWithValue("@pubId", (object?)cmdDto.PublisherId ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@cover", (object?)cmdDto.CoverImagePath?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@pubId", (object)cmdDto.PublisherId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@cover", (object)cmdDto.CoverImagePath?.Trim() ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@status", cmdDto.IsActive);
                 cmd.ExecuteNonQuery();
             }
@@ -248,12 +248,12 @@ public class BookDao
         return list;
     }
 
-    public (string BookId, string Title, string Author, decimal Price, int Stock, string? CoverImagePath)? GetBookForDirectBuy(string bookId)
+    public (string BookId, string Title, string Author, decimal Price, int Stock, string CoverImagePath)? GetBookForDirectBuy(string bookId)
     {
         using var conn = DbConnection.Open();
         var sql = @"
             SELECT s.MaSach, s.TenSach,
-                   ISNULL((SELECT TOP 1 tg.TenTacGia FROM TacGiaSach tgs JOIN TacGia tg ON tgs.IDTacGia = tg.IDTacGia WHERE tgs.MaSach = s.MaSach ORDER BY tg.TenTacGia), N'Chưa cập nhật'),
+                   ISNULL((SELECT TOP 1 tg.TenTacGia FROM TacGiaSach tgs JOIN TacGia tg ON tgs.IDTacGia = tg.IDTacGia WHERE tgs.MaSach = s.MaSach ORDER BY tg.TenTacGia), N'ChÆ°a cáº­p nháº­t'),
                    s.DGBan, s.SLCo, s.CoverImagePath
             FROM Sach s
             WHERE s.TrangThai = 1 AND s.MaSach = @id";

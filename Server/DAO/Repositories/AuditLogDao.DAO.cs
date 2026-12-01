@@ -32,15 +32,15 @@ public class AuditLogDao
         var sql = @"INSERT INTO SystemAuditLog (OccurredAt, ActorAccountId, ActorName, ActorCode, ActorRole, Action, Area, Resource, StatusCode, IpAddress)
                     VALUES (GETUTCDATE(), @accId, @actorName, @actorCode, @actorRole, @action, @area, @resource, @status, @ip)";
         using var cmd = new SqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@accId", (object?)log.AccountId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@actorName", (object?)log.LoginIdentifier ?? "System");
+        cmd.Parameters.AddWithValue("@accId", (object)log.AccountId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@actorName", (object)log.LoginIdentifier ?? "System");
         cmd.Parameters.AddWithValue("@actorCode", DBNull.Value);
-        cmd.Parameters.AddWithValue("@actorRole", (object?)log.TokenRole ?? "Unknown");
+        cmd.Parameters.AddWithValue("@actorRole", (object)log.TokenRole ?? "Unknown");
         cmd.Parameters.AddWithValue("@action", log.Action);
-        cmd.Parameters.AddWithValue("@area", (object?)log.Area ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@resource", (object?)log.Resource ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@status", (object?)log.StatusCode ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@ip", (object?)log.IpAddress ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@area", (object)log.Area ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@resource", (object)log.Resource ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@status", (object)log.StatusCode ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@ip", (object)log.IpAddress ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 }

@@ -43,13 +43,13 @@ public class CustomerDao
         cmd.Parameters.AddWithValue("@id", dto.Id ?? string.Empty);
         cmd.Parameters.AddWithValue("@name", dto.FullName.Trim());
         cmd.Parameters.AddWithValue("@birth", dto.BirthDate.HasValue ? dto.BirthDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
-        cmd.Parameters.AddWithValue("@phone", (object?)dto.PhoneNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@addr", (object?)dto.Address ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@accId", (object?)accountId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@phone", (object)dto.PhoneNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object)dto.Address ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@accId", (object)accountId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
-    public void EnsureCustomerRecord(string id, string fullName, string? phoneNumber, string? shippingAddress)
+    public void EnsureCustomerRecord(string id, string fullName, string phoneNumber, string shippingAddress)
     {
         using var conn = DbConnection.Open();
         var sql = @"
@@ -59,16 +59,16 @@ public class CustomerDao
             ELSE
             BEGIN
                 UPDATE KH
-                SET HoTen = CASE WHEN @name <> 'Khách vãng lai' AND @name <> '' THEN @name ELSE HoTen END,
+                SET HoTen = CASE WHEN @name <> 'KhÃ¡ch vÃ£ng lai' AND @name <> '' THEN @name ELSE HoTen END,
                     SoDienThoai = COALESCE(@phone, SoDienThoai),
                     DiaChiGiaoHang = COALESCE(@addr, DiaChiGiaoHang)
                 WHERE MaKH = @id;
             END";
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@id", id);
-        cmd.Parameters.AddWithValue("@name", string.IsNullOrWhiteSpace(fullName) ? "Khách vãng lai" : fullName.Trim());
-        cmd.Parameters.AddWithValue("@phone", (object?)phoneNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@addr", (object?)shippingAddress ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@name", string.IsNullOrWhiteSpace(fullName) ? "KhÃ¡ch vÃ£ng lai" : fullName.Trim());
+        cmd.Parameters.AddWithValue("@phone", (object)phoneNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object)shippingAddress ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
@@ -81,9 +81,9 @@ public class CustomerDao
         cmd.Parameters.AddWithValue("@id", id);
         cmd.Parameters.AddWithValue("@name", dto.FullName.Trim());
         cmd.Parameters.AddWithValue("@birth", dto.BirthDate.HasValue ? dto.BirthDate.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value);
-        cmd.Parameters.AddWithValue("@phone", (object?)dto.PhoneNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@addr", (object?)dto.Address ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@accId", (object?)accountId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@phone", (object)dto.PhoneNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object)dto.Address ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@accId", (object)accountId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 

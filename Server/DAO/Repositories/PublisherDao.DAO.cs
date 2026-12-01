@@ -25,22 +25,22 @@ public class PublisherDao
         return list;
     }
 
-    public int InsertPublisher(string name, string? address)
+    public int InsertPublisher(string name, string address)
     {
         using var conn = DbConnection.Open();
         using var cmd = new SqlCommand("INSERT INTO NhaXuatBan (TenNhaXuatBan, DiaChi) OUTPUT INSERTED.IDNhaXuatBan VALUES (@name, @addr)", conn);
         cmd.Parameters.AddWithValue("@name", name.Trim());
-        cmd.Parameters.AddWithValue("@addr", (object?)address?.Trim() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object)address?.Trim() ?? DBNull.Value);
         return (int)cmd.ExecuteScalar();
     }
 
-    public void UpdatePublisher(int id, string name, string? address)
+    public void UpdatePublisher(int id, string name, string address)
     {
         using var conn = DbConnection.Open();
         using var cmd = new SqlCommand("UPDATE NhaXuatBan SET TenNhaXuatBan = @name, DiaChi = @addr WHERE IDNhaXuatBan = @id", conn);
         cmd.Parameters.AddWithValue("@id", id);
         cmd.Parameters.AddWithValue("@name", name.Trim());
-        cmd.Parameters.AddWithValue("@addr", (object?)address?.Trim() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@addr", (object)address?.Trim() ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
