@@ -129,6 +129,56 @@ namespace TrangSach.BUS
             _bookDao.SetBookVisibility(id, command.IsActive);
             _books = _bookDao.GetAllBooks();
         }
+        /// <summary>
+        /// Tìm kiếm nâng cao danh sách sách trên List trong RAM theo nhiều tiêu chí:
+        /// từ khóa (tên, mã, tác giả, NXB, thể loại, ISBN), thể loại, NXB, tình trạng kho và khoảng giá.
+        /// </summary>
+        public static List<BookItemDto> SearchBooksAdvanced(
+            List<BookItemDto> source,
+            string? keyword = null,
+            string? category = null,
+            string? publisher = null,
+            string? stockStatus = null,
+            decimal? minPrice = null,
+            decimal? maxPrice = null)
+        {
+            var result = new List<BookItemDto>();
+            var kw = keyword?.Trim();
+
+            foreach (var book in source)
+            {
+                if (!string.IsNullOrWhiteSpace(kw))
+                {
+                    bool matched =
+                        book.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        book.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        book.Author.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        book.Category.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        book.Publisher.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        book.Isbn.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                    if (!matched) continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(category) &&
+                    !string.Equals(book.Category, category, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (!string.IsNullOrWhiteSpace(publisher) &&
+                    !string.Equals(book.Publisher, publisher, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (stockStatus == "in" && book.AvailableStock <= 0) continue;
+                if (stockStatus == "out" && book.AvailableStock > 0) continue;
+
+                if (minPrice.HasValue && minPrice.Value > 0 && book.Price < minPrice.Value) continue;
+                if (maxPrice.HasValue && maxPrice.Value > 0 && book.Price > maxPrice.Value) continue;
+
+                result.Add(book);
+            }
+
+            return result;
+        }
+
         private static string? Validate(BookManagementCommandDto c)
         {
             if (string.IsNullOrWhiteSpace(c.Title) || c.Title.Trim().Length > 250)

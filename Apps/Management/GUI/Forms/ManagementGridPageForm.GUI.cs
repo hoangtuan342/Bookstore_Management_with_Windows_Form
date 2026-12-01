@@ -287,13 +287,35 @@ internal class ManagementGridPageForm : Form
         _gridSplit.SplitterDistance = Math.Clamp(available - detailHeight, primaryMinimum, available - detailMinimum);
     }
 
+    protected virtual List<object>? FilterRowsByBus(List<object> allRows, string query) => null;
+
     private void ApplyQuickFilter()
     {
         if (_applyingFilter) return;
         var query = _search.Text.Trim();
         var allRows = (_unfilteredDataSource as System.Collections.IEnumerable)?.Cast<object>().ToList() ?? [];
-        var filteredRows = ManagementSearchExpression.FilterRows(allRows, query,
-            GetQuickSearchValues, MatchesAdditionalFilters, out var syntaxError);
+        var busFiltered = FilterRowsByBus(allRows, query);
+        List<object> filteredRows;
+        if (busFiltered is not null)
+        {
+            filteredRows = busFiltered;
+        }
+        else
+        {
+            filteredRows = new List<object>();
+            var terms = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            foreach (var item in allRows)
+            {
+                bool matchesText = query.Length == 0 || terms.All(term => GetQuickSearchValues(item).Any(value =>
+                    !string.IsNullOrWhiteSpace(value)
+                    && value.Contains(term, StringComparison.CurrentCultureIgnoreCase)));
+                if (matchesText && MatchesAdditionalFilters(item))
+                {
+                    filteredRows.Add(item);
+                }
+            }
+        }
+
         object? requestedSource = _unfilteredDataSource;
         var hasFilters = query.Length > 0 || HasAdditionalFilters;
         if (hasFilters && _unfilteredDataSource is not null)
@@ -305,8 +327,7 @@ internal class ManagementGridPageForm : Form
             for (var index = 0; index < filteredRows.Count; index++) typedRows.SetValue(filteredRows[index], index);
             requestedSource = typedRows;
         }
-        if (syntaxError is not null) _rowCount.Text = syntaxError;
-        else _rowCount.Text = !hasFilters || _unfilteredDataSource is null
+        _rowCount.Text = !hasFilters || _unfilteredDataSource is null
             ? $"{allRows.Count:N0} dòng"
             : $"{filteredRows.Count:N0} / {allRows.Count:N0} dòng";
         if (ReferenceEquals(Grid.DataSource, requestedSource)) return;

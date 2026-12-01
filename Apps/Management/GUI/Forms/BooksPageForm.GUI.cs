@@ -134,15 +134,17 @@ internal sealed class BooksPageForm : ManagementGridPageForm
     protected override bool HasAdditionalFilters => ManagementGridPageForm.Value(_category) is not null
         || ManagementGridPageForm.Value(_stock) is not null || _minimumPrice.Value > 0 || _maximumPrice.Value > 0;
 
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not TrangSach.Shared.DTO.BookItemDto book) return true;
-        var category = ManagementGridPageForm.Value(_category);
-        var stock = ManagementGridPageForm.Value(_stock);
-        return (category is null || book.Category == category)
-            && (stock is null || (stock == "in" ? book.AvailableStock > 0 : book.AvailableStock <= 0))
-            && (_minimumPrice.Value == 0 || book.Price >= _minimumPrice.Value)
-            && (_maximumPrice.Value == 0 || book.Price <= _maximumPrice.Value);
+        var books = allRows.OfType<TrangSach.Shared.DTO.BookItemDto>().ToList();
+        var filtered = TrangSach.BUS.AdminBookService.SearchBooksAdvanced(
+            books,
+            keyword: query,
+            category: ManagementGridPageForm.Value(_category),
+            stockStatus: ManagementGridPageForm.Value(_stock),
+            minPrice: _minimumPrice.Value > 0 ? _minimumPrice.Value : null,
+            maxPrice: _maximumPrice.Value > 0 ? _maximumPrice.Value : null);
+        return filtered.Cast<object>().ToList();
     }
 
     protected override void OnDataSourceRefreshed(List<object> rows) =>

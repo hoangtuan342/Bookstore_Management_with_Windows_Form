@@ -137,6 +137,53 @@ public class AdminEmployeeService
         _employees.RemoveAll(x => x.Id == id);
     }
 
+    /// <summary>
+    /// Tìm kiếm nâng cao danh sách nhân viên trên List trong RAM theo từ khóa, trạng thái nhân sự, vai trò và quyền đăng nhập.
+    /// </summary>
+    public static List<ManagerEmployeeDto> SearchEmployeesAdvanced(
+        List<ManagerEmployeeDto> source,
+        string? keyword = null,
+        string? employmentStatus = null,
+        string? roleName = null,
+        string? loginStatus = null)
+    {
+        var result = new List<ManagerEmployeeDto>();
+        var kw = keyword?.Trim();
+
+        foreach (var emp in source)
+        {
+            if (!string.IsNullOrWhiteSpace(kw))
+            {
+                bool matched =
+                    emp.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    emp.LastName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    emp.FirstName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    $"{emp.LastName} {emp.FirstName}".Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    emp.Email.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    emp.UserName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    emp.RoleName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    emp.Address.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                if (!matched) continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(employmentStatus) &&
+                !string.Equals(emp.AccountStatus, employmentStatus, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (!string.IsNullOrWhiteSpace(roleName) &&
+                !string.Equals(emp.RoleName, roleName, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (!string.IsNullOrWhiteSpace(loginStatus) &&
+                !string.Equals(emp.LoginStatus, loginStatus, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            result.Add(emp);
+        }
+
+        return result;
+    }
+
     private static string? ValidateEmployee(SaveEmployeeDto e)
     {
         if (string.IsNullOrWhiteSpace(e.LastName) || e.LastName.Trim().Length > 60)

@@ -237,15 +237,17 @@ internal sealed class OrdersPageForm : ManagementGridPageForm
     protected override bool HasAdditionalFilters =>
         (_status.SelectedItem as OrderStatusOption)?.Value is not null || _fromDate.Checked || _toDate.Checked;
 
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not ManagerOrderRowDto order) return true;
+        var orders = allRows.OfType<ManagerOrderRowDto>().ToList();
         var selectedStatus = (_status.SelectedItem as OrderStatusOption)?.Value;
-        if (selectedStatus is not null && !string.Equals(order.OrderStatus, selectedStatus, StringComparison.OrdinalIgnoreCase)) return false;
-        var createdDate = order.CreatedAt.ToLocalTime().Date;
-        if (_fromDate.Checked && createdDate < _fromDate.Value.Date) return false;
-        if (_toDate.Checked && createdDate > _toDate.Value.Date) return false;
-        return true;
+        var filtered = TrangSach.BUS.AdminOrderService.SearchOrdersAdvanced(
+            orders,
+            keyword: query,
+            orderStatus: selectedStatus,
+            fromDate: _fromDate.Checked ? _fromDate.Value.Date : null,
+            toDate: _toDate.Checked ? _toDate.Value.Date : null);
+        return filtered.Cast<object>().ToList();
     }
 
     protected override IEnumerable<string?> GetAdditionalSearchValues(object item)

@@ -129,18 +129,14 @@ internal sealed class PromotionsPageForm : ManagementGridPageForm
 
     protected override bool HasAdditionalFilters => ManagementGridPageForm.Value(_period) is not null;
 
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not ManagerPromotionDto promotion) return true;
-        var period = ManagementGridPageForm.Value(_period);
-        var now = DateTime.Now;
-        return period switch
-        {
-            "active" => promotion.StartsAt <= now && promotion.EndsAt >= now,
-            "upcoming" => promotion.StartsAt > now,
-            "ended" => promotion.EndsAt < now,
-            _ => true
-        };
+        var promotions = allRows.OfType<ManagerPromotionDto>().ToList();
+        var filtered = TrangSach.BUS.AdminPromotionService.SearchPromotionsAdvanced(
+            promotions,
+            keyword: query,
+            period: ManagementGridPageForm.Value(_period));
+        return filtered.Cast<object>().ToList();
     }
 
     protected override IEnumerable<string?> GetAdditionalSearchValues(object item) => item is ManagerPromotionDto promotion

@@ -73,15 +73,15 @@ internal sealed class VouchersPageForm : ManagementGridPageForm
     protected override bool HasAdditionalFilters => ManagementGridPageForm.Value(_status) is not null
         || ManagementGridPageForm.Value(_validity) is not null;
 
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not TrangSach.Shared.DTO.ManagerVoucherDto voucher) return true;
-        var status = ManagementGridPageForm.Value(_status);
-        var validity = ManagementGridPageForm.Value(_validity);
-        var isValid = (voucher.ExpiresAt is null || voucher.ExpiresAt >= DateTime.Now)
-            && (voucher.MaxUsageCount is null || voucher.UsageCount < voucher.MaxUsageCount);
-        return (status is null || voucher.Status == status)
-            && (validity is null || (validity == "valid" ? isValid : !isValid));
+        var vouchers = allRows.OfType<TrangSach.Shared.DTO.ManagerVoucherDto>().ToList();
+        var filtered = TrangSach.BUS.AdminVoucherService.SearchVouchersAdvanced(
+            vouchers,
+            keyword: query,
+            status: ManagementGridPageForm.Value(_status),
+            validity: ManagementGridPageForm.Value(_validity));
+        return filtered.Cast<object>().ToList();
     }
 
     protected override IEnumerable<string?> GetAdditionalSearchValues(object item) => item is TrangSach.Shared.DTO.ManagerVoucherDto voucher

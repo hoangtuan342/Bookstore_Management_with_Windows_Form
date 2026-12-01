@@ -130,16 +130,17 @@ internal sealed class ReceiptsPageForm : ManagementGridPageForm
     protected override bool HasAdditionalFilters => ManagementGridPageForm.Value(_status) is not null
         || ManagementGridPageForm.Value(_supplier) is not null || _fromDate.Checked || _toDate.Checked;
 
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not ManagerReceiptDto receipt) return true;
-        var status = ManagementGridPageForm.Value(_status);
-        var supplier = ManagementGridPageForm.Value(_supplier);
-        var date = receipt.CreatedAt.ToLocalTime().Date;
-        return (status is null || receipt.Status == status)
-            && (supplier is null || receipt.SupplierId == supplier)
-            && (!_fromDate.Checked || date >= _fromDate.Value.Date)
-            && (!_toDate.Checked || date <= _toDate.Value.Date);
+        var receipts = allRows.OfType<ManagerReceiptDto>().ToList();
+        var filtered = TrangSach.BUS.AdminInventoryService.SearchReceiptsAdvanced(
+            receipts,
+            keyword: query,
+            status: ManagementGridPageForm.Value(_status),
+            supplierId: ManagementGridPageForm.Value(_supplier),
+            fromDate: _fromDate.Checked ? _fromDate.Value.Date : null,
+            toDate: _toDate.Checked ? _toDate.Value.Date : null);
+        return filtered.Cast<object>().ToList();
     }
 
     protected override IEnumerable<string?> GetAdditionalSearchValues(object item) => item is ManagerReceiptDto receipt

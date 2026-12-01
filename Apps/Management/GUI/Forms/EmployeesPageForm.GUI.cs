@@ -163,15 +163,16 @@ internal sealed class EmployeesPageForm : ManagementGridPageForm
     protected override bool HasAdditionalFilters => ManagementGridPageForm.Value(_employment) is not null
         || ManagementGridPageForm.Value(_role) is not null || ManagementGridPageForm.Value(_login) is not null;
 
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not TrangSach.Shared.DTO.ManagerEmployeeDto employee) return true;
-        var status = ManagementGridPageForm.Value(_employment);
-        var role = ManagementGridPageForm.Value(_role);
-        var login = ManagementGridPageForm.Value(_login);
-        return (status is null || employee.AccountStatus == status)
-            && (role is null || employee.RoleName == role)
-            && (login is null || employee.LoginStatus == login);
+        var employees = allRows.OfType<TrangSach.Shared.DTO.ManagerEmployeeDto>().ToList();
+        var filtered = TrangSach.BUS.AdminEmployeeService.SearchEmployeesAdvanced(
+            employees,
+            keyword: query,
+            employmentStatus: ManagementGridPageForm.Value(_employment),
+            roleName: ManagementGridPageForm.Value(_role),
+            loginStatus: ManagementGridPageForm.Value(_login));
+        return filtered.Cast<object>().ToList();
     }
 
     protected override void OnDataSourceRefreshed(List<object> rows)

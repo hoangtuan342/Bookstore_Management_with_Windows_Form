@@ -100,5 +100,51 @@ namespace TrangSach.BUS
             _promotionDao.DeleteVoucher(id);
             _vouchers.RemoveAll(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
         }
+
+        /// <summary>
+        /// Tìm kiếm nâng cao danh sách voucher trên List trong RAM theo từ khóa, trạng thái và tình trạng hiệu lực.
+        /// </summary>
+        public static List<ManagerVoucherDto> SearchVouchersAdvanced(
+            List<ManagerVoucherDto> source,
+            string? keyword = null,
+            string? status = null,
+            string? validity = null)
+        {
+            var result = new List<ManagerVoucherDto>();
+            var kw = keyword?.Trim();
+            var now = DateTime.Now;
+
+            foreach (var voucher in source)
+            {
+                if (!string.IsNullOrWhiteSpace(kw))
+                {
+                    bool matched =
+                        voucher.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        voucher.Status.Contains(kw, StringComparison.OrdinalIgnoreCase);
+
+                    if (!matched && voucher.Promotions != null)
+                    {
+                        foreach (var p in voucher.Promotions)
+                            if (p.Contains(kw, StringComparison.OrdinalIgnoreCase)) { matched = true; break; }
+                    }
+
+                    if (!matched) continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(status) &&
+                    !string.Equals(voucher.Status, status, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                bool isValid = (voucher.ExpiresAt is null || voucher.ExpiresAt >= now)
+                    && (voucher.MaxUsageCount is null || voucher.UsageCount < voucher.MaxUsageCount);
+
+                if (validity == "valid" && !isValid) continue;
+                if (validity == "expired" && isValid) continue;
+
+                result.Add(voucher);
+            }
+
+            return result;
+        }
     }
 }

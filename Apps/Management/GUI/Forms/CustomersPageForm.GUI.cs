@@ -141,13 +141,15 @@ internal sealed class CustomersPageForm : ManagementGridPageForm
 
     protected override bool HasAdditionalFilters => ManagementGridPageForm.Value(_accountStatus) is not null
         || ManagementGridPageForm.Value(_account) is not null;
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not TrangSach.Shared.DTO.ManagerCustomerDto customer) return true;
-        var status = ManagementGridPageForm.Value(_accountStatus);
-        var account = ManagementGridPageForm.Value(_account);
-        return (status is null || string.Equals(customer.AccountStatus, status, StringComparison.OrdinalIgnoreCase))
-            && (account is null || (account == "yes" ? customer.AccountId is not null : customer.AccountId is null));
+        var customers = allRows.OfType<TrangSach.Shared.DTO.ManagerCustomerDto>().ToList();
+        var filtered = TrangSach.BUS.AdminCustomerService.SearchCustomersAdvanced(
+            customers,
+            keyword: query,
+            accountStatus: ManagementGridPageForm.Value(_accountStatus),
+            hasAccountFilter: ManagementGridPageForm.Value(_account));
+        return filtered.Cast<object>().ToList();
     }
 
     protected override void OnDataSourceRefreshed(List<object> rows) =>

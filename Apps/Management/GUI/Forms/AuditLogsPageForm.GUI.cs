@@ -55,14 +55,16 @@ internal sealed class AuditLogsPageForm : ManagementGridPageForm
 
     protected override bool HasAdditionalFilters => ManagementGridPageForm.Value(_area) is not null || _from.Checked || _to.Checked;
 
-    protected override bool MatchesAdditionalFilters(object item)
+    protected override List<object>? FilterRowsByBus(List<object> allRows, string query)
     {
-        if (item is not TrangSach.Shared.DTO.ManagerAuditLogDto log) return true;
-        var area = ManagementGridPageForm.Value(_area);
-        var date = log.OccurredAt.ToLocalTime().Date;
-        return (area is null || log.Area == area)
-            && (!_from.Checked || date >= _from.Value.Date)
-            && (!_to.Checked || date <= _to.Value.Date);
+        var logs = allRows.OfType<TrangSach.Shared.DTO.ManagerAuditLogDto>().ToList();
+        var filtered = TrangSach.BUS.AdminLogsService.SearchAuditLogsAdvanced(
+            logs,
+            keyword: query,
+            area: ManagementGridPageForm.Value(_area),
+            fromDate: _from.Checked ? _from.Value.Date : null,
+            toDate: _to.Checked ? _to.Value.Date : null);
+        return filtered.Cast<object>().ToList();
     }
 
     protected override void OnDataSourceRefreshed(List<object> rows) =>

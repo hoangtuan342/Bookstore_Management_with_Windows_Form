@@ -125,5 +125,54 @@ namespace TrangSach.BUS
             _promotionDao.DeletePromotion(id);
             _promotions.RemoveAll(x => x.Id == id);
         }
+
+        /// <summary>
+        /// Tìm kiếm nâng cao danh sách chương trình khuyến mãi trên List trong RAM theo từ khóa và giai đoạn hiệu lực.
+        /// </summary>
+        public static List<ManagerPromotionDto> SearchPromotionsAdvanced(
+            List<ManagerPromotionDto> source,
+            string? keyword = null,
+            string? period = null)
+        {
+            var result = new List<ManagerPromotionDto>();
+            var kw = keyword?.Trim();
+            var now = DateTime.Now;
+
+            foreach (var promo in source)
+            {
+                if (!string.IsNullOrWhiteSpace(kw))
+                {
+                    bool matched =
+                        promo.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        promo.Name.Contains(kw, StringComparison.OrdinalIgnoreCase);
+
+                    if (!matched && promo.BookOffers != null)
+                    {
+                        foreach (var offer in promo.BookOffers)
+                            if (offer.Contains(kw, StringComparison.OrdinalIgnoreCase)) { matched = true; break; }
+                    }
+                    if (!matched && promo.OrderOffers != null)
+                    {
+                        foreach (var offer in promo.OrderOffers)
+                            if (offer.Contains(kw, StringComparison.OrdinalIgnoreCase)) { matched = true; break; }
+                    }
+                    if (!matched && promo.Vouchers != null)
+                    {
+                        foreach (var v in promo.Vouchers)
+                            if (v.Contains(kw, StringComparison.OrdinalIgnoreCase)) { matched = true; break; }
+                    }
+
+                    if (!matched) continue;
+                }
+
+                if (period == "active" && !(promo.StartsAt <= now && promo.EndsAt >= now)) continue;
+                if (period == "upcoming" && !(promo.StartsAt > now)) continue;
+                if (period == "ended" && !(promo.EndsAt < now)) continue;
+
+                result.Add(promo);
+            }
+
+            return result;
+        }
     }
 }

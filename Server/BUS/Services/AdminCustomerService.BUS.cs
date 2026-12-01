@@ -116,6 +116,45 @@ public class AdminCustomerService
         _customers.RemoveAll(x => x.Id == id);
     }
 
+    /// <summary>
+    /// Tìm kiếm nâng cao danh sách khách hàng trên List trong RAM theo từ khóa, trạng thái tài khoản và tình trạng có tài khoản.
+    /// </summary>
+    public static List<ManagerCustomerDto> SearchCustomersAdvanced(
+        List<ManagerCustomerDto> source,
+        string? keyword = null,
+        string? accountStatus = null,
+        string? hasAccountFilter = null)
+    {
+        var result = new List<ManagerCustomerDto>();
+        var kw = keyword?.Trim();
+
+        foreach (var customer in source)
+        {
+            if (!string.IsNullOrWhiteSpace(kw))
+            {
+                bool matched =
+                    customer.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    customer.FullName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    customer.PhoneNumber.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    customer.Email.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    customer.Address.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                    customer.UserName.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                if (!matched) continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(accountStatus) &&
+                !string.Equals(customer.AccountStatus, accountStatus, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (hasAccountFilter == "yes" && customer.AccountId is null) continue;
+            if (hasAccountFilter == "no" && customer.AccountId is not null) continue;
+
+            result.Add(customer);
+        }
+
+        return result;
+    }
+
     private static string? ValidateCustomer(SaveCustomerDto c)
     {
         if (string.IsNullOrWhiteSpace(c.FullName) || c.FullName.Trim().Length < 2 || c.FullName.Trim().Length > 150)

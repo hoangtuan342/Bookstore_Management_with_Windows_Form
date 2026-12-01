@@ -157,6 +157,66 @@ namespace TrangSach.BUS
             cached.Status = "Cancelled";
         }
 
+        /// <summary>
+        /// Tìm kiếm nâng cao danh sách phiếu nhập hàng trên List trong RAM theo từ khóa, trạng thái, nhà cung cấp và khoảng ngày.
+        /// </summary>
+        public static List<ManagerReceiptDto> SearchReceiptsAdvanced(
+            List<ManagerReceiptDto> source,
+            string? keyword = null,
+            string? status = null,
+            string? supplierId = null,
+            DateTime? fromDate = null,
+            DateTime? toDate = null)
+        {
+            var result = new List<ManagerReceiptDto>();
+            var kw = keyword?.Trim();
+
+            foreach (var receipt in source)
+            {
+                if (!string.IsNullOrWhiteSpace(kw))
+                {
+                    bool matched =
+                        receipt.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        receipt.SupplierName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        receipt.SupplierId.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        receipt.Status.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        (receipt.EmployeeId?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        (receipt.EmployeeName?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false);
+
+                    if (!matched && receipt.Lines != null)
+                    {
+                        foreach (var line in receipt.Lines)
+                        {
+                            if (line.BookId.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                                line.BookTitle.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                            {
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!matched) continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(status) &&
+                    !string.Equals(receipt.Status, status, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (!string.IsNullOrWhiteSpace(supplierId) &&
+                    !string.Equals(receipt.SupplierId, supplierId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var date = receipt.CreatedAt.ToLocalTime().Date;
+                if (fromDate.HasValue && date < fromDate.Value.Date) continue;
+                if (toDate.HasValue && date > toDate.Value.Date) continue;
+
+                result.Add(receipt);
+            }
+
+            return result;
+        }
+
                 private static string? ValidateSupplier(SupplierCommandDto command)
         {
             if (string.IsNullOrWhiteSpace(command.Name) || command.Name.Trim().Length < 2 || command.Name.Trim().Length > 180)
