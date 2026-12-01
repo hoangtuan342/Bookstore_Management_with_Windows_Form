@@ -60,134 +60,57 @@ namespace TrangSach.BUS
                 || !new System.ComponentModel.DataAnnotations.PhoneAttribute().IsValid(command.ReceiverPhone))
                 throw new ArgumentException("Khách hàng, địa chỉ giao hàng hoặc số điện thoại không hợp lệ.");
 
-            if (command.Lines.Count < 1 || command.Lines.Count > 1000
-                || command.Lines.Any(x => string.IsNullOrWhiteSpace(x.BookId) || x.Quantity < 1 || x.Quantity > 99))
-                throw new ArgumentException("Đơn hàng cần có sách và số lượng hợp lệ.");
+            ValidateOrderLines(command.Lines);
 
-            if (command.Lines.Select(x => x.BookId).Distinct().Count() != command.Lines.Count)
-                throw new ArgumentException("Mỗi đầu sách chỉ được xuất hiện một lần trong đơn.");
-
-            var books = _bookDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
+            var bookIds = GetBookIds(command.Lines);
+            var books = _bookDao.GetBooksForOrder(bookIds);
             if (books.Count != command.Lines.Count)
                 throw new ArgumentException("Một hoặc nhiều đầu sách không tồn tại hoặc đang ẩn.");
 
+            // Kiểm tra tồn kho từng sách
             foreach (var line in command.Lines)
             {
-                var book = books.FirstOrDefault(b => b.BookId == line.BookId);
+                var book = FindBook(books, line.BookId);
                 if (string.IsNullOrEmpty(book.BookId) || book.Stock < line.Quantity)
                     throw new InvalidOperationException($"Tồn kho '{line.BookId}' không đủ.");
             }
 
             var now = DateTime.UtcNow;
-            var promoDetails = _pricing.GetActivePromotionDetails(command.Lines.Select(x => x.BookId).ToList(), now);
-
-            var orderLines = command.Lines.Select(x =>
-            {
-                var book = books.First(b => b.BookId == x.BookId);
-                decimal pct = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
-                var unit = BookPricingService.ApplyDiscount(book.Price, pct);
-                return (BookId: x.BookId, Quantity: x.Quantity, UnitPrice: unit, LineTotal: unit * x.Quantity, OriginalPrice: book.Price, DiscountPercent: pct, PromoName: promoDetails.TryGetValue(x.BookId, out var pInfo2) ? pInfo2.PromoName : "");
-            }).ToList();
-
-            var subtotal = orderLines.Sum(l => l.LineTotal);
-            var (orderDiscPct, orderPromoName, orderMinAmount) = _pricing.GetOrderDiscountDetails(subtotal, now);
-            var orderDisc = decimal.Round(subtotal * orderDiscPct / 100m, 2, MidpointRounding.AwayFromZero);
-            var total = subtotal - orderDisc;
-            var itemDisc = orderLines.Sum(l => (l.OriginalPrice - l.UnitPrice) * l.Quantity);
-            var totalDisc = itemDisc + orderDisc;
-
-            var discountDescriptions = new List<string>();
-            var itemPromoNames = promoDetails.Values
-                .Where(v => v.DiscountPercent > 0 && !string.IsNullOrWhiteSpace(v.PromoName))
-                .Select(v => v.PromoName)
-                .Distinct()
-                .ToList();
-            if (itemPromoNames.Count > 0)
-            {
-                discountDescriptions.Add($"Giảm theo sách: {string.Join(", ", itemPromoNames)} (-{itemDisc:N0} ₫)");
-            }
-            if (orderDiscPct > 0)
-            {
-                var oPromo = !string.IsNullOrWhiteSpace(orderPromoName) ? $" ({orderPromoName})" : "";
-                var minStr = orderMinAmount > 0 ? $"cho đơn từ {orderMinAmount:N0} ₫" : "đơn hàng";
-                discountDescriptions.Add($"Giảm {orderDiscPct:0.#}% {minStr} (-{orderDisc:N0} ₫){oPromo}");
-            }
-            var discountDescription = string.Join("; ", discountDescriptions);
+            var pricingResult = CalculateOrderPricing(command.Lines, books, now);
 
             var orderId = $"HD{now:yyyyMMddHHmmss}{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}";
             var payStatus = payment == "CashOnDelivery" ? "Unpaid" : "AwaitingPayment";
-
             var employeeId = !string.IsNullOrWhiteSpace(command.EmployeeId) ? command.EmployeeId : null;
 
-            // Xử lý thông tin khách hàng:
-            // 1. Nếu CustomerId truyền vào là Mã KH đã có -> lấy thông tin KH đó
-            // 2. Nếu CustomerId truyền vào là Tên khách mới (hoặc không khớp Mã KH có sẵn) -> tự động tạo hồ sơ KH mới
-            var customerId = command.CustomerId;
-            var customerName = !string.IsNullOrWhiteSpace(command.CustomerName) ? command.CustomerName.Trim() : command.CustomerId;
+            // Xác định hoặc tự tạo hồ sơ khách hàng
+            var (customerId, customerName) = ResolveOrCreateCustomer(command);
 
-            var existingCustomer = _customerDao.GetAllCustomers().FirstOrDefault(c =>
-                c.Id.Equals(customerId, StringComparison.OrdinalIgnoreCase) ||
-                c.FullName.Equals(customerName, StringComparison.OrdinalIgnoreCase));
-
-            if (existingCustomer != null)
-            {
-                customerId = existingCustomer.Id;
-                customerName = existingCustomer.FullName;
-            }
-            else
-            {
-                // Tự sinh mã khách hàng mới và lưu vào bảng KH để liên kết khóa ngoại
-                var newCusId = $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
-                try
-                {
-                    _customerDao.InsertCustomer(new SaveCustomerDto
-                    {
-                        Id = newCusId,
-                        FullName = customerName,
-                        PhoneNumber = command.ReceiverPhone?.Trim(),
-                        Address = command.ShippingAddress?.Trim()
-                    }, null);
-                    customerId = newCusId;
-                }
-                catch
-                {
-                    // Dự phòng nếu không ghi được KH thì lấy KH đầu tiên
-                    customerId = _customerDao.GetAllCustomers().FirstOrDefault()?.Id ?? "KH00000001";
-                }
-            }
-
-            _orderDao.InsertOrder(orderId, now, customerId, employeeId, null,
-                total, totalDisc, "Pending", payStatus, payment,
+            _orderDao.InsertOrder(
+                orderId, now, customerId, employeeId, null,
+                pricingResult.TotalAmount, pricingResult.TotalDiscount,
+                "Pending", payStatus, payment,
                 command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(),
-                orderLines.Select(l => (l.BookId, l.Quantity, l.UnitPrice, l.LineTotal)).ToList(),
-                discountDescription);
+                pricingResult.DaoLines,
+                pricingResult.DiscountDescription);
 
-            var employeeName = string.Empty;
-            if (!string.IsNullOrWhiteSpace(employeeId))
-            {
-                var emp = _employeeDao.GetAllEmployees().FirstOrDefault(e => e.Id == employeeId);
-                if (emp != null) employeeName = $"{emp.LastName} {emp.FirstName}".Trim();
-            }
+            var employeeName = GetEmployeeNameById(employeeId);
 
-            var newRow = new ManagerOrderRowDto(orderId, now, "Pending", payStatus, payment, total,
-                customerName, employeeName, command.ReceiverPhone, command.ShippingAddress, command.Lines.Sum(l => l.Quantity),
-                orderLines.Select(l =>
-                {
-                    var book = books.First(b => b.BookId == l.BookId);
-                    return new ManagerOrderLineDto(l.BookId, book.Title, l.Quantity, l.UnitPrice, l.LineTotal,
-                        originalPrice: l.OriginalPrice, discountPercent: l.DiscountPercent, promotionName: l.PromoName);
-                }).ToList(),
-                discountAmount: totalDisc,
-                discountDescription: discountDescription);
+            var newRow = new ManagerOrderRowDto(
+                orderId, now, "Pending", payStatus, payment, pricingResult.TotalAmount,
+                customerName, employeeName, command.ReceiverPhone, command.ShippingAddress,
+                pricingResult.TotalQuantity,
+                pricingResult.DtoLines,
+                discountAmount: pricingResult.TotalDiscount,
+                discountDescription: pricingResult.DiscountDescription);
+
             _orders.Insert(0, newRow);
-
-            return new AdminOrderCreated(orderId, total, now);
+            return new AdminOrderCreated(orderId, pricingResult.TotalAmount, now);
         }
 
         public void Update(string id, UpdateAdminOrderDto command)
         {
             if (_orders.Count == 0) GetOrdersList();
-            var cached = _orders.FirstOrDefault(x => x.Id == id);
+            var cached = FindOrderById(id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
 
             var payment = command.PaymentMethod?.Trim() ?? cached.PaymentMethod;
@@ -196,57 +119,24 @@ namespace TrangSach.BUS
             // Nếu người dùng có cập nhật danh sách mặt hàng (Lines)
             if (command.Lines != null && command.Lines.Count > 0)
             {
-                if (cached.OrderStatus is "Completed" or "Cancelled")
+                if (cached.OrderStatus == "Completed" || cached.OrderStatus == "Cancelled")
                     throw new InvalidOperationException("Không thể sửa mặt hàng của đơn đã hoàn thành hoặc đã hủy.");
 
-                if (command.Lines.Any(x => string.IsNullOrWhiteSpace(x.BookId) || x.Quantity < 1 || x.Quantity > 99))
-                    throw new ArgumentException("Đơn hàng cần có sách và số lượng hợp lệ (1-99).");
+                ValidateOrderLines(command.Lines);
 
-                if (command.Lines.Select(x => x.BookId).Distinct().Count() != command.Lines.Count)
-                    throw new ArgumentException("Mỗi đầu sách chỉ được xuất hiện một lần trong đơn.");
-
-                var books = _bookDao.GetBooksForOrder(command.Lines.Select(x => x.BookId).ToArray());
+                var bookIds = GetBookIds(command.Lines);
+                var books = _bookDao.GetBooksForOrder(bookIds);
                 if (books.Count != command.Lines.Count)
                     throw new ArgumentException("Một hoặc nhiều đầu sách không tồn tại hoặc đang ẩn.");
 
                 var now = DateTime.UtcNow;
-                var promoDetails = _pricing.GetActivePromotionDetails(command.Lines.Select(x => x.BookId).ToList(), now);
+                var pricingResult = CalculateOrderPricing(command.Lines, books, now);
 
-                var orderLines = command.Lines.Select(x =>
-                {
-                    var book = books.First(b => b.BookId == x.BookId);
-                    decimal pct = promoDetails.TryGetValue(x.BookId, out var pInfo) ? pInfo.DiscountPercent : 0;
-                    var unit = BookPricingService.ApplyDiscount(book.Price, pct);
-                    return (BookId: x.BookId, Quantity: x.Quantity, UnitPrice: unit, LineTotal: unit * x.Quantity, OriginalPrice: book.Price, DiscountPercent: pct, PromoName: promoDetails.TryGetValue(x.BookId, out var pInfo2) ? pInfo2.PromoName : "");
-                }).ToList();
-
-                var subtotal = orderLines.Sum(l => l.LineTotal);
-                var (orderDiscPct, orderPromoName, orderMinAmount) = _pricing.GetOrderDiscountDetails(subtotal, now);
-                var orderDisc = decimal.Round(subtotal * orderDiscPct / 100m, 2, MidpointRounding.AwayFromZero);
-                var total = subtotal - orderDisc;
-                var itemDisc = orderLines.Sum(l => (l.OriginalPrice - l.UnitPrice) * l.Quantity);
-                var totalDisc = itemDisc + orderDisc;
-
-                var discountDescriptions = new List<string>();
-                var itemPromoNames = promoDetails.Values
-                    .Where(v => v.DiscountPercent > 0 && !string.IsNullOrWhiteSpace(v.PromoName))
-                    .Select(v => v.PromoName)
-                    .Distinct()
-                    .ToList();
-                if (itemPromoNames.Count > 0)
-                {
-                    discountDescriptions.Add($"Giảm theo sách: {string.Join(", ", itemPromoNames)} (-{itemDisc:N0} ₫)");
-                }
-                if (orderDiscPct > 0)
-                {
-                    var oPromo = !string.IsNullOrWhiteSpace(orderPromoName) ? $" ({orderPromoName})" : "";
-                    var minStr = orderMinAmount > 0 ? $"cho đơn từ {orderMinAmount:N0} ₫" : "đơn hàng";
-                    discountDescriptions.Add($"Giảm {orderDiscPct:0.#}% {minStr} (-{orderDisc:N0} ₫){oPromo}");
-                }
-                var discountDescription = string.Join("; ", discountDescriptions);
-
-                _orderDao.UpdateOrderFull(id, command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(), payment, paymentStatus,
-                    total, totalDisc, orderLines.Select(l => (l.BookId, l.Quantity, l.UnitPrice, l.LineTotal)).ToList(), command.EmployeeId, discountDescription);
+                _orderDao.UpdateOrderFull(
+                    id, command.ShippingAddress.Trim(), command.ReceiverPhone.Trim(),
+                    payment, paymentStatus,
+                    pricingResult.TotalAmount, pricingResult.TotalDiscount,
+                    pricingResult.DaoLines, command.EmployeeId, pricingResult.DiscountDescription);
 
                 cached.ShippingAddress = command.ShippingAddress;
                 cached.ReceiverPhone = command.ReceiverPhone;
@@ -254,20 +144,15 @@ namespace TrangSach.BUS
                 cached.PaymentStatus = paymentStatus;
                 if (!string.IsNullOrWhiteSpace(command.EmployeeId))
                 {
-                    var emp = _employeeDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
-                    if (emp != null) cached.EmployeeName = $"{emp.LastName} {emp.FirstName}".Trim();
+                    var empName = GetEmployeeNameById(command.EmployeeId);
+                    if (!string.IsNullOrEmpty(empName)) cached.EmployeeName = empName;
                 }
                 if (!string.IsNullOrWhiteSpace(command.CustomerName)) cached.CustomerName = command.CustomerName;
-                cached.TotalAmount = total;
-                cached.DiscountAmount = totalDisc;
-                cached.DiscountDescription = discountDescription;
-                cached.ItemCount = command.Lines.Sum(l => l.Quantity);
-                cached.Lines = orderLines.Select(l =>
-                {
-                    var book = books.First(b => b.BookId == l.BookId);
-                    return new ManagerOrderLineDto(l.BookId, book.Title, l.Quantity, l.UnitPrice, l.LineTotal,
-                        originalPrice: l.OriginalPrice, discountPercent: l.DiscountPercent, promotionName: l.PromoName);
-                }).ToList();
+                cached.TotalAmount = pricingResult.TotalAmount;
+                cached.DiscountAmount = pricingResult.TotalDiscount;
+                cached.DiscountDescription = pricingResult.DiscountDescription;
+                cached.ItemCount = pricingResult.TotalQuantity;
+                cached.Lines = pricingResult.DtoLines;
             }
             else
             {
@@ -277,8 +162,8 @@ namespace TrangSach.BUS
                 cached.PaymentMethod = payment;
                 if (!string.IsNullOrWhiteSpace(command.EmployeeId))
                 {
-                    var emp = _employeeDao.GetAllEmployees().FirstOrDefault(e => e.Id == command.EmployeeId);
-                    if (emp != null) cached.EmployeeName = $"{emp.LastName} {emp.FirstName}".Trim();
+                    var empName = GetEmployeeNameById(command.EmployeeId);
+                    if (!string.IsNullOrEmpty(empName)) cached.EmployeeName = empName;
                 }
                 if (!string.IsNullOrWhiteSpace(command.CustomerName)) cached.CustomerName = command.CustomerName;
                 if (!string.IsNullOrWhiteSpace(command.PaymentStatus))
@@ -296,17 +181,11 @@ namespace TrangSach.BUS
                 throw new ArgumentException("Trạng thái đơn hàng không hợp lệ.");
 
             if (_orders.Count == 0) GetOrdersList();
-            var cached = _orders.FirstOrDefault(x => x.Id == id);
+            var cached = FindOrderById(id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
 
-            bool allowed = cached.OrderStatus switch
-            {
-                "Pending" => next == "Confirmed" || next == "Cancelled",
-                "Confirmed" => next == "Shipping" || next == "Cancelled",
-                "Shipping" => next == "Completed",
-                _ => false
-            };
-            if (!allowed) throw new InvalidOperationException($"Không thể chuyển đơn từ {cached.OrderStatus} sang {next}.");
+            if (!IsStatusTransitionAllowed(cached.OrderStatus, next))
+                throw new InvalidOperationException($"Không thể chuyển đơn từ {cached.OrderStatus} sang {next}.");
 
             string? newPayStatus = null;
             if (next == "Cancelled")
@@ -327,7 +206,7 @@ namespace TrangSach.BUS
         public void MarkBankTransferPaid(string id)
         {
             if (_orders.Count == 0) GetOrdersList();
-            var cached = _orders.FirstOrDefault(x => x.Id == id);
+            var cached = FindOrderById(id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
             if (cached.PaymentMethod != "BankTransfer" || cached.PaymentStatus != "AwaitingPayment")
                 throw new InvalidOperationException("Đơn này không ở trạng thái chờ xác nhận chuyển khoản.");
@@ -339,7 +218,7 @@ namespace TrangSach.BUS
         public void MarkRefundCompleted(string id)
         {
             if (_orders.Count == 0) GetOrdersList();
-            var cached = _orders.FirstOrDefault(x => x.Id == id);
+            var cached = FindOrderById(id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
             if (cached.OrderStatus != "Cancelled" || cached.PaymentStatus != "RefundPending")
                 throw new InvalidOperationException("Đơn này không chờ ghi nhận hoàn tiền.");
@@ -347,6 +226,192 @@ namespace TrangSach.BUS
             _orderDao.UpdateOrderStatus(id, "Cancelled", "Refunded");
             cached.PaymentStatus = "Refunded";
         }
+
+        #region Các hàm hỗ trợ nội bộ (Tách nhỏ để dễ đọc và bảo trì)
+        private ManagerOrderRowDto? FindOrderById(string id)
+        {
+            foreach (var order in _orders)
+            {
+                if (order.Id == id) return order;
+            }
+            return null;
+        }
+
+        private static bool IsStatusTransitionAllowed(string currentStatus, string nextStatus)
+        {
+            if (currentStatus == "Pending") return nextStatus == "Confirmed" || nextStatus == "Cancelled";
+            if (currentStatus == "Confirmed") return nextStatus == "Shipping" || nextStatus == "Cancelled";
+            if (currentStatus == "Shipping") return nextStatus == "Completed";
+            return false;
+        }
+
+        private static void ValidateOrderLines(List<CreateAdminOrderLineDto> lines)
+        {
+            if (lines.Count < 1 || lines.Count > 1000)
+                throw new ArgumentException("Đơn hàng cần có sách và số lượng hợp lệ.");
+
+            var seenBookIds = new HashSet<string>();
+            foreach (var line in lines)
+            {
+                if (string.IsNullOrWhiteSpace(line.BookId) || line.Quantity < 1 || line.Quantity > 99)
+                    throw new ArgumentException("Đơn hàng cần có sách và số lượng hợp lệ (1-99).");
+
+                if (!seenBookIds.Add(line.BookId))
+                    throw new ArgumentException("Mỗi đầu sách chỉ được xuất hiện một lần trong đơn.");
+            }
+        }
+
+        private static string[] GetBookIds(List<CreateAdminOrderLineDto> lines)
+        {
+            var ids = new string[lines.Count];
+            for (int i = 0; i < lines.Count; i++)
+            {
+                ids[i] = lines[i].BookId;
+            }
+            return ids;
+        }
+
+        private static (string BookId, string Title, decimal Price, int Stock) FindBook(
+            List<(string BookId, string Title, decimal Price, int Stock)> books, string bookId)
+        {
+            foreach (var book in books)
+            {
+                if (book.BookId == bookId) return book;
+            }
+            return default;
+        }
+
+        private string GetEmployeeNameById(string? employeeId)
+        {
+            if (string.IsNullOrWhiteSpace(employeeId)) return string.Empty;
+            var employees = _employeeDao.GetAllEmployees();
+            foreach (var emp in employees)
+            {
+                if (emp.Id == employeeId) return $"{emp.LastName} {emp.FirstName}".Trim();
+            }
+            return string.Empty;
+        }
+
+        private (string CustomerId, string CustomerName) ResolveOrCreateCustomer(CreateAdminOrderDto command)
+        {
+            var customerId = command.CustomerId;
+            var customerName = !string.IsNullOrWhiteSpace(command.CustomerName) ? command.CustomerName.Trim() : command.CustomerId;
+
+            var allCustomers = _customerDao.GetAllCustomers();
+            foreach (var c in allCustomers)
+            {
+                if (c.Id.Equals(customerId, StringComparison.OrdinalIgnoreCase) ||
+                    c.FullName.Equals(customerName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return (c.Id, c.FullName);
+                }
+            }
+
+            // Tự sinh mã khách hàng mới và lưu vào bảng KH
+            var newCusId = $"KH{Convert.ToHexString(RandomNumberGenerator.GetBytes(5))}";
+            try
+            {
+                _customerDao.InsertCustomer(new SaveCustomerDto
+                {
+                    Id = newCusId,
+                    FullName = customerName,
+                    PhoneNumber = command.ReceiverPhone?.Trim(),
+                    Address = command.ShippingAddress?.Trim()
+                }, null);
+                return (newCusId, customerName);
+            }
+            catch
+            {
+                var fallbackId = allCustomers.Count > 0 ? allCustomers[0].Id : "KH00000001";
+                return (fallbackId, customerName);
+            }
+        }
+
+        private OrderPricingResult CalculateOrderPricing(
+            List<CreateAdminOrderLineDto> requestLines,
+            List<(string BookId, string Title, decimal Price, int Stock)> books,
+            DateTime nowUtc)
+        {
+            var bookIdList = new List<string>();
+            foreach (var l in requestLines) bookIdList.Add(l.BookId);
+
+            var promoDetails = _pricing.GetActivePromotionDetails(bookIdList, nowUtc);
+            var daoLines = new List<(string BookId, int Quantity, decimal UnitPrice, decimal LineTotal)>();
+            var dtoLines = new List<ManagerOrderLineDto>();
+            var itemPromoNames = new List<string>();
+
+            decimal subtotal = 0m;
+            decimal itemDiscount = 0m;
+            int totalQuantity = 0;
+
+            foreach (var req in requestLines)
+            {
+                var book = FindBook(books, req.BookId);
+                decimal discPct = 0m;
+                string promoName = string.Empty;
+
+                if (promoDetails.TryGetValue(req.BookId, out var pInfo))
+                {
+                    discPct = pInfo.DiscountPercent;
+                    promoName = pInfo.PromoName;
+                    if (discPct > 0 && !string.IsNullOrWhiteSpace(promoName) && !itemPromoNames.Contains(promoName))
+                    {
+                        itemPromoNames.Add(promoName);
+                    }
+                }
+
+                decimal unitPrice = BookPricingService.ApplyDiscount(book.Price, discPct);
+                decimal lineTotal = unitPrice * req.Quantity;
+
+                subtotal += lineTotal;
+                itemDiscount += (book.Price - unitPrice) * req.Quantity;
+                totalQuantity += req.Quantity;
+
+                daoLines.Add((req.BookId, req.Quantity, unitPrice, lineTotal));
+                dtoLines.Add(new ManagerOrderLineDto(
+                    req.BookId, book.Title, req.Quantity, unitPrice, lineTotal,
+                    originalPrice: book.Price, discountPercent: discPct, promotionName: promoName));
+            }
+
+            // Tính khuyến mãi theo tổng giá trị đơn hàng
+            var (orderDiscPct, orderPromoName, orderMinAmount) = _pricing.GetOrderDiscountDetails(subtotal, nowUtc);
+            decimal orderDiscount = decimal.Round(subtotal * orderDiscPct / 100m, 2, MidpointRounding.AwayFromZero);
+            decimal totalAmount = subtotal - orderDiscount;
+            decimal totalDiscount = itemDiscount + orderDiscount;
+
+            var descParts = new List<string>();
+            if (itemPromoNames.Count > 0)
+            {
+                descParts.Add($"Giảm theo sách: {string.Join(", ", itemPromoNames)} (-{itemDiscount:N0} ₫)");
+            }
+            if (orderDiscPct > 0)
+            {
+                var promoSuffix = !string.IsNullOrWhiteSpace(orderPromoName) ? $" ({orderPromoName})" : "";
+                var minStr = orderMinAmount > 0 ? $"cho đơn từ {orderMinAmount:N0} ₫" : "đơn hàng";
+                descParts.Add($"Giảm {orderDiscPct:0.#}% {minStr} (-{orderDiscount:N0} ₫){promoSuffix}");
+            }
+
+            return new OrderPricingResult
+            {
+                TotalAmount = totalAmount,
+                TotalDiscount = totalDiscount,
+                TotalQuantity = totalQuantity,
+                DiscountDescription = string.Join("; ", descParts),
+                DaoLines = daoLines,
+                DtoLines = dtoLines
+            };
+        }
+
+        private class OrderPricingResult
+        {
+            public decimal TotalAmount { get; set; }
+            public decimal TotalDiscount { get; set; }
+            public int TotalQuantity { get; set; }
+            public string DiscountDescription { get; set; } = string.Empty;
+            public List<(string BookId, int Quantity, decimal UnitPrice, decimal LineTotal)> DaoLines { get; set; } = new();
+            public List<ManagerOrderLineDto> DtoLines { get; set; } = new();
+        }
+        #endregion
 
         /// <summary>
         /// Tìm kiếm nâng cao danh sách hóa đơn trên List trong RAM theo từ khóa, trạng thái và khoảng ngày lập.

@@ -29,7 +29,15 @@ namespace TrangSach.BUS
             if (_activeBooks.Count == 0)
             {
                 var all = _bookDao.GetAllBooks();
-                _activeBooks = all.Where(b => b.Label == "ĐANG BÁN").ToList();
+                var activeList = new List<BookItemDto>();
+                foreach (var book in all)
+                {
+                    if (book.Label == "ĐANG BÁN")
+                    {
+                        activeList.Add(book);
+                    }
+                }
+                _activeBooks = activeList;
             }
         }
 
@@ -37,14 +45,11 @@ namespace TrangSach.BUS
         {
             EnsureLoaded();
 
-            var books = _activeBooks.AsEnumerable();
-            if (!string.IsNullOrWhiteSpace(search))
-                books = books.Where(b => b.Title.Contains(search, System.StringComparison.OrdinalIgnoreCase)
-                                      || b.Author.Contains(search, System.StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrWhiteSpace(category))
-                books = books.Where(b => b.Category == category);
+            var result = AdminBookService.SearchBooksAdvanced(
+                _activeBooks,
+                keyword: search,
+                category: category);
 
-            var result = books.ToList();
             ApplyDiscounts(result, System.DateTime.UtcNow);
             return result;
         }

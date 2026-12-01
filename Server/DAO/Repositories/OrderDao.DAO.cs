@@ -28,27 +28,56 @@ public class OrderDao
             ORDER BY h.NgayLapHD DESC";
         using var cmd = new SqlCommand(sql, conn);
         using var r = cmd.ExecuteReader();
-        var headers = new List<(string Id, DateTime Date, string OS, string PS, string PM, decimal Total, string Cus, string Emp, string Phone, string Addr, int Count, decimal Disc, string? Vch)>();
+        var headers = new List<OrderHeaderRow>();
         while (r.Read())
         {
-            headers.Add((
-                r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetDecimal(5),
-                r.GetString(6), r.GetString(7), r.GetString(8), r.GetString(9), r.GetInt32(10),
-                r.GetDecimal(11), r.IsDBNull(12) ? null : r.GetString(12)));
+            headers.Add(new OrderHeaderRow
+            {
+                Id = r.GetString(0),
+                CreatedAt = r.GetDateTime(1),
+                OrderStatus = r.GetString(2),
+                PaymentStatus = r.GetString(3),
+                PaymentMethod = r.GetString(4),
+                TotalAmount = r.GetDecimal(5),
+                CustomerName = r.GetString(6),
+                EmployeeName = r.GetString(7),
+                ReceiverPhone = r.GetString(8),
+                ShippingAddress = r.GetString(9),
+                ItemCount = r.GetInt32(10),
+                DiscountAmount = r.GetDecimal(11),
+                VoucherCode = r.IsDBNull(12) ? null : r.GetString(12)
+            });
         }
         r.Close();
 
         foreach (var h in headers)
         {
             var lines = GetOrderLines(h.Id, conn);
-            var note = BuildDiscountDescription(h.Disc, h.Vch, lines, conn);
+            var note = BuildDiscountDescription(h.DiscountAmount, h.VoucherCode, lines, conn);
             list.Add(new ManagerOrderRowDto(
-                h.Id, h.Date, h.OS, h.PS, h.PM, h.Total,
-                h.Cus, h.Emp, h.Phone, h.Addr, h.Count, lines,
-                discountAmount: h.Disc, discountDescription: note, voucherCode: h.Vch));
+                h.Id, h.CreatedAt, h.OrderStatus, h.PaymentStatus, h.PaymentMethod, h.TotalAmount,
+                h.CustomerName, h.EmployeeName, h.ReceiverPhone, h.ShippingAddress, h.ItemCount, lines,
+                discountAmount: h.DiscountAmount, discountDescription: note, voucherCode: h.VoucherCode));
         }
 
         return list;
+    }
+
+    private class OrderHeaderRow
+    {
+        public string Id { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+        public string OrderStatus { get; set; } = string.Empty;
+        public string PaymentStatus { get; set; } = string.Empty;
+        public string PaymentMethod { get; set; } = string.Empty;
+        public decimal TotalAmount { get; set; }
+        public string CustomerName { get; set; } = string.Empty;
+        public string EmployeeName { get; set; } = string.Empty;
+        public string ReceiverPhone { get; set; } = string.Empty;
+        public string ShippingAddress { get; set; } = string.Empty;
+        public int ItemCount { get; set; }
+        public decimal DiscountAmount { get; set; }
+        public string? VoucherCode { get; set; }
     }
 
     public List<ManagerOrderLineDto> GetOrderLines(string orderId)
@@ -99,12 +128,24 @@ public class OrderDao
     {
         if (totalDiscount <= 0) return string.Empty;
         var parts = new List<string>();
-        var itemDiscounts = lines.Where(l => l.DiscountPercent > 0).ToList();
-        var itemDiscAmount = itemDiscounts.Sum(l => (l.OriginalPrice - l.UnitPrice) * l.Quantity);
-        if (itemDiscounts.Count > 0)
+        decimal itemDiscAmount = 0m;
+        var promoNames = new List<string>();
+
+        foreach (var line in lines)
         {
-            var promoNames = itemDiscounts.Select(l => !string.IsNullOrWhiteSpace(l.PromotionName) ? l.PromotionName : "Giảm giá sản phẩm")
-                                          .Distinct().ToList();
+            if (line.DiscountPercent > 0)
+            {
+                itemDiscAmount += (line.OriginalPrice - line.UnitPrice) * line.Quantity;
+                var name = !string.IsNullOrWhiteSpace(line.PromotionName) ? line.PromotionName : "Giảm giá sản phẩm";
+                if (!promoNames.Contains(name))
+                {
+                    promoNames.Add(name);
+                }
+            }
+        }
+
+        if (promoNames.Count > 0)
+        {
             parts.Add($"Giảm theo sách: {string.Join(", ", promoNames)} (-{itemDiscAmount:N0} ₫)");
         }
 
@@ -512,12 +553,24 @@ public class OrderDao
     {
         if (totalDiscount <= 0) return string.Empty;
         var parts = new List<string>();
-        var itemDiscounts = lines.Where(l => l.DiscountPercent > 0).ToList();
-        var itemDiscAmount = itemDiscounts.Sum(l => (l.OriginalPrice - l.UnitPrice) * l.Quantity);
-        if (itemDiscounts.Count > 0)
+        decimal itemDiscAmount = 0m;
+        var promoNames = new List<string>();
+
+        foreach (var line in lines)
         {
-            var promoNames = itemDiscounts.Select(l => !string.IsNullOrWhiteSpace(l.PromotionName) ? l.PromotionName : "Giảm giá sản phẩm")
-                                          .Distinct().ToList();
+            if (line.DiscountPercent > 0)
+            {
+                itemDiscAmount += (line.OriginalPrice - line.UnitPrice) * line.Quantity;
+                var name = !string.IsNullOrWhiteSpace(line.PromotionName) ? line.PromotionName : "Giảm giá sản phẩm";
+                if (!promoNames.Contains(name))
+                {
+                    promoNames.Add(name);
+                }
+            }
+        }
+
+        if (promoNames.Count > 0)
+        {
             parts.Add($"Giảm theo sách: {string.Join(", ", promoNames)} (-{itemDiscAmount:N0} ₫)");
         }
 
