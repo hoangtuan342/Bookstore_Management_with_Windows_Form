@@ -92,11 +92,17 @@ namespace TrangSach.BUS
             {
                 throw new ArgumentException("Phương thức thanh toán hiện hỗ trợ COD hoặc chuyển khoản mô phỏng.");
             }
-            if (command.ShippingAddress.Trim().Length < 8 || command.ShippingAddress.Trim().Length > 500
-                || !new PhoneAttribute().IsValid(command.ReceiverPhone) || command.ReceiverPhone.Length > 30
-                || (command.VoucherCode != null && command.VoucherCode.Length > 40))
+            if (command.ShippingAddress.Trim().Length < 8 || command.ShippingAddress.Trim().Length > 500)
             {
-                throw new ArgumentException("Địa chỉ giao hàng hoặc số điện thoại không hợp lệ.");
+                throw new ArgumentException("Địa chỉ giao hàng phải từ 8 đến 500 ký tự.");
+            }
+            if (!new PhoneAttribute().IsValid(command.ReceiverPhone) || command.ReceiverPhone.Length > 30)
+            {
+                throw new ArgumentException("Số điện thoại người nhận không hợp lệ.");
+            }
+            if (command.VoucherCode != null && command.VoucherCode.Length > 40)
+            {
+                throw new ArgumentException("Mã voucher không được vượt quá 40 ký tự.");
             }
 
             // Đảm bảo mã khách hàng đã tồn tại trong bảng KH (hỗ trợ cả khách vãng lai/guest)

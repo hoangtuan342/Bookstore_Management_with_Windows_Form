@@ -54,11 +54,14 @@ namespace TrangSach.BUS
             if (payment != "CashOnDelivery" && payment != "BankTransfer")
                 throw new ArgumentException("Phương thức thanh toán không hợp lệ.");
 
-            if (string.IsNullOrWhiteSpace(command.CustomerId)
-                || command.ShippingAddress.Trim().Length < 8 || command.ShippingAddress.Trim().Length > 500
-                || command.ReceiverPhone.Length > 30
-                || !new System.ComponentModel.DataAnnotations.PhoneAttribute().IsValid(command.ReceiverPhone))
-                throw new ArgumentException("Khách hàng, địa chỉ giao hàng hoặc số điện thoại không hợp lệ.");
+            if (string.IsNullOrWhiteSpace(command.CustomerId))
+                throw new ArgumentException("Vui lòng chọn khách hàng.");
+
+            if (command.ShippingAddress.Trim().Length < 8 || command.ShippingAddress.Trim().Length > 500)
+                throw new ArgumentException("Địa chỉ giao hàng phải từ 8 đến 500 ký tự.");
+
+            if (command.ReceiverPhone.Length > 30 || !new System.ComponentModel.DataAnnotations.PhoneAttribute().IsValid(command.ReceiverPhone))
+                throw new ArgumentException("Số điện thoại người nhận không hợp lệ.");
 
             ValidateOrderLines(command.Lines);
 

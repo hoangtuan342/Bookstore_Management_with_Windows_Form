@@ -250,8 +250,12 @@ namespace TrangSach.BUS
         {
             if (string.IsNullOrWhiteSpace(command.SupplierId)) return "Cần chọn nhà cung cấp.";
             if (command.Lines.Count < 1 || command.Lines.Count > 1000) return "Phiếu nhập cần có từ 1 đến 1000 dòng sách.";
-            if (command.Lines.Any(x => string.IsNullOrWhiteSpace(x.BookId) || x.Quantity < 1 || x.Quantity > 100000 || x.UnitCost <= 0 || x.UnitCost > 999_999_999))
-                return "Dòng phiếu nhập có sách, số lượng hoặc đơn giá không hợp lệ.";
+            foreach (var line in command.Lines)
+            {
+                if (string.IsNullOrWhiteSpace(line.BookId)) return "Dòng phiếu nhập thiếu mã sách.";
+                if (line.Quantity < 1 || line.Quantity > 100000) return "Số lượng nhập phải từ 1 đến 100.000.";
+                if (line.UnitCost <= 0 || line.UnitCost > 999_999_999) return "Đơn giá nhập không hợp lệ.";
+            }
             return null;
         }
     }

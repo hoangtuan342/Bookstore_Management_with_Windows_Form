@@ -68,11 +68,11 @@ namespace TrangSach.BUS
 
         public void Update(string id, VoucherUpdateCommandDto command)
         {
-            if (string.IsNullOrWhiteSpace(command.Status) || command.Status.Trim().Length > 30
-                || (command.MaxUsageCount != null && (command.MaxUsageCount < 1 || command.MaxUsageCount > 1000000)))
-            {
-                throw new ArgumentException("Trạng thái hoặc giới hạn lượt dùng voucher không hợp lệ.");
-            }
+            if (string.IsNullOrWhiteSpace(command.Status) || command.Status.Trim().Length > 30)
+                throw new ArgumentException("Trạng thái voucher không hợp lệ.");
+
+            if (command.MaxUsageCount != null && (command.MaxUsageCount < 1 || command.MaxUsageCount > 1000000))
+                throw new ArgumentException("Giới hạn lượt dùng voucher phải từ 1 đến 1.000.000.");
 
             if (_vouchers.Count == 0) GetAllVouchersList();
             var cached = _vouchers.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));

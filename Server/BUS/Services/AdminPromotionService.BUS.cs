@@ -36,16 +36,27 @@ namespace TrangSach.BUS
 
         public string Create(CreatePromotionDto command)
         {
-            if (string.IsNullOrWhiteSpace(command.Name) || command.Name.Trim().Length < 2 || command.Name.Trim().Length > 180
-                || (command.BookDiscountPercent != null && (command.BookDiscountPercent < 0 || command.BookDiscountPercent > 90))
-                || (command.OrderDiscountPercent != null && (command.OrderDiscountPercent < 0 || command.OrderDiscountPercent > 90))
-                || (command.VoucherDiscountPercent != null && (command.VoucherDiscountPercent < 0 || command.VoucherDiscountPercent > 90))
-                || (command.MinimumOrderAmount != null && (command.MinimumOrderAmount < 0 || command.MinimumOrderAmount > 999999999))
-                || (command.VoucherCode != null && command.VoucherCode.Length > 40)
-                || (command.VoucherMaxUses != null && (command.VoucherMaxUses < 1 || command.VoucherMaxUses > 1000000)))
-            {
-                throw new ArgumentException("Thông tin chương trình khuyến mãi không hợp lệ.");
-            }
+            if (string.IsNullOrWhiteSpace(command.Name) || command.Name.Trim().Length < 2 || command.Name.Trim().Length > 180)
+                throw new ArgumentException("Tên chương trình khuyến mãi phải từ 2 đến 180 ký tự.");
+
+            if (command.BookDiscountPercent != null && (command.BookDiscountPercent < 0 || command.BookDiscountPercent > 90))
+                throw new ArgumentException("Mức giảm theo sách phải từ 0% đến 90%.");
+
+            if (command.OrderDiscountPercent != null && (command.OrderDiscountPercent < 0 || command.OrderDiscountPercent > 90))
+                throw new ArgumentException("Mức giảm theo hóa đơn phải từ 0% đến 90%.");
+
+            if (command.VoucherDiscountPercent != null && (command.VoucherDiscountPercent < 0 || command.VoucherDiscountPercent > 90))
+                throw new ArgumentException("Mức giảm theo voucher phải từ 0% đến 90%.");
+
+            if (command.MinimumOrderAmount != null && (command.MinimumOrderAmount < 0 || command.MinimumOrderAmount > 999999999))
+                throw new ArgumentException("Giá trị đơn tối thiểu không hợp lệ.");
+
+            if (command.VoucherCode != null && command.VoucherCode.Length > 40)
+                throw new ArgumentException("Mã voucher không được vượt quá 40 ký tự.");
+
+            if (command.VoucherMaxUses != null && (command.VoucherMaxUses < 1 || command.VoucherMaxUses > 1000000))
+                throw new ArgumentException("Số lượt sử dụng voucher phải từ 1 đến 1.000.000.");
+
             if (command.EndsAt <= command.StartsAt)
                 throw new ArgumentException("Thời điểm kết thúc phải sau thời điểm bắt đầu.");
 
@@ -105,11 +116,20 @@ namespace TrangSach.BUS
             var cached = _promotions.FirstOrDefault(x => x.Id == id);
             if (cached == null) throw new KeyNotFoundException("Không tìm thấy chương trình khuyến mãi.");
 
-            if (command.Books.Any(x => string.IsNullOrWhiteSpace(x.BookId) || x.DiscountPercent <= 0 || x.DiscountPercent > 90)
-                || command.Orders.Any(x => x.MinimumOrderAmount <= 0 || x.DiscountPercent <= 0 || x.DiscountPercent > 90)
-                || command.Vouchers.Any(x => string.IsNullOrWhiteSpace(x.VoucherId) || x.DiscountPercent <= 0 || x.DiscountPercent > 90))
+            foreach (var b in command.Books)
             {
-                throw new ArgumentException("Quy tắc cần có mã hợp lệ, ngưỡng dương và mức giảm từ trên 0 đến 90%.");
+                if (string.IsNullOrWhiteSpace(b.BookId) || b.DiscountPercent <= 0 || b.DiscountPercent > 90)
+                    throw new ArgumentException("Quy tắc giảm theo sách cần có mã sách hợp lệ và mức giảm từ trên 0 đến 90%.");
+            }
+            foreach (var o in command.Orders)
+            {
+                if (o.MinimumOrderAmount <= 0 || o.DiscountPercent <= 0 || o.DiscountPercent > 90)
+                    throw new ArgumentException("Quy tắc giảm theo hóa đơn cần ngưỡng đơn dương và mức giảm từ trên 0 đến 90%.");
+            }
+            foreach (var v in command.Vouchers)
+            {
+                if (string.IsNullOrWhiteSpace(v.VoucherId) || v.DiscountPercent <= 0 || v.DiscountPercent > 90)
+                    throw new ArgumentException("Quy tắc giảm theo voucher cần mã voucher hợp lệ và mức giảm từ trên 0 đến 90%.");
             }
 
             _promotionDao.UpdatePromotionRules(id, command.Books, command.Orders, command.Vouchers);
