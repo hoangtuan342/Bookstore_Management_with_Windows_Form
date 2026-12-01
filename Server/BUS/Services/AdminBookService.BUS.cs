@@ -31,7 +31,10 @@ namespace TrangSach.BUS
         // ----------------------------------------------------------------
         public List<BookItemDto> GetBooks()
         {
-            if (_books.Count == 0) _books = _bookDao.GetAllBooks();
+            if (_books.Count == 0) 
+            {
+                _books = _bookDao.GetAllBooks();
+            }
             return _books;
         }
 
@@ -51,10 +54,12 @@ namespace TrangSach.BUS
             var results = new List<BookItemDto>();
             foreach (var b in _books)
             {
-                if (b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                    b.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                    (!string.IsNullOrEmpty(b.Category) && b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase)) ||
-                    (!string.IsNullOrEmpty(b.Author) && b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase)))
+                bool matchTitle = b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                bool matchId = b.Id.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                bool matchCategory = !string.IsNullOrEmpty(b.Category) && b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                bool matchAuthor = !string.IsNullOrEmpty(b.Author) && b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase);
+
+                if (matchTitle || matchId || matchCategory || matchAuthor)
                 {
                     results.Add(b);
                 }
