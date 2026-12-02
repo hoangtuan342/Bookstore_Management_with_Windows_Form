@@ -27,7 +27,8 @@ namespace TrangSach.BUS
         public List<BookItemDto> Books => _books;
 
         // ----------------------------------------------------------------
-        // Synchronous Methods (Phong cách thiết kế 3 lớp truyền thống)
+        // ----------------------------------------------------------------
+        // 1. CRUD cơ bản (Đọc - Thêm - Sửa - Xóa)
         // ----------------------------------------------------------------
         public List<BookItemDto> GetBooks()
         {
@@ -36,35 +37,6 @@ namespace TrangSach.BUS
                 _books = _bookDao.GetAllBooks();
             }
             return _books;
-        }
-
-        /// <summary>
-        /// Tìm kiếm sách theo từ khóa tại tầng BUS:
-        /// Lọc danh sách sách trong RAM theo từ khóa trên Tiêu đề, Mã sách, Thể loại, Tác giả.
-        /// </summary>
-        public List<BookItemDto> SearchBooks(string keyword)
-        {
-            if (_books.Count == 0) GetBooks();
-            if (string.IsNullOrWhiteSpace(keyword))
-            {
-                return new List<BookItemDto>(_books);
-            }
-
-            var kw = keyword.Trim();
-            var results = new List<BookItemDto>();
-            foreach (var b in _books)
-            {
-                bool matchTitle = b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase);
-                bool matchId = b.Id.Contains(kw, StringComparison.OrdinalIgnoreCase);
-                bool matchCategory = !string.IsNullOrEmpty(b.Category) && b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase);
-                bool matchAuthor = !string.IsNullOrEmpty(b.Author) && b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase);
-
-                if (matchTitle || matchId || matchCategory || matchAuthor)
-                {
-                    results.Add(b);
-                }
-            }
-            return results;
         }
 
         public BookEditDetailsDto? GetBookForEdit(string id)
@@ -99,16 +71,6 @@ namespace TrangSach.BUS
             _books = _bookDao.GetAllBooks();
         }
 
-        public void HideBook(string id)
-        {
-            if (_books.Count == 0) GetBooks();
-            var existing = _books.FirstOrDefault(b => b.Id == id);
-            if (existing == null) throw new KeyNotFoundException("Không tìm thấy sách.");
-
-            _bookDao.SetBookVisibility(id, false);
-            _books = _bookDao.GetAllBooks();
-        }
-
         public void DeleteBook(string id)
         {
             if (_books.Count == 0) GetBooks();
@@ -125,6 +87,19 @@ namespace TrangSach.BUS
             _books = _bookDao.GetAllBooks();
         }
 
+        // ----------------------------------------------------------------
+        // 2. Nghiệp vụ bổ sung & Tìm kiếm (Ẩn/Hiện - Tìm cơ bản - Tìm nâng cao)
+        // ----------------------------------------------------------------
+        public void HideBook(string id)
+        {
+            if (_books.Count == 0) GetBooks();
+            var existing = _books.FirstOrDefault(b => b.Id == id);
+            if (existing == null) throw new KeyNotFoundException("Không tìm thấy sách.");
+
+            _bookDao.SetBookVisibility(id, false);
+            _books = _bookDao.GetAllBooks();
+        }
+
         public void SetVisibility(string id, BookVisibilityCommandDto command)
         {
             if (_books.Count == 0) GetBooks();
@@ -134,6 +109,36 @@ namespace TrangSach.BUS
             _bookDao.SetBookVisibility(id, command.IsActive);
             _books = _bookDao.GetAllBooks();
         }
+
+        /// <summary>
+        /// Tìm kiếm sách theo từ khóa tại tầng BUS:
+        /// Lọc danh sách sách trong RAM theo từ khóa trên Tiêu đề, Mã sách, Thể loại, Tác giả.
+        /// </summary>
+        public List<BookItemDto> SearchBooks(string keyword)
+        {
+            if (_books.Count == 0) GetBooks();
+            if (string.IsNullOrWhiteSpace(keyword))
+            {
+                return new List<BookItemDto>(_books);
+            }
+
+            var kw = keyword.Trim();
+            var results = new List<BookItemDto>();
+            foreach (var b in _books)
+            {
+                bool matchTitle = b.Title.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                bool matchId = b.Id.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                bool matchCategory = !string.IsNullOrEmpty(b.Category) && b.Category.Contains(kw, StringComparison.OrdinalIgnoreCase);
+                bool matchAuthor = !string.IsNullOrEmpty(b.Author) && b.Author.Contains(kw, StringComparison.OrdinalIgnoreCase);
+
+                if (matchTitle || matchId || matchCategory || matchAuthor)
+                {
+                    results.Add(b);
+                }
+            }
+            return results;
+        }
+
         /// <summary>
         /// Tìm kiếm nâng cao danh sách sách trên List trong RAM theo nhiều tiêu chí:
         /// từ khóa (tên, mã, tác giả, NXB, thể loại, ISBN), thể loại, NXB, tình trạng kho và khoảng giá.

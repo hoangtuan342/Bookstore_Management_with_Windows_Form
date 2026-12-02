@@ -230,6 +230,63 @@ namespace TrangSach.BUS
             cached.PaymentStatus = "Refunded";
         }
 
+        /// <summary>
+        /// Tìm kiếm nâng cao danh sách hóa đơn trên List trong RAM theo từ khóa, trạng thái và khoảng ngày lập.
+        /// </summary>
+        public static List<ManagerOrderRowDto> SearchOrdersAdvanced(
+            List<ManagerOrderRowDto> source,
+            string? keyword = null,
+            string? orderStatus = null,
+            DateTime? fromDate = null,
+            DateTime? toDate = null)
+        {
+            var result = new List<ManagerOrderRowDto>();
+            var kw = keyword?.Trim();
+
+            foreach (var order in source)
+            {
+                if (!string.IsNullOrWhiteSpace(kw))
+                {
+                    bool matched =
+                        order.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        order.CustomerName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        (order.EmployeeName?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        order.ReceiverPhone.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        order.OrderStatus.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        order.PaymentStatus.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        order.PaymentMethod.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                        order.ShippingAddress.Contains(kw, StringComparison.OrdinalIgnoreCase);
+
+                    if (!matched && order.Lines != null)
+                    {
+                        foreach (var line in order.Lines)
+                        {
+                            if (line.BookId.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                                line.Title.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                            {
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!matched) continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(orderStatus) &&
+                    !string.Equals(order.OrderStatus, orderStatus, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var createdDate = order.CreatedAt.ToLocalTime().Date;
+                if (fromDate.HasValue && createdDate < fromDate.Value.Date) continue;
+                if (toDate.HasValue && createdDate > toDate.Value.Date) continue;
+
+                result.Add(order);
+            }
+
+            return result;
+        }
+
         #region Các hàm hỗ trợ nội bộ (Tách nhỏ để dễ đọc và bảo trì)
         private ManagerOrderRowDto? FindOrderById(string id)
         {
@@ -415,63 +472,6 @@ namespace TrangSach.BUS
             public List<ManagerOrderLineDto> DtoLines { get; set; } = new();
         }
         #endregion
-
-        /// <summary>
-        /// Tìm kiếm nâng cao danh sách hóa đơn trên List trong RAM theo từ khóa, trạng thái và khoảng ngày lập.
-        /// </summary>
-        public static List<ManagerOrderRowDto> SearchOrdersAdvanced(
-            List<ManagerOrderRowDto> source,
-            string? keyword = null,
-            string? orderStatus = null,
-            DateTime? fromDate = null,
-            DateTime? toDate = null)
-        {
-            var result = new List<ManagerOrderRowDto>();
-            var kw = keyword?.Trim();
-
-            foreach (var order in source)
-            {
-                if (!string.IsNullOrWhiteSpace(kw))
-                {
-                    bool matched =
-                        order.Id.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        order.CustomerName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        (order.EmployeeName?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                        order.ReceiverPhone.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        order.OrderStatus.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        order.PaymentStatus.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        order.PaymentMethod.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                        order.ShippingAddress.Contains(kw, StringComparison.OrdinalIgnoreCase);
-
-                    if (!matched && order.Lines != null)
-                    {
-                        foreach (var line in order.Lines)
-                        {
-                            if (line.BookId.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                                line.Title.Contains(kw, StringComparison.OrdinalIgnoreCase))
-                            {
-                                matched = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!matched) continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(orderStatus) &&
-                    !string.Equals(order.OrderStatus, orderStatus, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                var createdDate = order.CreatedAt.ToLocalTime().Date;
-                if (fromDate.HasValue && createdDate < fromDate.Value.Date) continue;
-                if (toDate.HasValue && createdDate > toDate.Value.Date) continue;
-
-                result.Add(order);
-            }
-
-            return result;
-        }
     }
 
     public class AdminOrderCreated
