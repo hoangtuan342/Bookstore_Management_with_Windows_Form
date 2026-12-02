@@ -57,8 +57,10 @@ namespace TrangSach.BUS
             var revByYear = CalculateYearlyRevenue(orders, purchases, fromDate, toDate);
 
             // 4. Nghiệp vụ 5.c: Thống kê doanh số theo Nhân viên và Khách hàng
-            var (empYear, empQuarter) = CalculateEmployeeSales(orders);
-            var (custYear, custQuarter) = CalculateCustomerSales(orders);
+            var empYear = CalculateEmployeeSalesByYear(orders);
+            var empQuarter = CalculateEmployeeSalesByQuarter(orders);
+            var custYear = CalculateCustomerSalesByYear(orders);
+            var custQuarter = CalculateCustomerSalesByQuarter(orders);
 
             // 5. Nghiệp vụ 5.d: Thống kê doanh số sản phẩm theo Quý và Năm
             var prodQuarter = CalculateProductSalesByQuarter(orders, orderLines, fromUtc);
@@ -233,56 +235,70 @@ namespace TrangSach.BUS
 
         #region 5.c - Thống kê Doanh số Nhân sự và Khách hàng
         /// <summary>
-        /// Nghiệp vụ 5.c: Tính doanh số hóa đơn theo từng Nhân viên (qua các Năm và các Quý).
+        /// Nghiệp vụ 5.c: Tính doanh số hóa đơn theo từng Nhân viên qua các Năm.
         /// </summary>
-        public (List<EmployeeYearSalesDto> YearSales, List<EmployeeQuarterSalesDto> QuarterSales)
-            CalculateEmployeeSales(List<OrderReportItemDto> orders)
+        public List<EmployeeYearSalesDto> CalculateEmployeeSalesByYear(List<OrderReportItemDto> orders)
         {
             var yearList = new List<EmployeeYearSalesDto>();
-            var quarterList = new List<EmployeeQuarterSalesDto>();
 
             foreach (var o in orders)
             {
                 if (string.IsNullOrEmpty(o.EmployeeId)) continue;
+                int y = o.CreatedAt.ToLocalTime().Year;
 
-                var dt = o.CreatedAt.ToLocalTime();
-                int y = dt.Year;
-                int q = (dt.Month - 1) / 3 + 1;
-
-                // Cộng dồn theo Năm
-                EmployeeYearSalesDto? yearRow = null;
+                EmployeeYearSalesDto? row = null;
                 foreach (var item in yearList)
                 {
                     if (item.EmployeeId == o.EmployeeId && item.Year == y)
                     {
-                        yearRow = item;
+                        row = item;
                         break;
                     }
                 }
-                if (yearRow != null)
+
+                if (row != null)
                 {
-                    yearRow.Orders++;
-                    yearRow.Revenue += o.Total;
+                    row.Orders++;
+                    row.Revenue += o.Total;
                 }
                 else
                 {
                     yearList.Add(new EmployeeYearSalesDto(o.EmployeeId, o.EmployeeName, y, 1, o.Total));
                 }
+            }
 
-                // Cộng dồn theo Quý
-                EmployeeQuarterSalesDto? quarterRow = null;
+            yearList.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : string.Compare(a.EmployeeName, b.EmployeeName, StringComparison.Ordinal));
+            return yearList;
+        }
+
+        /// <summary>
+        /// Nghiệp vụ 5.c: Tính doanh số hóa đơn theo từng Nhân viên theo Quý.
+        /// </summary>
+        public List<EmployeeQuarterSalesDto> CalculateEmployeeSalesByQuarter(List<OrderReportItemDto> orders)
+        {
+            var quarterList = new List<EmployeeQuarterSalesDto>();
+
+            foreach (var o in orders)
+            {
+                if (string.IsNullOrEmpty(o.EmployeeId)) continue;
+                var dt = o.CreatedAt.ToLocalTime();
+                int y = dt.Year;
+                int q = (dt.Month - 1) / 3 + 1;
+
+                EmployeeQuarterSalesDto? row = null;
                 foreach (var item in quarterList)
                 {
                     if (item.EmployeeId == o.EmployeeId && item.Year == y && item.Quarter == q)
                     {
-                        quarterRow = item;
+                        row = item;
                         break;
                     }
                 }
-                if (quarterRow != null)
+
+                if (row != null)
                 {
-                    quarterRow.Orders++;
-                    quarterRow.Revenue += o.Total;
+                    row.Orders++;
+                    row.Revenue += o.Total;
                 }
                 else
                 {
@@ -290,63 +306,75 @@ namespace TrangSach.BUS
                 }
             }
 
-            yearList.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : string.Compare(a.EmployeeName, b.EmployeeName, StringComparison.Ordinal));
             quarterList.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : string.Compare(a.EmployeeName, b.EmployeeName, StringComparison.Ordinal));
-
-            return (yearList, quarterList);
+            return quarterList;
         }
 
         /// <summary>
-        /// Nghiệp vụ 5.c: Tính doanh số hóa đơn theo từng Khách hàng (qua các Năm và các Quý).
+        /// Nghiệp vụ 5.c: Tính doanh số hóa đơn theo từng Khách hàng qua các Năm.
         /// </summary>
-        public (List<CustomerYearSalesDto> YearSales, List<CustomerQuarterSalesDto> QuarterSales)
-            CalculateCustomerSales(List<OrderReportItemDto> orders)
+        public List<CustomerYearSalesDto> CalculateCustomerSalesByYear(List<OrderReportItemDto> orders)
         {
             var yearList = new List<CustomerYearSalesDto>();
-            var quarterList = new List<CustomerQuarterSalesDto>();
 
             foreach (var o in orders)
             {
                 if (string.IsNullOrEmpty(o.CustomerId)) continue;
+                int y = o.CreatedAt.ToLocalTime().Year;
 
-                var dt = o.CreatedAt.ToLocalTime();
-                int y = dt.Year;
-                int q = (dt.Month - 1) / 3 + 1;
-
-                // Cộng dồn theo Năm
-                CustomerYearSalesDto? yearRow = null;
+                CustomerYearSalesDto? row = null;
                 foreach (var item in yearList)
                 {
                     if (item.CustomerId == o.CustomerId && item.Year == y)
                     {
-                        yearRow = item;
+                        row = item;
                         break;
                     }
                 }
-                if (yearRow != null)
+
+                if (row != null)
                 {
-                    yearRow.Orders++;
-                    yearRow.Revenue += o.Total;
+                    row.Orders++;
+                    row.Revenue += o.Total;
                 }
                 else
                 {
                     yearList.Add(new CustomerYearSalesDto(o.CustomerId, o.CustomerName, y, 1, o.Total));
                 }
+            }
 
-                // Cộng dồn theo Quý
-                CustomerQuarterSalesDto? quarterRow = null;
+            yearList.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : string.Compare(a.CustomerName, b.CustomerName, StringComparison.Ordinal));
+            return yearList;
+        }
+
+        /// <summary>
+        /// Nghiệp vụ 5.c: Tính doanh số hóa đơn theo từng Khách hàng theo Quý.
+        /// </summary>
+        public List<CustomerQuarterSalesDto> CalculateCustomerSalesByQuarter(List<OrderReportItemDto> orders)
+        {
+            var quarterList = new List<CustomerQuarterSalesDto>();
+
+            foreach (var o in orders)
+            {
+                if (string.IsNullOrEmpty(o.CustomerId)) continue;
+                var dt = o.CreatedAt.ToLocalTime();
+                int y = dt.Year;
+                int q = (dt.Month - 1) / 3 + 1;
+
+                CustomerQuarterSalesDto? row = null;
                 foreach (var item in quarterList)
                 {
                     if (item.CustomerId == o.CustomerId && item.Year == y && item.Quarter == q)
                     {
-                        quarterRow = item;
+                        row = item;
                         break;
                     }
                 }
-                if (quarterRow != null)
+
+                if (row != null)
                 {
-                    quarterRow.Orders++;
-                    quarterRow.Revenue += o.Total;
+                    row.Orders++;
+                    row.Revenue += o.Total;
                 }
                 else
                 {
@@ -354,10 +382,8 @@ namespace TrangSach.BUS
                 }
             }
 
-            yearList.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : string.Compare(a.CustomerName, b.CustomerName, StringComparison.Ordinal));
             quarterList.Sort((a, b) => a.Year != b.Year ? a.Year.CompareTo(b.Year) : a.Quarter != b.Quarter ? a.Quarter.CompareTo(b.Quarter) : string.Compare(a.CustomerName, b.CustomerName, StringComparison.Ordinal));
-
-            return (yearList, quarterList);
+            return quarterList;
         }
         #endregion
 
