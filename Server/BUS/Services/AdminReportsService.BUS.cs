@@ -88,9 +88,9 @@ namespace TrangSach.BUS
         public decimal CalculateTotalRevenue(List<OrderReportItemDto> orders)
         {
             decimal total = 0m;
-            for (int i = 0; i < orders.Count; i++)
+            foreach (var order in orders)
             {
-                total += orders[i].Total;
+                total += order.Total;
             }
             return total;
         }
@@ -107,20 +107,20 @@ namespace TrangSach.BUS
             DateOnly toDate)
         {
             var purchaseMap = new Dictionary<(int Year, int Month), decimal>();
-            for (int i = 0; i < purchases.Count; i++)
+            foreach (var purchase in purchases)
             {
-                var dt = purchases[i].CreatedAt.ToLocalTime();
+                var dt = purchase.CreatedAt.ToLocalTime();
                 var key = (dt.Year, dt.Month);
-                purchaseMap[key] = purchaseMap.GetValueOrDefault(key) + purchases[i].Total;
+                purchaseMap[key] = purchaseMap.GetValueOrDefault(key) + purchase.Total;
             }
 
             var salesMap = new Dictionary<(int Year, int Month), (decimal Revenue, int Orders)>();
-            for (int i = 0; i < orders.Count; i++)
+            foreach (var order in orders)
             {
-                var dt = orders[i].CreatedAt.ToLocalTime();
+                var dt = order.CreatedAt.ToLocalTime();
                 var key = (dt.Year, dt.Month);
                 var cur = salesMap.GetValueOrDefault(key);
-                salesMap[key] = (cur.Revenue + orders[i].Total, cur.Orders + 1);
+                salesMap[key] = (cur.Revenue + order.Total, cur.Orders + 1);
             }
 
             var result = new List<MonthlyRevenueDto>();
@@ -150,20 +150,20 @@ namespace TrangSach.BUS
             DateOnly toDate)
         {
             var purchaseMap = new Dictionary<(int Year, int Quarter), decimal>();
-            for (int i = 0; i < purchases.Count; i++)
+            foreach (var purchase in purchases)
             {
-                var dt = purchases[i].CreatedAt.ToLocalTime();
+                var dt = purchase.CreatedAt.ToLocalTime();
                 var key = (dt.Year, (dt.Month - 1) / 3 + 1);
-                purchaseMap[key] = purchaseMap.GetValueOrDefault(key) + purchases[i].Total;
+                purchaseMap[key] = purchaseMap.GetValueOrDefault(key) + purchase.Total;
             }
 
             var salesMap = new Dictionary<(int Year, int Quarter), (decimal Revenue, int Orders)>();
-            for (int i = 0; i < orders.Count; i++)
+            foreach (var order in orders)
             {
-                var dt = orders[i].CreatedAt.ToLocalTime();
+                var dt = order.CreatedAt.ToLocalTime();
                 var key = (dt.Year, (dt.Month - 1) / 3 + 1);
                 var cur = salesMap.GetValueOrDefault(key);
-                salesMap[key] = (cur.Revenue + orders[i].Total, cur.Orders + 1);
+                salesMap[key] = (cur.Revenue + order.Total, cur.Orders + 1);
             }
 
             var result = new List<QuarterlyRevenueDto>();
@@ -196,18 +196,18 @@ namespace TrangSach.BUS
             DateOnly toDate)
         {
             var purchaseMap = new Dictionary<int, decimal>();
-            for (int i = 0; i < purchases.Count; i++)
+            foreach (var purchase in purchases)
             {
-                int y = purchases[i].CreatedAt.ToLocalTime().Year;
-                purchaseMap[y] = purchaseMap.GetValueOrDefault(y) + purchases[i].Total;
+                int y = purchase.CreatedAt.ToLocalTime().Year;
+                purchaseMap[y] = purchaseMap.GetValueOrDefault(y) + purchase.Total;
             }
 
             var salesMap = new Dictionary<int, (decimal Revenue, int Orders)>();
-            for (int i = 0; i < orders.Count; i++)
+            foreach (var order in orders)
             {
-                int y = orders[i].CreatedAt.ToLocalTime().Year;
+                int y = order.CreatedAt.ToLocalTime().Year;
                 var cur = salesMap.GetValueOrDefault(y);
-                salesMap[y] = (cur.Revenue + orders[i].Total, cur.Orders + 1);
+                salesMap[y] = (cur.Revenue + order.Total, cur.Orders + 1);
             }
 
             var result = new List<YearlyRevenueDto>();
@@ -232,9 +232,8 @@ namespace TrangSach.BUS
             var yearDict = new Dictionary<(string Id, string Name, int Year), (int Orders, decimal Total)>();
             var quarterDict = new Dictionary<(string Id, string Name, int Year, int Quarter), (int Orders, decimal Total)>();
 
-            for (int i = 0; i < orders.Count; i++)
+            foreach (var o in orders)
             {
-                var o = orders[i];
                 if (string.IsNullOrEmpty(o.EmployeeId)) continue;
 
                 var dt = o.CreatedAt.ToLocalTime();
@@ -276,9 +275,8 @@ namespace TrangSach.BUS
             var yearDict = new Dictionary<(string Id, string Name, int Year), (int Orders, decimal Total)>();
             var quarterDict = new Dictionary<(string Id, string Name, int Year, int Quarter), (int Orders, decimal Total)>();
 
-            for (int i = 0; i < orders.Count; i++)
+            foreach (var o in orders)
             {
-                var o = orders[i];
                 if (string.IsNullOrEmpty(o.CustomerId)) continue;
 
                 var dt = o.CreatedAt.ToLocalTime();
@@ -322,15 +320,14 @@ namespace TrangSach.BUS
             DateTime defaultUtc)
         {
             var orderDateDict = new Dictionary<string, DateTime>();
-            for (int i = 0; i < orders.Count; i++)
+            foreach (var order in orders)
             {
-                orderDateDict[orders[i].OrderId] = orders[i].CreatedAt;
+                orderDateDict[order.OrderId] = order.CreatedAt;
             }
 
             var prodQuarterDict = new Dictionary<(string BookId, string Title, int Year, int Quarter), (int Qty, decimal Total)>();
-            for (int i = 0; i < orderLines.Count; i++)
+            foreach (var line in orderLines)
             {
-                var line = orderLines[i];
                 var dt = orderDateDict.TryGetValue(line.OrderId, out var orderDate) ? orderDate : defaultUtc;
                 var localDt = dt.ToLocalTime();
                 int y = localDt.Year;
