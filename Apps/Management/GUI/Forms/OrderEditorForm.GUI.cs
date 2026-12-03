@@ -58,7 +58,7 @@ public sealed class OrderEditorForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        Size = new Size(880, 700);
+        Size = new Size(960, 720);
         BackColor = Color.White;
         Font = new Font("Segoe UI", 9F);
 
@@ -77,7 +77,7 @@ public sealed class OrderEditorForm : Form
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 168)); // Thông tin chung
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));  // Thêm sách
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // Lưới chi tiết
-        mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));  // Footer (Tổng tiền + Nút)
+        mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));  // Footer (Tổng tiền + Nút)
 
         // 1. Panel thông tin chung
         var grpInfo = new GroupBox
@@ -100,6 +100,9 @@ public sealed class OrderEditorForm : Form
         tblInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         tblInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
         tblInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        tblInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        tblInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        tblInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
 
         // Hàng 0: Tên Khách hàng (cho phép gõ và gợi ý) & Nhân viên lập đơn
         tblInfo.Controls.Add(new Label { Text = "Tên khách hàng:", Anchor = AnchorStyles.Left, AutoSize = true }, 0, 0);
@@ -120,16 +123,24 @@ public sealed class OrderEditorForm : Form
         };
 
         // Panel chứa Cbo Khách hàng và nút [...] tra cứu nhanh (Yêu cầu 4 Đề án)
-        var pnlCusLookup = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
+        var pnlCusLookup = new TableLayoutPanel
+        {
+            Anchor = AnchorStyles.Left | AnchorStyles.Right,
+            Height = 28,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 2, 0, 2)
+        };
         pnlCusLookup.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         pnlCusLookup.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 38));
+        pnlCusLookup.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         pnlCusLookup.Controls.Add(_cboCustomer, 0, 0);
 
         var btnLookupCustomer = new Button
         {
             Text = "...",
             Dock = DockStyle.Fill,
-            Height = 26,
+            Margin = new Padding(4, 0, 0, 0),
             Cursor = Cursors.Hand,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
             BackColor = Color.FromArgb(235, 243, 238)
@@ -217,7 +228,7 @@ public sealed class OrderEditorForm : Form
         _cboBook.DropDownStyle = ComboBoxStyle.DropDown;
         _cboBook.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
         _cboBook.AutoCompleteSource = AutoCompleteSource.ListItems;
-        _cboBook.Width = 320;
+        _cboBook.Width = 290;
         var bookList = _availableBooks.Select(b => new { b.Id, Display = $"{b.Title} - {b.Price:N0}₫ (Tồn: {b.AvailableStock})" }).ToList();
         _cboBook.DisplayMember = "Display";
         _cboBook.ValueMember = "Id";
