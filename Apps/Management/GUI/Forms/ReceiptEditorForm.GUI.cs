@@ -90,7 +90,9 @@ public sealed class ReceiptEditorForm : Form
         pnlSupplier.Controls.Add(_cboSupplier);
 
         pnlSupplier.Controls.Add(new Label { Text = "Nhân viên nhập:", AutoSize = true, Margin = new Padding(16, 6, 8, 0), Font = new Font("Segoe UI", 9F, FontStyle.Bold), ForeColor = Color.FromArgb(31, 111, 88) });
-        _cboEmployee.DropDownStyle = ComboBoxStyle.DropDownList;
+        _cboEmployee.DropDownStyle = ComboBoxStyle.DropDown;
+        _cboEmployee.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+        _cboEmployee.AutoCompleteSource = AutoCompleteSource.ListItems;
         _cboEmployee.Width = 240;
         var empList = _availableEmployees.Select(e => new { e.Id, Name = $"{e.LastName} {e.FirstName} ({e.Id})".Trim() }).ToList();
         _cboEmployee.DisplayMember = "Name";
@@ -367,6 +369,14 @@ public sealed class ReceiptEditorForm : Form
 
         var lines = _lines.Select(l => new CreateReceiptLineDto(l.BookId, l.Quantity, l.UnitCost)).ToList();
         var employeeId = _cboEmployee.SelectedValue?.ToString();
+        if (string.IsNullOrWhiteSpace(employeeId) && !string.IsNullOrWhiteSpace(_cboEmployee.Text))
+        {
+            var empText = _cboEmployee.Text.Trim();
+            var matchedEmp = _availableEmployees.FirstOrDefault(e =>
+                e.Id.Equals(empText, StringComparison.OrdinalIgnoreCase) ||
+                $"{e.LastName} {e.FirstName}".Trim().Equals(empText, StringComparison.OrdinalIgnoreCase));
+            employeeId = matchedEmp?.Id;
+        }
         ResultReceiptDto = new CreateReceiptDto(supplierId, lines, employeeId);
 
         DialogResult = DialogResult.OK;

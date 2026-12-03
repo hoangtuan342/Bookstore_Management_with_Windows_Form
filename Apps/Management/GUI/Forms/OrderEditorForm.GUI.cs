@@ -174,7 +174,9 @@ public sealed class OrderEditorForm : Form
         tblInfo.Controls.Add(pnlCusLookup, 1, 0);
 
         tblInfo.Controls.Add(new Label { Text = "Nhân viên lập đơn:", Anchor = AnchorStyles.Left, AutoSize = true }, 2, 0);
-        _cboEmployee.DropDownStyle = ComboBoxStyle.DropDownList;
+        _cboEmployee.DropDownStyle = ComboBoxStyle.DropDown;
+        _cboEmployee.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+        _cboEmployee.AutoCompleteSource = AutoCompleteSource.ListItems;
         _cboEmployee.Dock = DockStyle.Fill;
         var empList = _availableEmployees.Select(e => new { e.Id, FullName = $"{e.LastName} {e.FirstName}".Trim() }).ToList();
         _cboEmployee.DisplayMember = "FullName";
@@ -596,6 +598,14 @@ public sealed class OrderEditorForm : Form
         var paymentMethod = ((KeyValuePair<string, string>)_cboPaymentMethod.SelectedItem).Key;
         var paymentStatus = ((KeyValuePair<string, string>)_cboPaymentStatus.SelectedItem).Key;
         var employeeId = _cboEmployee.SelectedValue?.ToString();
+        if (string.IsNullOrWhiteSpace(employeeId) && !string.IsNullOrWhiteSpace(_cboEmployee.Text))
+        {
+            var empText = _cboEmployee.Text.Trim();
+            var matchedEmp = _availableEmployees.FirstOrDefault(e =>
+                e.Id.Equals(empText, StringComparison.OrdinalIgnoreCase) ||
+                $"{e.LastName} {e.FirstName}".Trim().Equals(empText, StringComparison.OrdinalIgnoreCase));
+            employeeId = matchedEmp?.Id;
+        }
         var orderLines = _lines.Select(l => new CreateAdminOrderLineDto(l.BookId, l.Quantity)).ToList();
 
         // Tìm khách hàng theo ID hoặc Tên
