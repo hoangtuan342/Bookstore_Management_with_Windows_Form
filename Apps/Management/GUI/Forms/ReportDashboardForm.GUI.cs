@@ -25,14 +25,14 @@ public sealed class ReportDashboardForm : Form
     private readonly Panel _topPanel = new() { Height = 64, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 0, 0, 12) };
 
     // 5.a Card & Grid
-    private readonly Panel _card5a = new() { Height = 190, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(12), Margin = new Padding(0, 0, 0, 12) };
+    private readonly Panel _card5a = new() { Height = 230, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(12), Margin = new Padding(0, 0, 0, 12) };
     private readonly DateTimePicker _dtpFrom = new() { Format = DateTimePickerFormat.Short, Width = 110, Font = new Font("Segoe UI", 9f) };
     private readonly DateTimePicker _dtpTo = new() { Format = DateTimePickerFormat.Short, Width = 110, Font = new Font("Segoe UI", 9f) };
     private readonly Label _lblSummary5a = new() { AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Green, Margin = new Padding(10, 6, 0, 0) };
     private readonly DataGridView _grid5a = CreateStyledGrid();
 
-    // 5.b Card & Grid: Chiều cao khít với 3 dòng dữ liệu (Thu, Chi, Lợi nhuận)
-    private readonly Panel _card5b = new() { Height = 150, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(12), Margin = new Padding(0, 0, 0, 12) };
+    // 5.b Card & Grid: Chiều cao đủ hiển thị trọn vẹn 3 dòng dữ liệu (Thu, Chi, Lợi nhuận)
+    private readonly Panel _card5b = new() { Height = 195, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(12), Margin = new Padding(0, 0, 0, 12) };
     private readonly ComboBox _cboTimeView = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180, Font = new Font("Segoe UI", 9f) };
     private readonly NumericUpDown _numYear5b = new() { Minimum = 2000, Maximum = 2100, Value = DateTime.Today.Year, Width = 70, Font = new Font("Segoe UI", 9f) };
     private readonly DataGridView _grid5b = CreateStyledGrid();
