@@ -411,32 +411,35 @@ public static class ReportDocxGenerator
     private static void AddHeading1(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
+        p.Alignment = ParagraphAlignment.LEFT;
         p.SpacingBefore = 240;
         p.SpacingAfter = 100;
         var r = p.CreateRun();
         r.FontFamily = FontName;
         r.FontSize = 14;
         r.IsBold = true;
-        r.SetColor("1E3A8A"); // Navy blue
+        r.SetColor("000000");
         r.SetText(text);
     }
 
     private static void AddHeading2(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
+        p.Alignment = ParagraphAlignment.LEFT;
         p.SpacingBefore = 160;
         p.SpacingAfter = 60;
         var r = p.CreateRun();
         r.FontFamily = FontName;
         r.FontSize = 13;
         r.IsBold = true;
-        r.SetColor("0F766E"); // Teal
+        r.SetColor("000000");
         r.SetText(text);
     }
 
     private static void AddSubTitle(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
+        p.Alignment = ParagraphAlignment.LEFT;
         p.SpacingBefore = 100;
         p.SpacingAfter = 40;
         var r = p.CreateRun();
@@ -444,7 +447,7 @@ public static class ReportDocxGenerator
         r.FontSize = 13;
         r.IsBold = true;
         r.IsItalic = true;
-        r.SetColor("1E293B");
+        r.SetColor("000000");
         r.SetText(text);
     }
 
@@ -467,13 +470,14 @@ public static class ReportDocxGenerator
             else
             {
                 var p = doc.CreateParagraph();
+                p.Alignment = ParagraphAlignment.BOTH; // Căn đều 2 bên chuẩn báo cáo
                 p.SpacingBefore = 40;
                 p.SpacingAfter = 60;
                 p.IndentationFirstLine = 720; // 0.5 inch thụt đầu dòng chuẩn
                 var r = p.CreateRun();
                 r.FontFamily = FontName;
                 r.FontSize = 13;
-                r.SetColor("1F2937");
+                r.SetColor("000000");
                 r.SetText(line);
             }
         }
@@ -482,14 +486,37 @@ public static class ReportDocxGenerator
     private static void AddBullet(XWPFDocument doc, string text)
     {
         var p = doc.CreateParagraph();
+        p.Alignment = ParagraphAlignment.BOTH; // Căn đều 2 bên chuẩn báo cáo
         p.SpacingBefore = 20;
         p.SpacingAfter = 30;
         p.IndentationLeft = 360;
-        var r = p.CreateRun();
-        r.FontFamily = FontName;
-        r.FontSize = 13;
-        r.SetColor("1F2937");
-        r.SetText("• " + text);
+
+        // Tự động bôi đậm phần tiêu đề mục trước dấu ':'
+        int colonIdx = text.IndexOf(':');
+        if (colonIdx > 0 && colonIdx <= 85)
+        {
+            var rLabel = p.CreateRun();
+            rLabel.FontFamily = FontName;
+            rLabel.FontSize = 13;
+            rLabel.IsBold = true;
+            rLabel.SetColor("000000");
+            rLabel.SetText("• " + text.Substring(0, colonIdx + 1));
+
+            var rBody = p.CreateRun();
+            rBody.FontFamily = FontName;
+            rBody.FontSize = 13;
+            rBody.IsBold = false;
+            rBody.SetColor("000000");
+            rBody.SetText(text.Substring(colonIdx + 1));
+        }
+        else
+        {
+            var r = p.CreateRun();
+            r.FontFamily = FontName;
+            r.FontSize = 13;
+            r.SetColor("000000");
+            r.SetText("• " + text);
+        }
     }
 
     private static void AddPageBreak(XWPFDocument doc)
@@ -698,11 +725,27 @@ public static class ReportDocxGenerator
         var p = cell.Paragraphs[0];
         p.SpacingBefore = 40;
         p.SpacingAfter = 40;
+        if (row == 0)
+        {
+            p.Alignment = ParagraphAlignment.CENTER;
+        }
+        else if (col > 0 && text.Length > 0 && char.IsDigit(text[0]))
+        {
+            p.Alignment = ParagraphAlignment.RIGHT;
+        }
+        else if (col == 0 && int.TryParse(text, out _))
+        {
+            p.Alignment = ParagraphAlignment.CENTER;
+        }
+        else
+        {
+            p.Alignment = ParagraphAlignment.LEFT;
+        }
         var r = p.CreateRun();
         r.FontFamily = FontName;
         r.FontSize = 11;
         r.IsBold = bold;
-        r.SetColor("0F172A");
+        r.SetColor("000000");
         r.SetText(text);
     }
 
