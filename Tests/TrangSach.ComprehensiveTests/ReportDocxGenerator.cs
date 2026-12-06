@@ -97,9 +97,17 @@ public static class ReportDocxGenerator
         AddHeading2(doc, "1. Sơ đồ thực thể quan hệ (ERD Diagram)");
         AddParagraph(doc, "Sơ đồ quan hệ thực thể (Database Diagram) phản ánh đầy đủ mối liên kết khóa chính - khóa ngoại giữa các bảng nghiệp vụ:");
         
-        // Khung chờ chèn ảnh chụp màn hình Database Diagram từ SQL Server
-        AddImagePlaceholderBox(doc, "HÌNH 1: SƠ ĐỒ QUAN HỆ CƠ SỞ DỮ LIỆU (DATABASE DIAGRAM TỪ SQL SERVER)", 
-            "Hướng dẫn: Mở SQL Server Management Studio (SSMS) -> TrangSachDb -> Database Diagrams -> Chuột phải chọn New Database Diagram -> Chọn tất cả 17 bảng -> Add -> Chuột phải vùng trống chọn Copy Diagram to Clipboard (hoặc chụp màn hình) -> Dán (Ctrl+V) đè vào vị trí khung này.");
+        // Chèn ảnh Sơ đồ quan hệ Cơ sở dữ liệu (Database Diagram)
+        var erdImagePath = Path.Combine(Path.GetDirectoryName(outputPath) ?? ".", "images", "erd_database_diagram.png");
+        if (File.Exists(erdImagePath))
+        {
+            AddEmbeddedImage(doc, erdImagePath, "Hình 1: Sơ đồ quan hệ Cơ sở dữ liệu TrangSachDb (SQL Server)", 6.2, 4.05);
+        }
+        else
+        {
+            AddImagePlaceholderBox(doc, "HÌNH 1: SƠ ĐỒ QUAN HỆ CƠ SỞ DỮ LIỆU (DATABASE DIAGRAM TỪ SQL SERVER)",
+                "Hướng dẫn: Mở SQL Server Management Studio (SSMS) -> TrangSachDb -> Database Diagrams -> Chụp màn hình và dán vào đây.");
+        }
 
         AddHeading2(doc, "2. Danh mục các bảng trong Cơ sở dữ liệu");
         AddParagraph(doc, "Hệ thống bao gồm 17 bảng dữ liệu được chuẩn hóa, phân chia theo từng phân hệ nghiệp vụ:");
@@ -645,6 +653,32 @@ public static class ReportDocxGenerator
             }
         }
         AddParagraphSpacing(doc);
+    }
+
+    private static void AddEmbeddedImage(XWPFDocument doc, string imagePath, string caption, double widthInches, double heightInches)
+    {
+        var pImg = doc.CreateParagraph();
+        pImg.Alignment = ParagraphAlignment.CENTER;
+        pImg.SpacingBefore = 80;
+        pImg.SpacingAfter = 40;
+
+        using var fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read);
+        var rImg = pImg.CreateRun();
+        int widthEmu = (int)(widthInches * 914400);
+        int heightEmu = (int)(heightInches * 914400);
+        rImg.AddPicture(fs, (int)PictureType.PNG, Path.GetFileName(imagePath), widthEmu, heightEmu);
+
+        var pCap = doc.CreateParagraph();
+        pCap.Alignment = ParagraphAlignment.CENTER;
+        pCap.SpacingBefore = 20;
+        pCap.SpacingAfter = 120;
+        var rCap = pCap.CreateRun();
+        rCap.FontFamily = FontName;
+        rCap.FontSize = 11.5;
+        rCap.IsBold = true;
+        rCap.IsItalic = true;
+        rCap.SetColor("000000");
+        rCap.SetText(caption);
     }
 
     private static void AddImagePlaceholderBox(XWPFDocument doc, string title, string instruction)
