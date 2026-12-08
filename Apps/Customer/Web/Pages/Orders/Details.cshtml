@@ -2,8 +2,19 @@
 @model TrangSach.Customer.Web.Pages.Orders.DetailsModel
 @if (Model.Order is { } order)
 {
-    <nav class="breadcrumbs"><a asp-page="/Orders/Index">Hóa đơn</a><span>/</span><span>@order.Id</span></nav>
-    <div class="section-heading"><div><span class="eyebrow">ĐẶT LÚC @order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span><h1>Hóa đơn @order.Id</h1></div><span class="status-pill">@TrangSach.Shared.DTO.OrderStatusFormatter.FormatOrderStatus(order.Status)</span></div>
+    <nav class="breadcrumbs">
+        <a asp-page="/Orders/Index">Hóa đơn</a>
+        <span>/</span>
+        <span>@order.Id</span>
+    </nav>
+
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">ĐẶT LÚC @order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+            <h1>Hóa đơn @order.Id</h1>
+        </div>
+        <span class="status-pill">@TrangSach.Shared.DTO.OrderStatusFormatter.FormatOrderStatus(order.Status)</span>
+    </div>
     <div class="checkout-layout">
         <section class="panel">
             <h2>Sản phẩm</h2>

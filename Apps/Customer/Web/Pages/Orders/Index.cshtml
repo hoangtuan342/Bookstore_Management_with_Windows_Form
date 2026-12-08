@@ -1,9 +1,19 @@
 @page
 @model TrangSach.Customer.Web.Pages.Orders.IndexModel
-<div class="section-heading"><div><span class="eyebrow">LỊCH SỬ MUA SẮM</span><h1>Hóa đơn của tôi</h1></div></div>
+<div class="section-heading">
+    <div>
+        <span class="eyebrow">LỊCH SỬ MUA SẮM</span>
+        <h1>Hóa đơn của tôi</h1>
+    </div>
+</div>
+
 @if (Model.Orders.Count == 0)
 {
-    <div class="empty-state"><h2>Bạn chưa có hóa đơn</h2><p>Hóa đơn đã đặt sẽ xuất hiện tại đây.</p><a class="button button-primary" asp-page="/Index">Khám phá sách</a></div>
+    <div class="empty-state">
+        <h2>Bạn chưa có hóa đơn</h2>
+        <p>Hóa đơn đã đặt sẽ xuất hiện tại đây.</p>
+        <a class="button button-primary" asp-page="/Index">Khám phá sách</a>
+    </div>
 }
 else
 {
