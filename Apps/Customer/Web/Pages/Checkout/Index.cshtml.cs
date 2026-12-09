@@ -12,6 +12,11 @@ public sealed class IndexModel(CustomerWebApiClient api) : CustomerPageModel
     [BindProperty] public CheckoutInput Input { get; set; } = new();
     public List<StoreCartLineDto> Lines { get; private set; } = [];
     public decimal Subtotal => Lines.Sum(line => line.LineTotal);
+    public decimal OrderDiscountPercent { get; private set; }
+    public string OrderPromoName { get; private set; } = string.Empty;
+    public decimal OrderMinAmount { get; private set; }
+    public decimal OrderDiscountAmount => decimal.Round(Subtotal * OrderDiscountPercent / 100m, 2, MidpointRounding.AwayFromZero);
+    public decimal EstimatedTotal => Math.Max(0m, Subtotal - OrderDiscountAmount);
     public AccountProfileDto? CustomerProfile { get; private set; }
     public bool IsDirectBuy => !string.IsNullOrWhiteSpace(Input.DirectBookId);
 
@@ -105,6 +110,7 @@ public sealed class IndexModel(CustomerWebApiClient api) : CustomerPageModel
                 {
                     int qty = Math.Clamp(Input.DirectQuantity ?? 1, 1, Math.Min(99, book.AvailableStock));
                     Lines = [new StoreCartLineDto(book.Id, book.Title, book.Author, book.Price, qty, book.AvailableStock, book.Price * qty, book.CoverImagePath)];
+                    await LoadOrderPromotionPreviewAsync(ct);
                     return;
                 }
                 Lines = [];
@@ -121,8 +127,41 @@ public sealed class IndexModel(CustomerWebApiClient api) : CustomerPageModel
                 token = await EnsureCustomerTokenAsync(api, ct, forceRefresh: true);
                 Lines = await api.GetCartAsync(token, ct);
             }
+
+            await LoadOrderPromotionPreviewAsync(ct);
         }
         catch { Lines = []; }
+    }
+
+    private async Task LoadOrderPromotionPreviewAsync(CancellationToken ct)
+    {
+        OrderDiscountPercent = 0m;
+        OrderPromoName = string.Empty;
+        OrderMinAmount = 0m;
+
+        if (Lines.Count == 0 || Subtotal <= 0) return;
+
+        try
+        {
+            var promotions = await api.GetPromotionsAsync(ct);
+            var now = DateTime.UtcNow;
+            foreach (var promo in promotions)
+            {
+                if (promo.StartsAt > now || promo.EndsAt < now) continue;
+                if (promo.OrderRules == null) continue;
+
+                foreach (var rule in promo.OrderRules)
+                {
+                    if (Subtotal >= rule.MinimumOrderAmount && rule.DiscountPercent > OrderDiscountPercent)
+                    {
+                        OrderDiscountPercent = rule.DiscountPercent;
+                        OrderPromoName = promo.Name;
+                        OrderMinAmount = rule.MinimumOrderAmount;
+                    }
+                }
+            }
+        }
+        catch { }
     }
 
     public sealed class CheckoutInput
